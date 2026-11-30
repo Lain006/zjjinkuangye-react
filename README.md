@@ -14,7 +14,7 @@
 
 ## 本地运行
 
-需要 Node.js 24、npm 和一个 PostgreSQL 实例。安装 Docker 的机器可以用 `docker compose up -d db` 在本机启动独立数据库。
+需要 Node.js 24、npm 和一个 PostgreSQL 实例。安装 Docker 的机器可以用 `docker compose up -d db` 在本机启动独立数据库。下面示例端口来自 compose 配置；若本机端口被系统保留，请换用空闲端口（本仓库开发机使用 5433 的本地 PostgreSQL）。
 
 ```powershell
 npm ci
@@ -44,6 +44,17 @@ npm run test:e2e
 ```
 
 集成测试使用独立 PostgreSQL 库内的临时 schema。端到端测试使用本地演示实例，并归档自己创建的测试资料。DBeaver 的数据库角色和答辩查询见部署说明。
+
+## React V2 视觉重构（ASSAY ATLAS · 矿测图谱）
+
+2026-12 起前端进入 V2：保留 React/Node/PostgreSQL 架构、全部业务闭环与浮雕地球仪，重建艺术方向与交互系统。
+
+- 艺术方向与动效契约：[DESIGN.md](DESIGN.md)
+- 真实浏览器与数据库验证：[docs/V2-VERIFICATION.md](docs/V2-VERIFICATION.md)
+- Skill 使用记录：[docs/SKILLS-LOG.md](docs/SKILLS-LOG.md)
+- V1 / V2 对比截图：[docs/screenshots/](docs/screenshots/)
+
+V2 的主要变化：深玄武岩场 + 浅色化验纸的双层材质；矿物色谱（孔雀石/斑铜矿/黄铜矿/赤铁）取代纸艺配色；首页“取芯”标志性交互；文献“岩芯切开”悬停；浮雕地球仪升级为原生 WebGL 球面（全 DPR 清晰度 + 法线光照 + 测绘方位环）；岩芯断裂式页面转场；管理端视觉重做。业务 API、路由、鉴权与数据未变。
 
 ## 项目文档
 

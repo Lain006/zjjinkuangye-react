@@ -33,3 +33,5 @@
 - 2026-11-30 从 OpenAI 官方模型切换至 DeepSeek 后接管。已用远端地址、顶层路径和 `frontend/package.json` 核验唯一开发目标为 `D:\benkeshengxiangmu\zjjinkuangye-react`，接管时为 `main` 提交 `b315b75`，工作树实际文本 diff 为空。`D:\benkeshengxiangmu\zjjinkuangye` 仅为上学期 Vue/DSH STRATA 只读参考。
 - 不得用修改时间、最近提交或 `DESIGN.md` / `REDESIGN.md` 是否存在判断目标仓库。此前的全站手剪纸、地质纸偶剧场、单主展品分析页和 NASA Blue Marble 浮雕地球仪均已确认，后续不得擅自推翻。地区地球的 Canvas 2D 投影、蓝大理石地形与海底浮雕、Natural Earth 点阵回退、侧光、展柜投影、拖动惯性及真实计数下钻均属于受保护成果。
 - 跨模型接管时无法恢复的信息：切换前最后一条未写入文件的用户要求、Git 和项目文档之外是否存在更晚的临时决策、`MEMORY.md` 未明确列出的待办是否仍有效。不得把这些内容补写成事实。
+
+- 2026-12-01 React V2「ASSAY ATLAS 矿测图谱」主体完成（分支 `feat/react-v2-art-direction`）：深玄武岩场 + 浅化验纸、矿物色谱、取芯/岩芯切开/测绘规/岩芯断裂四个原创交互；浮雕地球仪升级为原生 WebGL 全 DPR 渲染并保留 Canvas 2D 回退；管理端仅视觉层重做。真实 PostgreSQL 后端测试 4/4、新 E2E 8/8、axe 0 违规，生产构建 LCP ≤ 0.73s、CLS ≤ 0.026、地球仪 60fps。视觉与动效契约见 `DESIGN.md`，证据见 `docs/V2-VERIFICATION.md`，Skill 记录见 `docs/SKILLS-LOG.md`。生产发布尚未授权。

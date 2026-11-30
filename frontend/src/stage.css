@@ -1,53 +1,48 @@
-.app-shell { isolation: isolate; }
-.strata-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
+.stage-motion-control {
+  display: inline-flex; min-height: 44px; align-items: center; gap: 8px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-xs);
+  padding: 6px 12px;
+  color: var(--fg-muted);
+  font-family: var(--font-data); font-size: 0.66rem; letter-spacing: 0.1em; text-transform: uppercase;
+  transition: color var(--t-base) var(--e-out), border-color var(--t-base) var(--e-out), background-color var(--t-base) var(--e-out);
+}
+.stage-motion-control:hover:not(:disabled) { color: var(--fg-strong); border-color: var(--fg-muted); background: var(--surface); }
+.stage-motion-control[aria-pressed="true"] { color: var(--brass-bright); border-color: color-mix(in srgb, var(--brass-bright) 45%, transparent); }
+.stage-motion-control:disabled { opacity: 0.5; }
+@media (max-width: 780px) { .stage-motion-text { display: none; } }
+
+/* ---------- route transition: core break ------------------------------- */
+
+.core-break {
+  position: fixed; z-index: 45; inset: 0; overflow: hidden;
   pointer-events: none;
-  overflow: hidden;
-  background: #f3f0e3;
 }
-.strata-backdrop svg { display: block; width: 100%; height: 100%; }
-.strata-ink { position: absolute; top: 0; left: 0; transform: translateZ(0); }
-.strata-current {
-  stroke-dasharray: .11 .018 .034 .21 .12 .508;
-  opacity: .72;
-  animation: bedding-flow var(--flow-duration) linear var(--flow-start) infinite;
+.core-break svg { width: 100%; height: 100%; }
+.core-break__line {
+  fill: none;
+  stroke: var(--brass-bright);
+  stroke-width: 0.16;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
 }
-.strata-deposit {
-  transform-box: fill-box;
-  transform-origin: left center;
-  opacity: .74;
-  animation: settling-lens var(--deposit-duration) cubic-bezier(.38, 0, .36, 1) var(--deposit-start) infinite;
+.core-break.is-active .core-break__line--upper {
+  animation: fracture-sweep 380ms cubic-bezier(0.22, 1, 0.36, 1) 1;
 }
-@keyframes bedding-flow {
-  from { stroke-dashoffset: 0; }
-  to { stroke-dashoffset: -1; }
+.core-break.is-active .core-break__line--lower {
+  animation: fracture-sweep 380ms cubic-bezier(0.22, 1, 0.36, 1) 40ms 1;
+  stroke: var(--quartz-100);
+  stroke-opacity: 0.4;
 }
-@keyframes settling-lens {
-  0% { transform: scale(.63,.70); opacity: 0; }
-  17% { opacity: .68; }
-  63% { transform: scale(1,1); opacity: .82; }
-  83% { transform: scale(1,1); opacity: .42; }
-  100% { transform: scale(1,1); opacity: 0; }
+.core-break__line {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
 }
-:is(html[data-motion="paused"] .strata-backdrop, .strata-backdrop[data-sleeping]) :is(.strata-current,.strata-deposit) {
-  animation-play-state: paused;
+@keyframes fracture-sweep {
+  0% { opacity: 0; stroke-dashoffset: 1; }
+  10% { opacity: 0.9; }
+  55% { opacity: 0.7; stroke-dashoffset: 0; }
+  100% { opacity: 0; stroke-dashoffset: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .strata-backdrop :is(.strata-current,.strata-deposit) { animation: none !important; }
+  .core-break { display: none; }
 }
-.stage-spotlight { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
-.stage-motion-control {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px;
-  border: 1px solid #5d7266; border-radius: 2px 4px 2px 3px; padding: 4px 9px; color: #214b3f;
-  background: #f3f3e5; box-shadow: 2px 2px 0 #a5b69d; font-size: .76rem; font-weight: 650;
-  white-space: nowrap;
-}
-.stage-motion-control:hover { background: #e1ead7; }
-.stage-motion-control:active { transform: translate(2px,2px); box-shadow: none; }
-.stage-motion-control:disabled { background: #f2f1e9; color: #495d51; }
-@media (max-width: 740px) {
-  .strata-backdrop svg { width: max(100%, 740px); margin-left: min(0px, calc((100% - 740px) * .49)); }
-}
-@media print { .stage-spotlight, .strata-backdrop, .stage-motion-control { display: none; } }

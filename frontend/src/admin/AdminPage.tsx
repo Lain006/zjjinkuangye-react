@@ -86,23 +86,12 @@ function AdminLogin({ expired, onSuccess }: { expired: boolean; onSuccess: () =>
         <Link className="admin-back-link" to="/"><ArrowLeft size={17} aria-hidden="true" /> 返回公开站点</Link>
         <h1>采集与发布</h1>
         <p>维护资料出处、整理采集草稿，核对后发布到公开资料库。</p>
-        <svg className="admin-folder-illustration" aria-hidden="true" focusable="false" viewBox="0 0 380 190">
-          <g stroke="#394e41" strokeWidth="1.8" strokeLinejoin="round">
-            <path fill="#918e77" stroke="none" opacity=".42" d="M25 162 90 50 348 58 321 169 88 184Z" />
-            <path fill="#9fae98" d="m50 142 9-93 72-13 22 14 144-25 23 108Z" />
-            <path fill="#afacc1" d="m49 137 14-88 65-11 19 12 140-23 12 108Z" />
-            <path fill="#f8f1d9" d="m73 138 12-88 172-25 28 14-11 91Z" />
-            <path fill="#dcceb1" d="m257 25-3 19 31-5Z" />
-            <path fill="none" stroke="#7e8474" strokeWidth="1.2" d="m106 58 62-9m-66 18 98-14m-96 22 87-12" />
-            <path fill="#e4cf9a" d="m39 85 84-11 14 8 165-24-9 88-239 28Z" />
-            <path fill="#e8d6af" d="m39 85 85 13 88-20 90-20-44 70-177 26Z" />
-            <path fill="none" stroke="#a78c61" strokeWidth="1.2" strokeDasharray="3 3" d="m54 104 31 43 170-24 31-47" />
-            <path fill="#b36942" d="m142 121 46-7 17 8-3 20-50 7-13-9Z" />
-            <path fill="#fff5d6" stroke="none" d="m153 129 37-5-1 2-37 5zm1 8 25-4-1 2-25 4Z" />
-            <g fill="#be794f"><ellipse cx="221" cy="90" rx="8" ry="6"/><ellipse cx="227" cy="117" rx="8" ry="6"/></g>
-            <path fill="none" stroke="#57735b" strokeWidth="2" d="M221 88c-7 2-7 7 1 10l9 16c5 5-6 9-10 4-3-4 6-6 9-3l-8-23c-4-5 5-7 5-3m4 29 22 20" />
-          </g>
-        </svg>
+        <ol className="admin-flow" aria-label="维护工作流">
+          <li><span>采集</span><small>从公开来源提取元数据与正文</small></li>
+          <li><span>核验</span><small>核对出处、日期与摘录位置</small></li>
+          <li><span>发布</span><small>补写课程分析后进入公开库</small></li>
+          <li><span>归档</span><small>保留发布与归档的操作审计</small></li>
+        </ol>
       </div>
       <form className="admin-login-form" onSubmit={(event) => void submit(event)}>
         <div className="admin-login-icon"><LockKeyhole size={23} strokeWidth={1.65} aria-hidden="true" /></div>

@@ -4,8 +4,12 @@ import { Link } from 'react-router-dom'
 import { PageControls } from './Pagination'
 import { withQuery, type Tally } from './api'
 import { changeFilter } from './filters'
-import { angleDistance, drawGlobe, faceRegion, globeVector, turn, type GlobePin, type Hit, type Orientation } from './globeDrawing'
+import {
+  angleDistance, drawAnnotations, drawGlobe, faceRegion, globeVector, turn,
+  type GlobePin, type Hit, type Orientation,
+} from './globeDrawing'
 import { createGlobeRelief, type GlobeRelief } from './globeRelief'
+import { createGlobeSurface, type GlobeSurface } from './globeSurface'
 import { useStageMotion } from './stageMotion'
 
 // Approximate anchors for the catalogue's free-text regions. Broad scopes such as 全球 have no pin.
@@ -20,13 +24,29 @@ const regionCoordinates = new Map<string, [number, number]>([
 
 const pageSize = 6
 
-function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onToggle, onSelect }: {
-  pins: GlobePin[]; active: string; request: number; rotating: boolean; visiblePane: boolean; paused: boolean; onToggle?: () => void; onSelect: (label: string) => void
+function coordinates(label: string) {
+  const position = regionCoordinates.get(label)
+  if (!position) return null
+  const [latitude, longitude] = position
+  const lat = Math.abs(latitude).toFixed(2) + '°' + (latitude >= 0 ? 'N' : 'S')
+  const lon = Math.abs(longitude).toFixed(2) + '°' + (longitude >= 0 ? 'E' : 'W')
+  return lat + ' ' + lon
+}
+
+function GlobeCanvas({ pins, counts, active, request, rotating, visiblePane, paused, onToggle, onSelect }: {
+  pins: GlobePin[]; counts: Map<string, number>; active: string; request: number
+  rotating: boolean; visiblePane: boolean; paused: boolean
+  onToggle?: () => void; onSelect: (label: string) => void
 }) {
-  const ref = useRef<HTMLCanvasElement>(null)
+  const host = useRef<HTMLDivElement>(null)
+  const surfaceCanvas = useRef<HTMLCanvasElement>(null)
+  const annotationCanvas = useRef<HTMLCanvasElement>(null)
   const heading = useId()
-  const [unavailable, setUnavailable] = useState(false)
+  const [mode, setMode] = useState<'loading' | 'webgl' | 'fallback'>('loading')
   const [hasRelief, setHasRelief] = useState(false)
+  const [hovered, setHovered] = useState<string | null>(null)
+  const hoveredRef = useRef<string | null>(null)
+  const surfaceRef = useRef<GlobeSurface | null>(null)
   const reliefRef = useRef<GlobeRelief | undefined>(undefined)
   const startPosition = regionCoordinates.get(active) ?? [24, 100] as const
   const cameraRef = useRef({
@@ -34,13 +54,12 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
   })
 
   useEffect(() => {
-    const canvas = ref.current
-    if (!canvas || !visiblePane) return
-    const context = canvas.getContext('2d')
-    if (!context) {
-      setUnavailable(true)
-      return
-    }
+    const container = host.current
+    const glCanvas = surfaceCanvas.current
+    const annCanvas = annotationCanvas.current
+    if (!container || !glCanvas || !annCanvas || !visiblePane) return
+    const context = annCanvas.getContext('2d')
+    if (!context) return
 
     const camera = cameraRef.current
     let width = 0
@@ -55,10 +74,10 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
     if (camera.active !== active || camera.request !== request) {
       camera.active = active
       camera.request = request
-      const coordinates = regionCoordinates.get(active)
+      const position = regionCoordinates.get(active)
       camera.target = undefined
-      if (coordinates) {
-        camera.target = faceRegion(...coordinates)
+      if (position) {
+        camera.target = faceRegion(...position)
         camera.idleUntil = performance.now() + 6200
       }
     }
@@ -67,13 +86,33 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
       camera.target = undefined
     }
 
+    const ratio = () => Math.min(devicePixelRatio || 1, 2)
+
     const draw = (now = 0) => {
       if (!width || !height) return
-      const pulse = rotating && visible ? (now % 2300) / 2300 : 0
-      hits = drawGlobe(context, width, height, camera, pins, active, pulse, reliefRef.current)
+      const dpr = ratio()
+      const surface = surfaceRef.current
+      const backingWidth = Math.round(width * dpr)
+      const backingHeight = Math.round(height * dpr)
+      if (annCanvas.width !== backingWidth || annCanvas.height !== backingHeight) {
+        annCanvas.width = backingWidth
+        annCanvas.height = backingHeight
+      }
+      context.setTransform(backingWidth / width, 0, 0, backingHeight / height, 0, 0)
+      context.clearRect(0, 0, width, height)
+      const pulse = rotating && visible ? (now % 2400) / 2400 : 0
+      const radius = Math.min(width * .4, height * .43)
+      if (surface && surface.render(camera.yaw, camera.pitch, width, height, radius, width / 2, height / 2, dpr)) {
+        hits = drawAnnotations(context, width, height, camera, pins, active, hoveredRef.current, pulse)
+      } else {
+        // No GPU surface (or it was lost): draw the same specimen with Canvas 2D.
+        hits = drawGlobe(context, width, height, camera, pins, active, pulse, reliefRef.current, hoveredRef.current)
+      }
     }
+
     const tick = (now: number) => {
-      if (now - lastFrame >= 30) {
+      const step = surfaceRef.current ? 16 : 30
+      if (now - lastFrame >= step) {
         const elapsed = lastFrame ? Math.min(now - lastFrame, 64) : 0
         lastFrame = now
         if (camera.target) {
@@ -110,37 +149,62 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
     }
 
     const size = () => {
-      width = canvas.clientWidth
-      height = canvas.clientHeight
+      width = container.clientWidth
+      height = container.clientHeight
       if (!width || !height) return
-      const dpr = Math.min(devicePixelRatio || 1, 2)
-      canvas.width = Math.round(width * dpr)
-      canvas.height = Math.round(height * dpr)
-      context.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0)
       draw(rotating ? performance.now() : 0)
     }
     const resize = new ResizeObserver(size)
-    resize.observe(canvas)
-    size()
-    if (!reliefRef.current) void createGlobeRelief().then(relief => {
-      if (!relief || disposed) return
-      reliefRef.current = relief
-      setHasRelief(true)
-      draw()
+    resize.observe(container)
+
+    const loadRelief = () => {
+      if (disposed || reliefRef.current) return
+      void createGlobeRelief().then(relief => {
+        if (disposed) return
+        if (relief) {
+          reliefRef.current = relief
+          setHasRelief(true)
+        }
+        draw()
+      })
+    }
+
+    void createGlobeSurface(glCanvas, () => {
+      // The GPU context was lost; fall back without losing the interaction model.
+      surfaceRef.current = null
+      setMode('fallback')
+      loadRelief()
+    }).then(surface => {
+      if (disposed) {
+        surface?.dispose()
+        return
+      }
+      if (surface) {
+        surfaceRef.current = surface
+        setMode('webgl')
+        size()
+        schedule()
+        return
+      }
+      setMode('fallback')
+      loadRelief()
+      size()
     })
+
     const intersection = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting
       schedule()
     })
-    intersection.observe(canvas)
+    intersection.observe(container)
     document.addEventListener('visibilitychange', schedule)
+    size()
 
     const hitAt = (event: PointerEvent) => {
-      const rect = canvas.getBoundingClientRect()
+      const rect = annCanvas.getBoundingClientRect()
       const x = event.clientX - rect.left
       const y = event.clientY - rect.top
       let closest: Hit | undefined
-      let distance = event.pointerType === 'touch' ? 22 : 16
+      let distance = event.pointerType === 'touch' ? 24 : 16
       for (const hit of [...hits].reverse()) {
         const candidate = Math.hypot(hit.x - x, hit.y - y)
         if (candidate < distance) {
@@ -150,19 +214,25 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
       }
       return closest
     }
+    const setHover = (label: string | null) => {
+      if (hoveredRef.current === label) return
+      hoveredRef.current = label
+      setHovered(label)
+      annCanvas.dataset.overPin = String(Boolean(label))
+      draw()
+    }
     const start = (event: PointerEvent) => {
       if (drag || !event.isPrimary || event.button !== 0) return
       camera.target = undefined
       velocity = { yaw: 0, pitch: 0 }
       drag = { id: event.pointerId, x: event.clientX, y: event.clientY, distance: 0, time: event.timeStamp }
-      canvas.setPointerCapture(event.pointerId)
-      canvas.dataset.dragging = 'true'
+      annCanvas.setPointerCapture(event.pointerId)
+      annCanvas.dataset.dragging = 'true'
     }
     const move = (event: PointerEvent) => {
       if (!drag) {
         const hit = hitAt(event)
-        canvas.title = hit?.label ?? ''
-        canvas.dataset.overPin = String(Boolean(hit))
+        setHover(hit?.label ?? null)
         return
       }
       if (drag.id !== event.pointerId) return
@@ -170,6 +240,7 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
       const dy = event.clientY - drag.y
       drag.distance += Math.hypot(dx, dy)
       if (drag.distance > 5) {
+        setHover(null)
         const speed = Math.PI / Math.min(width, height) * 1.65
         const yaw = dx * speed * (Math.cos(camera.pitch) >= 0 ? 1 : -1)
         const pitch = dy * speed
@@ -189,10 +260,11 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
       const hit = event.type === 'pointerup' && drag.distance <= 5 ? hitAt(event) : undefined
       if (event.type !== 'pointerup' || event.timeStamp - drag.time > 95) velocity = { yaw: 0, pitch: 0 }
       drag = undefined
-      delete canvas.dataset.dragging
+      delete annCanvas.dataset.dragging
       camera.idleUntil = performance.now() + 3500
       if (hit) onSelect(hit.label)
     }
+    const leave = () => setHover(null)
     const keyboard = (event: KeyboardEvent) => {
       const dx = Number(event.key === 'ArrowRight') - Number(event.key === 'ArrowLeft')
       const dy = Number(event.key === 'ArrowDown') - Number(event.key === 'ArrowUp')
@@ -205,46 +277,59 @@ function GlobeCanvas({ pins, active, request, rotating, visiblePane, paused, onT
       camera.pitch = (camera.pitch + dy * .17) % turn
       draw()
     }
-    canvas.addEventListener('pointerdown', start)
-    canvas.addEventListener('pointermove', move)
-    canvas.addEventListener('pointerup', finish)
-    canvas.addEventListener('pointercancel', finish)
-    canvas.addEventListener('lostpointercapture', finish)
-    canvas.addEventListener('keydown', keyboard)
+    annCanvas.addEventListener('pointerdown', start)
+    annCanvas.addEventListener('pointermove', move)
+    annCanvas.addEventListener('pointerup', finish)
+    annCanvas.addEventListener('pointercancel', finish)
+    annCanvas.addEventListener('lostpointercapture', finish)
+    annCanvas.addEventListener('pointerleave', leave)
+    annCanvas.addEventListener('keydown', keyboard)
     return () => {
       disposed = true
       cancelAnimationFrame(frame)
       resize.disconnect()
       intersection.disconnect()
       document.removeEventListener('visibilitychange', schedule)
-      canvas.removeEventListener('pointerdown', start)
-      canvas.removeEventListener('pointermove', move)
-      canvas.removeEventListener('pointerup', finish)
-      canvas.removeEventListener('pointercancel', finish)
-      canvas.removeEventListener('lostpointercapture', finish)
-      canvas.removeEventListener('keydown', keyboard)
-      delete canvas.dataset.dragging
+      annCanvas.removeEventListener('pointerdown', start)
+      annCanvas.removeEventListener('pointermove', move)
+      annCanvas.removeEventListener('pointerup', finish)
+      annCanvas.removeEventListener('pointercancel', finish)
+      annCanvas.removeEventListener('lostpointercapture', finish)
+      annCanvas.removeEventListener('pointerleave', leave)
+      annCanvas.removeEventListener('keydown', keyboard)
+      delete annCanvas.dataset.dragging
+      surfaceRef.current?.dispose()
+      surfaceRef.current = null
     }
   }, [active, onSelect, pins, request, rotating, visiblePane])
 
-  return <div className="globe-frame">
-    {!unavailable && onToggle && <div className="globe-controls">
-      <button type="button" className="globe-motion" onClick={onToggle}>
-        {paused ? <Play size={15} aria-hidden /> : <Pause size={15} aria-hidden />}
-        {paused ? '恢复自转' : '暂停自转'}
-      </button>
-    </div>}
-    <div className="globe-stage">
-      <div className="globe-cradle" aria-hidden />
-      {unavailable ? <p className="globe-fallback">当前浏览器无法绘制地球。请使用地区索引。</p> :
-        <canvas ref={ref} tabIndex={0} aria-label="可交互的三维文献地球" aria-describedby={heading} />}
+  const readout = hovered ?? active
+  const readoutCount = counts.get(readout)
+  return (
+    <div className="globe-frame" data-mode={mode}>
+      <div className="globe-stage" ref={host}>
+        <canvas ref={surfaceCanvas} className="globe-surface" aria-hidden="true" />
+        <canvas ref={annotationCanvas} className="globe-annotations" tabIndex={0}
+          aria-label="可交互的三维文献地区地球" aria-describedby={heading} />
+        {mode === 'fallback' && !hasRelief && <p className="globe-fallback">正在绘制地形…</p>}
+      </div>
+      <div className="globe-strip">
+        <div className="globe-readout" aria-live="polite">
+          <span className="globe-readout-label">{readout}</span>
+          <span className="globe-readout-coords readout">{coordinates(readout) ?? '无单点坐标'}</span>
+          <span className="globe-readout-count readout">{readoutCount === undefined ? '—' : readoutCount.toLocaleString('zh-CN') + ' 条'}</span>
+        </div>
+        <div className="globe-actions">
+          {onToggle && <button type="button" className="button button--ghost globe-motion" onClick={onToggle}>
+            {paused ? <Play size={14} aria-hidden /> : <Pause size={14} aria-hidden />}
+            {paused ? '恢复自转' : '暂停自转'}
+          </button>}
+          <a className="globe-source" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/">NASA Blue Marble</a>
+        </div>
+      </div>
+      <p className="globe-guide" id={heading}><Hand size={13} aria-hidden /> 拖动或按方向键旋转；点选图钉查看地区</p>
     </div>
-    <div className="globe-caption">
-      {!unavailable && <div className="globe-guide" id={heading}><Hand size={14} aria-hidden /> <span>拖动或按方向键旋转</span></div>}
-      {hasRelief ? <a className="globe-source" href="https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry/">NASA Blue Marble</a>
-        : <a className="globe-source" href="https://www.naturalearthdata.com/about/terms-of-use/">Natural Earth</a>}
-    </div>
-  </div>
+  )
 }
 
 export default function RegionGlobe({ items, params, visible }: { items: Tally[]; params: URLSearchParams; visible: boolean }) {
@@ -260,6 +345,7 @@ export default function RegionGlobe({ items, params, visible }: { items: Tally[]
     const position = regionCoordinates.get(label)
     return position ? [{ label, vector: globeVector(...position) }] : []
   }), [items])
+  const counts = useMemo(() => new Map(items.map(item => [item.label, item.count])), [items])
   const select = useCallback((label: string) => {
     const index = items.findIndex(item => item.label === label)
     if (index === -1) return
@@ -270,25 +356,24 @@ export default function RegionGlobe({ items, params, visible }: { items: Tally[]
 
   return <section className="panel analytics-panel analytics-regions" aria-labelledby={id}>
     <div className="analytics-panel-top">
-      <div><h2 id={id}>文献地区地球 <Globe2 className="paper-heading-icon" size={34} aria-hidden /></h2>
-        <p>转一转地球，或点一枚地名贴纸，看看那里收录了什么。</p></div>
+      <div><h2 id={id}>文献地区地球 <Globe2 className="exhibit-head-icon" size={34} aria-hidden /></h2>
+        <p>转一转地球，或点一枚地区图钉，看看那里收录了什么。</p></div>
     </div>
     {current ? <div className="exhibit-layout">
-      <GlobeCanvas pins={pins} active={current.label} request={selection.request} rotating={rotating}
+      <GlobeCanvas pins={pins} counts={counts} active={current.label} request={selection.request} rotating={rotating}
         visiblePane={visible} paused={paused} onSelect={select}
         onToggle={motion === 'running' ? () => setPaused(value => !value) : undefined} />
-      <div className="exhibit-index globe-index paper-note">
-        <span className="paper-tape" aria-hidden />
-        <div className="globe-index-heading"><h3>文献落在哪儿？</h3><span className="paper-region-total">{items.length.toLocaleString('zh-CN')} 个地区</span></div>
+      <div className="exhibit-index globe-index">
+        <div className="globe-index-heading"><h3>文献落在哪儿？</h3><span className="globe-region-total">{items.length.toLocaleString('zh-CN')} 个地区</span></div>
         <ul className="globe-regions" aria-label="按地区汇总的文献">
           {pageItems.map(({ label, count }) => <li key={label}>
-            <button type="button" onClick={() => select(label)} aria-label={`选择地区 ${label} ${count} 条`} aria-pressed={current.label === label}>
-              {regionCoordinates.has(label) ? <MapPin className="paper-map-pin" size={19} aria-hidden />
+            <button type="button" onClick={() => select(label)} aria-label={'选择地区 ' + label + ' ' + count + ' 条'} aria-pressed={current.label === label}>
+              {regionCoordinates.has(label) ? <MapPin className="globe-map-pin" size={17} aria-hidden />
                 : <span className="globe-index-unmapped" aria-hidden />}
               <span className="globe-region-name"><strong>{label}</strong>
                 {!regionCoordinates.has(label) && <small>无单点坐标</small>}
               </span>
-              <span className="paper-region-count">{count.toLocaleString('zh-CN')} 条</span>
+              <span className="globe-region-count readout">{count.toLocaleString('zh-CN')} 条</span>
             </button>
           </li>)}
         </ul>
@@ -298,7 +383,7 @@ export default function RegionGlobe({ items, params, visible }: { items: Tally[]
         }} />
         <div className="exhibit-link">
           <Link data-carry-link="" className="text-link" to={withQuery('/documents', changeFilter(params, 'region', current.label))}
-            aria-label={`查看所选地区文献（${current.label}）`}>查看所选地区文献 <ArrowUpRight size={15} aria-hidden /></Link>
+            aria-label={'查看所选地区文献（' + current.label + '）'}>查看所选地区文献 <ArrowUpRight size={15} aria-hidden /></Link>
         </div>
       </div>
     </div> : <p className="muted chart-empty">暂无可汇总的文献。</p>}

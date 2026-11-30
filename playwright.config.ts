@@ -6,6 +6,8 @@ process.env.PW_TEST_ADMIN_PASSWORD ??= randomUUID()
 
 export default defineConfig({
   testDir: './tests',
+  // The archived specs under tests/legacy assert the removed V1 handcrafted UI.
+  testIgnore: '**/legacy/**',
   workers: 1,
   timeout: 35000,
   reporter: [['list'], ['html', { open: 'never' }]],

@@ -1,15 +1,148 @@
-# Project instructions
+# 紫金矿业跨境合规证据工作台 · 项目总纲（AGENTS.md）
 
-- Preserve the Vue baseline at commit `06e241c` in the separate legacy repository.
-- Use Node.js 24 and npm workspaces. Run `npm ci`, `npm run typecheck`, `npm run lint`, `npm run build`, and the PostgreSQL-backed tests before release.
-- React code lives in `frontend/`. Express, migrations and the curated course dataset live in `backend/`. Put submission notes and deployment verification in `docs/`.
-- Keep application and database configuration in environment variables. Never commit credentials, database dumps, or individual submissions with personal information.
-- Explain legacy-to-new behavior and retain public provenance in Simplified Chinese. Use English for API contracts and names in code.
+> 本文件是**唯一可信的项目工程状态载体**。任何 Agent 接手时只读本文件即可恢复上下文；`MEMORY.md`、`HANDOFF.md`、`PRODUCT.md`、`docs/*.md` 是补充材料，冲突时以本文件为准。
+> 阅读顺序：先读「1 Identity」「5 Hard Constraints」「6 Protected Assets」，再读「9 Current Progress」与「10 Next Action」。
+> **长期规则**（1–8、12）稳定，改动需用户明确同意；**动态进度**（9–11）每个实质阶段结束后增量更新。
 
-## React V2 repository boundary
+---
 
-- The only writable project for the current semester is `D:\benkeshengxiangmu\zjjinkuangye-react`, whose Git remote is `https://github.com/Lain006/zjjinkuangye-react.git`.
-- `D:\benkeshengxiangmu\zjjinkuangye` is the previous-semester Vue project and the DSH/STRATA reference. It is read-only: do not edit, commit, reset, or clean it.
-- Verify repository identity with `git remote -v`, `git rev-parse --show-toplevel`, and `frontend/package.json`. Do not infer the target from modification time, recent commits, or the presence of design/redesign documents.
-- Run shell commands through PowerShell, not WSL/bash, unless a project command explicitly requires a POSIX shell.
-- Preserve the confirmed handcrafted paper UI and the existing relief globe. In particular, do not replace `frontend/src/RegionGlobe.tsx`, its NASA Blue Marble relief asset, fallback land points, drag inertia, lighting, or exhibit styling with an unrelated visualization.
+## 1. Project Identity
+
+- 唯一可写项目：`D:\benkeshengxiangmu\zjjinkuangye-react`
+- Git 远端：`https://github.com/Lain006/zjjinkuangye-react.git`（唯一）
+- 当前工作分支：`feat/react-v2-art-direction`（基线 `b315b75`，另有一个同基线 worktree 分支 `feat/react-v2-awwwards`，未使用）
+- 技术栈（不可替换）：React 19.2 + TypeScript 5.9 + Vite 7 + React Router 7 + Motion 12 + Radix Dialog + TanStack Table / Express 5 + pg + Zod / Node.js 24（`>=24 <25`）+ npm workspaces / PostgreSQL 17（Neon，新加坡）
+- 生产：前端与 API 同域 `https://zjjinkuangye-react.onrender.com/`（Render Free 新加坡）；公开只读接口 `/api/v1/documents`、`/api/v1/analytics`
+- 目录：`frontend/` 前端；`backend/` Express、迁移、课程数据集；`tests/` Playwright；`docs/` 交付与验证文档
+- 身份核验（禁止用修改时间/提交时间/`DESIGN.md` 是否存在来推断目标）：
+  `git remote -v`、`git rev-parse --show-toplevel`、`frontend/package.json`
+
+## 2. Project Background
+
+- **V0 上学期 Vue 项目**：`D:\benkeshengxiangmu\zjjinkuangye`（`Lain006/zjjinkuangye`，基线 `06e241c`）。本学期课程的**只读参考**：历史业务功能、原始业务数据、STRATA 岩芯艺术方向与上一轮交互实验。
+- **V1 本学期 React**：已上线的手工纸艺工作台（地质纸偶剧场 + 单主展品分析页 + NASA Blue Marble 浮雕地球仪）。业务闭环、API、数据库、部署均已验收。
+- **上一轮 DSH 的教训**：STRATA 重构做在了 V0 Vue 仓库上，项目身份错误；文档产出多、React 代码产出少。V2 必须纠正身份、直接产出代码。
+- **继承原则**：继承 V0 的 STRATA 艺术思想与交互机制（不 1:1 翻译）、继承 V1 的浮雕地球仪与全站动效控制；淘汰 V1 的可爱纸偶/手工纸剧场气质。
+
+## 3. Final Goal
+
+把 React V1 重构为 **React V2**：保留真实业务与浮雕地球仪，重建一套具有独立艺术身份、原创主题交互与精细悬停体系的视觉系统，并满足期末考核的全部硬性要求（React 前端、Node 后端、真实数据库、真实前后端通信、公网前端与 API、DBeaver 可展示、项目文档与个人材料）。
+
+## 4. User Preferences（抚阳）
+
+- 审美：要国际矿业集团的宏大感 + 地质科学的空间/材质 + 跨境投资的专业感 + 合规证据的严谨；拒绝通用后台 Dashboard 感。
+- 明确淘汰：可爱纸偶、手工纸张剧场、便利贴/手账/涂鸦、童趣剪纸、夸张弹跳摇摆。
+- 明确避免：黑金科技风、蓝紫霓虹 HUD、廉价玻璃拟态、Bento Grid、同款圆角卡片堆叠、无意义粒子、机械式构图、无信息价值的英文编号、只靠黑底金边装高级。
+- 不要求全站暗色，不要求全部直角；任何视觉元素必须能回答「主题/构图/业务依据是什么」。
+- 交互：悬停必须有语义差异与原创性，不能只靠 translateY/scale/opacity/阴影/变色；至少一套有显著主题辨识度的标志性交互；动效必须服务真实信息。
+- 清晰度：动画过程中地图、图形、文字**不得主动降清晰度**；性能不足时删装饰，不降核心图形质量。
+- 工程：接受全面重构布局/组件树/样式/资产，但技术栈、API 契约、数据真实性、权限边界、可访问路由不可回退。
+- 沟通：中文；结论先行；不要反复解释准备做什么，以真实文件变更、浏览器效果和测试结果作为进度依据；不要虚构评分或审查结果。
+
+## 5. Hard Constraints
+
+1. **技术栈**：React 前端 + Node.js 后端 + 真实 PostgreSQL；不得退化为纯前端/假数据项目。
+2. **真实数据**：不得用 Mock 取代后端；不得伪造记录、出处、统计或交互结果。
+3. **生产边界**：未经用户明确授权，不得修改 Neon 生产库、不得推送 `main`、不得触发 Render 部署；本地开发只用隔离的本地 PostgreSQL。
+4. **Vue 只读**：`D:\benkeshengxiangmu\zjjinkuangye` 只读参考，禁止任何写入、提交、reset、clean。
+5. **Git 安全**：禁止 `reset --hard`、`clean -fd`、force push；工作区若有无关改动必须保留。
+6. **业务不可回退**：检索（关键词/地区/主题/来源类型/日期/分页）、深链接与 URL 参数、详情出处与证据定位、分析下钻、管理端登录、采集、批量导入、草稿、发布、归档、审计、会话鉴权都必须保留。
+7. **路由保留**：`/`、`/documents`、`/documents/:id`、`/analytics`、`/admin` 及既有查询参数语义（`q/region/topic/category/sourceType/dateFrom/dateTo/page/view`）。
+8. **可访问性**：键盘可达、可见焦点、`prefers-reduced-motion` 降级、正文对比度达标、触控目标 ≥44px、无横向溢出（320–1440px）。
+9. **渲染清晰度**：Canvas 按 DPR 设置 backing store；关键图形/文字不得为动画降采样；矢量优先。
+10. **表达**：与旧版行为差异、公开 provenance 用简体中文说明；API 契约与代码标识符用英文。
+
+## 6. Protected Assets（不得删除或降级，只允许升级）
+
+- **浮雕地球仪**：`frontend/src/RegionGlobe.tsx`、`globeDrawing.ts`、`globeRelief.ts`、`globeLand.json`、`assets/earth-relief.webp`。必须保留：NASA Blue Marble 地形/海底浮雕材质、固定斜射光、球体阴影、拖动惯性、键盘方向键、真实地区计数与下钻、Natural Earth 点阵回退。允许提升内部分辨率、增加真实 bump 光影、增加测绘式标尺/图钉引线，但**禁止**替换为普通 Three.js 球体、蓝色发光地球、点阵科技球或平面地图。
+- **全站动效控制**：`stageMotion.ts` 的暂停/继续、会话内记忆、`prefers-reduced-motion` 降级，以及各展品的可暂停行为。
+- **真实业务闭环**：公开检索与详情、管理端采集/导入/草稿/发布/归档/审计、Cookie 会话与同源写保护、来源去重。
+- **公开 provenance**：来源机构、来源链接、发布/采集日期、正文摘录与出处位置。
+- **数据口径**：公开统计必须来自 `/api/v1/analytics` 与 `/api/v1/documents`，与列表下钻数量一致。
+
+## 7. Skill Routing
+
+| Skill | 角色 | 调用阶段 | 产出约束 |
+|---|---|---|---|
+| `awwwards` | 首席艺术总监 | 方向确定、页面构图、标志性交互构思 | 艺术冲突时以它 + 用户要求为准；不得套用其默认模板 |
+| `design-taste-frontend` | 高级视觉设计师 | 字体、色彩、材质、层级、去 AI 痕 | 不得强加其固定审美偏好 |
+| `frontend-atlas` / GOATED UI | 创意技术总监 | 地球仪升级、滚动叙事、SVG/Canvas/WebGL 选型、性能 | 必须为项目原创，不直接复制现成特效 |
+| `emil-design-eng` | 高级微交互工程师 | 悬停、按压、导航、展开、筛选、缓动与打断恢复、触屏替代 | 本轮最高优先级之一 |
+| `impeccable` | 独立质量审查 | Phase 9 审查、修复、复验 | 不作为前置流程阻塞开发；CLI 不完整时用其文档支持的替代方式并如实记录 |
+| `frontend-design`（Anthropic） | 贯穿全程的原创原则参考 | 全程 | 不模仿其常见字体/配色 |
+| MengTo Skills | 按需创意技术储备 | 仅在具体设计确需时 | 不为凑数引入依赖 |
+| `web-design-guidelines` | 可访问性/界面规范复核 | Phase 8–9 | 只取可执行条目 |
+| `playwright-best-practices` | 浏览器验证方法 | Phase 8–9 | 真实浏览器证据，不虚构 |
+
+## 8. Design Direction（已确定，2026-12-01）
+
+**ASSAY ATLAS · 矿测图谱**：以斑岩铜矿的矿物色谱 + 地质测绘图纸 + 化验证书为语汇的全球矿测与证据档案系统。
+
+- **双层材质逻辑**：深沉玄武岩场（全球/空间/仪器）中嵌入**浅色化验纸面**（文档/证据/阅读）。暗区承担空间与氛围，亮纸承担证据与可读性——不是全站暗色，也不是纸艺剪贴。
+- **矿物色谱**（取自紫金山斑岩-浅成低温矿床，全站唯一来源）：孔雀石绿 `#2F7D63`、斑铜矿紫 `#6F5C8C`、黄铜矿 `#C09A4E`（仅用于「读数/价值」，不做装饰金边）、赤铁锈 `#A2553B`、石英白 `#EFE9DC`、玄武岩墨 `#0B1112 / #131B1C / #1D2728`。
+- **字体**：拉丁显示 Archivo（自托管子集，工业 Grotesque）+ 中文标题系统衬线（Noto Serif SC / 思源宋体 / Songti SC / SimSun）；正文 system UI 无衬线（Noto Sans SC / Microsoft YaHei UI / PingFang SC）；数据与坐标 JetBrains Mono（自托管子集，tabular-nums）。**不再使用字符覆盖不完整的 `archive-song.woff` 作为标题字体。**
+- **图形语汇**：测绘图纸细线、注册角标、钻孔岩芯柱、地层剖面、化验格值表、样品券切角（45° 单角切，代替圆角卡片）。禁止发光、玻璃拟态、无意义粒子。
+- **动效性格**：仪器级的精确与克制——快进慢收，除地球仪物理惯性外不使用弹跳；关键读数用 tabular 数字滚动而非闪光。
+- **标志性交互**：①**取芯（Core Extraction）**：首页以可拖动钻头沿岩芯柱推进，深度读数与七专题真实计数联动，松手吸附地层，点击/键盘下钻文献库；②**岩芯切开（Core Cut）**：文献悬停时沿水平层理切开，露出内部 provenance 薄层；③**测绘规（Survey Reticle）**：地球仪外置方位环与图钉引线，悬停图钉拉起坐标读数；④**岩芯断裂（Core Break）**：路由转场沿一条断裂线分断面进入。
+- **悬停语义表**（详见 `DESIGN.md`）：文献=切开露层；导航=地层沉积定位；地球图钉=垂线落点+读数；图表=扫描游标+格值；按钮=压印/推进；标签=吸附对齐。
+
+## 9. Current Progress（动态，只写已发生且有证据的事）
+
+- 2026-12-01 **Phase 0–1 完成**：核验唯一目标仓库与远端、顶层路径、`frontend/package.json`；确认分支 `feat/react-v2-art-direction` 与 `main` 同基线 `b315b75`（此前 Codex 声称的 V2 改动实际不存在，只有 4 个文档改动），未提交文档已提交为 `482c21f` 保护现场；本文件重写为项目总纲。
+- 2026-12-01 **Phase 2 完成**：从 Vue 仓库（只读）整理 STRATA 继承简报；用 `b315b75` 本地 worktree 真实运行 V1 并采集 14 张基线截图（`.local/v1-baseline/shots/`），V1/V2 对比图已入库 `docs/screenshots/compare-*.jpg`。
+- 2026-12-01 **Phase 3–7 完成（React V2 主体）**：
+  - 设计系统：新 `styles.css`（token/外壳/组件）、`field.css` 测绘底纹、自托管 Archivo + JetBrains Mono、退役残缺字库。
+  - 首页：英雄区 + **取芯**标志性交互（七层真实计数、空层=无样段、拖拽吸附、键盘、自动取样停止）+ 亮纸档案台 + 岩芯切开悬停。
+  - 文献库/详情：岩芯切开 provenance 薄层、来源核对联动、化验证书式详情与证据链。
+  - 分析：主题岩芯编录、发布地层剖面、**浮雕地球仪升级为原生 WebGL**（全 DPR 球面 + 法线光照 + 测绘方位环 + 图钉垂线，Canvas 2D 回退保留）。
+  - 管理端：视觉层重做为编目工作台 + 暗色登录标本板（业务逻辑未改）；全站岩芯断裂转场、悬停/微交互体系。
+- 2026-12-01 **验证结果（真实执行）**：`typecheck`、`lint`、`build` 通过；后端 PostgreSQL 测试 4/4；新 E2E `tests/v2-platform.spec.ts` 8/8；axe WCAG A/AA 在 1440 与 390 共 8 次扫描 0 违规；生产构建 LCP ≤ 0.73s、CLS ≤ 0.026；地球仪 Canvas backing = CSS×DPR（1520×1120@DPR2）、自转 rAF 中位 16.7ms / p95 16.9ms；减动效下地球仪静止。证据见 `docs/V2-VERIFICATION.md`。
+
+## 10. Next Action（动态）
+
+1. 收口独立审查（Impeccable 两个隔离评审子代理）提出的高优先级问题并复验，记录到 `docs/V2-VERIFICATION.md`。
+2. 完成最终质量门禁：`npm run typecheck`、`npm run lint`、`npm run build`、后端 PostgreSQL 测试、E2E、axe、生产构建性能，并把最终数字写入验证文档。
+3. 整理期末材料：README/DESIGN/VERIFICATION/SKILLS-LOG 与 V1/V2 对比截图已就位；补充个人报告所需的核心截图与命令清单。
+4. 提交分支 `feat/react-v2-art-direction`（不推送 main、不触发 Render）。**生产发布与 main 合并需用户明确授权**，执行前核对 Render 环境变量与 Neon 只读/生产边界。
+
+## 11. Known Issues（动态）
+
+- WebGL 不可用或 GPU 上下文丢失时，地球仪回退 Canvas 2D：材质与交互保留，分辨率/帧率低于 GPU 路径（自动检测，不出现空白球）。
+- 管理端只改视觉层，旧 `AdminPage.tsx` / `admin.css` 内部控件仍依赖别名 token；后续可做组件级整理，不影响业务。
+- V1 旧 E2E 用例断言已退役的手作纸艺 DOM，已归档到 `tests/legacy/`（config `testIgnore`），新套件为 `tests/v2-platform.spec.ts`。
+- 本机 Windows 存在端口排除区间（55452 不可绑定），本地 PostgreSQL 使用 5433。
+- 本地无 `.env`；本地开发必须用隔离的本地 PostgreSQL（见第 13 节）。
+- 生产发布（推送 main、Render 部署）尚未获得授权；公网仍是 V1 版本，需用户确认后执行。
+
+## 12. Definition of Done
+
+- [x] React V2 全部公开页面与管理端完成新视觉系统，无残留纸偶/纸艺剧场元素（纸艺组件与 spotlight 已删除）。
+- [x] 浮雕地球仪升级后仍保留材质、光影、惯性、键盘、真实计数与回退；清晰度不下降（WebGL 全 DPR，实测 backing = CSS×DPR）。
+- [x] 至少一套标志性主题交互（取芯）与语义化悬停体系在全站一致落地。
+- [x] `npm run typecheck`、`npm run lint`、`npm run build` 通过。
+- [x] 后端真实 PostgreSQL 测试通过；Playwright E2E 8/8（检索、筛选、详情、分析三视图、管理端归档/重发/审计、axe）。
+- [x] 真实浏览器 320–1440 检查：无横向溢出、无控制台错误；axe WCAG A/AA 8 次扫描 0 违规。
+- [x] 证据齐备：V1/V2 对比截图、`DESIGN.md`、Motion System 说明、Skill 使用记录、功能回归结果、数据库链路验证、期末要求核对表、生产发布方案。
+- [ ] 独立审查发现的问题已修复并复验；未修复项如实记录（进行中，见第 9/11 节）。
+
+## 13. 常用命令与本地环境
+
+```powershell
+npm ci
+npm run typecheck        # 前后端类型检查
+npm run lint             # 前端 ESLint
+npm run build            # backend tsc + frontend vite build
+npm run test             # 后端 node --test（需 TEST_DATABASE_URL）
+npm run test:e2e         # Playwright（自带 webServer，端口 3101）
+```
+
+- 本机 Node 默认 v26，项目要求 24：用 `.local/node24/package/bin/node.exe`。
+- 本地 PostgreSQL 17 二进制：`.local/pg-runtime/package/native/bin`（`initdb/pg_ctl`）。
+- 本地预览配方（隔离库，不碰 Neon）：`initdb` → `pg_ctl start` → `backend/src/migrate.ts` + `seed.ts` → `backend/dist/index.js`（`DATABASE_URL/ADMIN_PASSWORD/PORT`）→ Vite（`VITE_API_PROXY_TARGET`）。
+- 浏览器验证用 Playwright Chromium（`%LOCALAPPDATA%\ms-playwright`）或 Edge。
+
+## 14. 维护规则
+
+- 每完成一个实质阶段，只增量更新第 9/10/11 节（3–8 行以内）。
+- 不把计划写成已完成；不虚构评分、审查或测试结果。
+- 不新建重复记忆文件；新增长期规则写入本文件对应章节。

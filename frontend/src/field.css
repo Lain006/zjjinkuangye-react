@@ -1,0 +1,79 @@
+/* The basalt field behind every page: printed survey contours, five mineral
+   beds along the lower horizon, and a depth ruler in the right margin.
+   Everything is vector and static; the slow drift is the only moving layer. */
+
+.survey-field {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 18% -12%, #1c2724 0%, transparent 58%),
+    radial-gradient(90% 70% at 88% 4%, #1a2423 0%, transparent 52%),
+    linear-gradient(178deg, #0d1415 0%, #0a1011 46%, #0b1112 100%);
+  color: var(--quartz-100);
+  pointer-events: none;
+}
+.survey-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(52% 42% at 72% 22%, rgb(192 154 78 / 7%), transparent 70%);
+}
+.survey-contours,
+.survey-beds {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.survey-contours { opacity: 0.13; }
+.survey-contours path { stroke-opacity: 0.55; }
+.survey-drift {
+  transform-origin: 60% 40%;
+  animation: contour-drift 140s var(--e-drift) infinite alternate;
+}
+@keyframes contour-drift {
+  from { transform: translate3d(-14px, 8px, 0) rotate(-0.25deg); }
+  to { transform: translate3d(16px, -10px, 0) rotate(0.3deg); }
+}
+.survey-beds { opacity: 0.5; }
+.survey-ruler {
+  position: absolute;
+  top: 18%;
+  right: 26px;
+  bottom: 16%;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 34px;
+  border-left: 1px solid rgb(239 233 220 / 12%);
+  font-family: var(--font-data);
+  font-size: 0.6rem;
+  color: rgb(239 233 220 / 34%);
+  text-align: right;
+  padding-right: 4px;
+}
+.survey-ruler span {
+  position: relative;
+  display: block;
+  height: 1px;
+  background: rgb(239 233 220 / 9%);
+  transform: translateX(6px);
+  width: 8px;
+  text-align: left;
+  padding-left: 12px;
+  line-height: 0;
+  white-space: nowrap;
+}
+.survey-ruler span.is-major { width: 14px; background: rgb(239 233 220 / 22%); }
+.survey-ruler span.is-major::after { content: ""; }
+/* The margin keeps only the depth ruler; vertical marginalia crowded narrow screens. */
+html[data-motion="paused"] .survey-drift { animation-play-state: paused; }
+.survey-field[data-sleeping] .survey-drift { animation-play-state: paused; }
+/* The margin ruler only fits when the viewport leaves real margin around the content column. */
+@media (max-width: 1559px) {
+  .survey-ruler { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .survey-drift { animation: none; }
+}

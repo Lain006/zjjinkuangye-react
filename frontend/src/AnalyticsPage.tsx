@@ -8,12 +8,11 @@ import CategoryDistribution from './CategoryDistribution'
 import { MonthTimeline } from './EvidenceCharts'
 import RegionGlobe from './RegionGlobe'
 import './analytics.css'
-import './paper-exhibits.css'
 
 const exhibits = [
-  { view: 'topics', label: '主题', icon: Layers3 },
-  { view: 'time', label: '时间', icon: Orbit },
-  { view: 'regions', label: '地区', icon: MapPin },
+  { view: 'topics', label: '主题', caption: '岩芯编录', icon: Layers3 },
+  { view: 'time', label: '时间', caption: '地层剖面', icon: Orbit },
+  { view: 'regions', label: '地区', caption: '全球测绘', icon: MapPin },
 ] as const
 
 type View = typeof exhibits[number]['view']
@@ -42,18 +41,23 @@ function Exhibits({ data, params, view, onChange, status }: {
   return (
     <div className="exhibits">
       <div className="exhibit-tabs" role="tablist" aria-label="分析展品">
-        {exhibits.map(({ view: tab, label, icon: Icon }, index) => (
-          <button key={tab} type="button" role="tab" id={id + '-tab-' + tab}
+        {exhibits.map(({ view: tab, label, caption, icon: Icon }, position) => (
+          <button key={tab} type="button" role="tab" id={id + '-tab-' + tab} className="exhibit-tab"
             aria-selected={view === tab} aria-controls={id + '-panel-' + tab}
             tabIndex={view === tab ? 0 : -1} onClick={() => { if (view !== tab) onChange(tab) }}
             onKeyDown={event => {
               const advance = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
               const next = event.key === 'Home' ? 0 : event.key === 'End' ? exhibits.length - 1
-                : advance ? (index + advance + exhibits.length) % exhibits.length : null
+                : advance ? (position + advance + exhibits.length) % exhibits.length : null
               if (next === null) return
               event.preventDefault()
+              onChange(exhibits[next].view)
               document.getElementById(id + '-tab-' + exhibits[next].view)?.focus()
-            }}><Icon size={17} aria-hidden /> {label}</button>
+            }}>
+            <Icon size={15} aria-hidden />
+            <span className="exhibit-tab-label">{label}</span>
+            <span className="exhibit-tab-caption">{caption}</span>
+          </button>
         ))}
       </div>
       {exhibits.map(({ view: tab }) => (
@@ -79,25 +83,30 @@ export default function AnalyticsPage() {
       : <StateBlock title="当前范围暂无数据" detail={params.size ? '清除当前筛选后，可以查看文献库整体分布。' : '发布文献后，这里会显示对应的分析。'} />
 
   return (
-    <div className="container route-space analytics-page" data-exhibit={view}>
-      <header className="analysis-header">
-        <h1>文献数据分析</h1>
-        <div className="analytics-scope">
-          <div className="analytics-scope-content">
-            {params.size > 0 ? filterKeys.map(key => {
-              const value = params.get(key)
-              return value ? <span className="tag" key={key}>{filterLabels[key]} · {filterValue(key, value)}</span> : null
-            }) : <span>全部已发布文献</span>}
-            {params.size > 0 && <button className="inline-button" type="button" onClick={() => setQuery(viewQuery(new URLSearchParams(), view))}>清除筛选</button>}
+    <div className="analytics-page">
+      <div className="container route-space analytics-inner">
+        <header className="analysis-header">
+          <div className="analysis-title">
+            <p className="kicker">数据分析 · 当前文献范围</p>
+            <h1>文献数据分析</h1>
           </div>
-          <div className="analysis-scope-result">
-            {analytics.status === 'ready' && <strong className="analytics-total" role="status">{analytics.data.total.toLocaleString('zh-CN')} 条文献</strong>}
-            <Link data-carry-link="" className="text-link" to={withQuery('/documents', params)}>查看范围内文献 <ArrowRight size={16} aria-hidden /></Link>
+          <div className="analysis-scope">
+            <div className="analysis-scope-content">
+              {params.size > 0 ? filterKeys.map(key => {
+                const value = params.get(key)
+                return value ? <span className="chip" key={key}>{filterLabels[key]} · {filterValue(key, value)}</span> : null
+              }) : <span className="analysis-scope-all">全部已发布文献</span>}
+              {params.size > 0 && <button className="inline-button" type="button" onClick={() => setQuery(viewQuery(new URLSearchParams(), view))}>清除筛选</button>}
+            </div>
+            <div className="analysis-total">
+              {analytics.status === 'ready' && <p><strong className="readout">{analytics.data.total.toLocaleString('zh-CN')}</strong><span>条文献</span></p>}
+              <Link className="text-link" to={withQuery('/documents', params)}>查看范围内文献 <ArrowRight size={15} aria-hidden /></Link>
+            </div>
           </div>
-        </div>
-      </header>
-      <Exhibits key={params.toString()} data={data} params={params} view={view} status={status}
-        onChange={next => setQuery(viewQuery(params, next))} />
+        </header>
+        <Exhibits key={params.toString()} data={data} params={params} view={view} status={status}
+          onChange={next => setQuery(viewQuery(params, next))} />
+      </div>
     </div>
   )
 }
