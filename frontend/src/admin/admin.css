@@ -1211,6 +1211,11 @@ html[data-motion="paused"] :is(.admin-console, .admin-modal) * {
 @media (max-width: 780px) {
   .admin-console { width: calc(100% - 28px); margin-block: 14px 32px; padding: 16px 14px 22px; clip-path: none; }
   .admin-login-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .admin-flow { grid-template-columns: minmax(0, 1fr); }
+  /* Base sheet gave the old folder illustration a narrow grid column; the workflow is a full-width list now. */
+  .admin-login-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+  .admin-login-intro h1 { margin: 4px 0 0; }
+  .admin-login-intro p { margin-top: 0; }
+  .admin-flow { width: 100%; grid-template-columns: minmax(0, 1fr); }
   .admin-flow li:nth-child(even) { padding-left: 0; border-left: 0; }
+  .admin-flow li:last-child { border-bottom: 0; }
 }

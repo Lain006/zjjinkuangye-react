@@ -163,7 +163,18 @@ export default function CoreColumn({ items, total }: { items: Tally[]; total: nu
               </Link>
             : <span className="core-readout-empty">未取样</span>}
         </div>
-        <ul className="core-rows" aria-label="主题地层">
+        <ul className="core-rows" aria-label="主题地层"
+          onKeyDown={(event) => {
+            const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0
+            const index = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1
+              : step ? (Math.min(shown, items.length - 1) + step + items.length) % items.length : null
+            if (index === null) return
+            event.preventDefault()
+            setInteracted(true)
+            setHovered(null)
+            setActive(index)
+            rows.current[index]?.focus()
+          }}>
           {items.map((item, index) => {
             const isActive = index === active
             return (
@@ -185,7 +196,7 @@ export default function CoreColumn({ items, total }: { items: Tally[]; total: nu
             )
           })}
         </ul>
-        <p className="core-hint"><MoveVertical size={13} aria-hidden /> 拖动右侧钻头取芯 · 键盘用 ↑ ↓ 选择地层</p>
+        <p className="core-hint"><MoveVertical size={13} aria-hidden /> 拖动钻头取芯 · 键盘用 ↑ ↓ 选择地层</p>
       </div>
 
       <div className="core-barrel-col">
