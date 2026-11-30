@@ -1155,6 +1155,7 @@ html[data-motion="paused"] :is(.admin-console, .admin-modal) * {
 .admin-field > span { color: var(--admin-muted); font-size: 0.8rem; }
 
 /* Panels */
+.admin-back-link { min-height: 44px; }
 .admin-intake, .admin-library, .admin-audit {
   border: 1px solid var(--admin-line);
   border-radius: 0;

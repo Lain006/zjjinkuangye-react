@@ -202,7 +202,7 @@
 .globe-surface { z-index: 0; }
 .globe-annotations { z-index: 1; outline: none; touch-action: none; cursor: grab; }
 .globe-annotations[data-dragging="true"] { cursor: grabbing; }
-.globe-annotations:focus-visible { outline: 1px solid var(--brass-bright); outline-offset: -1px; }
+.globe-annotations:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .globe-frame[data-mode="fallback"] .globe-surface { display: none; }
 .globe-fallback { position: absolute; inset: auto 0 14% 0; text-align: center; color: var(--fg-muted); font-size: 0.76rem; }
 .globe-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 18px; border-top: 1px solid var(--line); padding-top: 10px; }
@@ -211,13 +211,14 @@
 .globe-readout-coords { color: var(--brass-bright); font-size: 0.7rem; }
 .globe-readout-count { color: var(--fg-muted); font-size: 0.72rem; }
 .globe-actions { display: flex; align-items: center; gap: 14px; }
-.globe-motion { min-height: 38px; padding-inline: 6px; font-size: 0.72rem; color: var(--fg-muted); }
+.globe-motion { min-height: 44px; min-width: 44px; padding-inline: 8px; font-size: 0.74rem; color: var(--fg-muted); }
 .globe-source {
   color: var(--fg-faint); font-family: var(--font-data); font-size: 0.62rem; letter-spacing: 0.04em;
   border-bottom: 1px solid transparent;
   transition: color var(--t-base) var(--e-out), border-color var(--t-base) var(--e-out);
 }
 .globe-source:hover { color: var(--fg-muted); border-color: var(--line-strong); }
+.globe-source { min-height: 40px; display: inline-flex; align-items: center; }
 .globe-guide { display: flex; align-items: center; gap: 6px; color: var(--fg-faint); font-size: 0.68rem; }
 .globe-index {
   display: flex; min-width: 0; flex-direction: column; gap: 8px;
@@ -273,6 +274,11 @@
   .globe-index .page-controls { justify-content: center; }
   .profile-plot { padding: 8px 8px 2px; }
   .profile-axis button { min-height: 44px; }
+}
+@media (max-width: 560px) {
+  /* A 12-column single row gives 28px-wide month buttons on phones; two rows of six
+     reach the 44px touch target without changing the month order. */
+  .profile-axis { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
   .analysis-total { gap: 6px 16px; }

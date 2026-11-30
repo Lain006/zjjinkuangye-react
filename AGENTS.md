@@ -96,11 +96,11 @@
   - 文献库/详情：岩芯切开 provenance 薄层、来源核对联动、化验证书式详情与证据链。
   - 分析：主题岩芯编录、发布地层剖面、**浮雕地球仪升级为原生 WebGL**（全 DPR 球面 + 法线光照 + 测绘方位环 + 图钉垂线，Canvas 2D 回退保留）。
   - 管理端：视觉层重做为编目工作台 + 暗色登录标本板（业务逻辑未改）；全站岩芯断裂转场、悬停/微交互体系。
-- 2026-12-01 **验证结果（真实执行）**：`typecheck`、`lint`、`build` 通过；后端 PostgreSQL 测试 4/4；新 E2E `tests/v2-platform.spec.ts` 8/8；axe WCAG A/AA 在 1440 与 390 共 8 次扫描 0 违规；生产构建 LCP ≤ 0.73s、CLS ≤ 0.026；地球仪 Canvas backing = CSS×DPR（1520×1120@DPR2）、自转 rAF 中位 16.7ms / p95 16.9ms；减动效下地球仪静止。证据见 `docs/V2-VERIFICATION.md`。
+- 2026-12-01 **验证结果（真实执行）**：`typecheck`、`lint`、`build` 通过；后端 PostgreSQL 测试 4/4；新 E2E `tests/v2-platform.spec.ts` 8/8；axe WCAG A/AA 7 路由 × 1440/390 共 14 次扫描 0 违规；生产构建 LCP ≤ 0.68s、CLS ≤ 0.015；地球仪 Canvas backing = CSS×DPR（720×430 CSS → 1440×860@DPR2）、自转 rAF 中位 16.7ms / p95 17.2ms；减动效下地球仪静止。证据见 `docs/V2-VERIFICATION.md`。
 
 ## 10. Next Action（动态）
 
-1. 收口独立审查（Impeccable 两个隔离评审子代理）提出的高优先级问题并复验，记录到 `docs/V2-VERIFICATION.md`。
+1. （已完成）独立审查问题已修复并复验，结果记录在 `docs/V2-VERIFICATION.md` 第 7 节。
 2. 完成最终质量门禁：`npm run typecheck`、`npm run lint`、`npm run build`、后端 PostgreSQL 测试、E2E、axe、生产构建性能，并把最终数字写入验证文档。
 3. 整理期末材料：README/DESIGN/VERIFICATION/SKILLS-LOG 与 V1/V2 对比截图已就位；补充个人报告所需的核心截图与命令清单。
 4. 提交分支 `feat/react-v2-art-direction`（不推送 main、不触发 Render）。**生产发布与 main 合并需用户明确授权**，执行前核对 Render 环境变量与 Neon 只读/生产边界。
@@ -121,9 +121,9 @@
 - [x] 至少一套标志性主题交互（取芯）与语义化悬停体系在全站一致落地。
 - [x] `npm run typecheck`、`npm run lint`、`npm run build` 通过。
 - [x] 后端真实 PostgreSQL 测试通过；Playwright E2E 8/8（检索、筛选、详情、分析三视图、管理端归档/重发/审计、axe）。
-- [x] 真实浏览器 320–1440 检查：无横向溢出、无控制台错误；axe WCAG A/AA 8 次扫描 0 违规。
+- [x] 真实浏览器 320–1440 检查：无横向溢出、无控制台错误；axe WCAG A/AA 14 次扫描 0 违规（7 路由 × 1440/390）。
 - [x] 证据齐备：V1/V2 对比截图、`DESIGN.md`、Motion System 说明、Skill 使用记录、功能回归结果、数据库链路验证、期末要求核对表、生产发布方案。
-- [ ] 独立审查发现的问题已修复并复验；未修复项如实记录（进行中，见第 9/11 节）。
+- [x] 独立审查发现的问题已修复并复验：Impeccable detect 3 条 → `[]`；设计评审（隔离子代理 A，加权 77.5/100）与技术审查（隔离子代理 B）的修复项已落地（aria 名称、触控目标、伪切开、键盘提示、金色风险、地球首屏、管理端移动布局），并复跑 axe（14 次扫描 0 违规）、E2E 8/8、构建。未采纳项与限制见 `docs/V2-VERIFICATION.md` 7.1/7.2。
 
 ## 13. 常用命令与本地环境
 

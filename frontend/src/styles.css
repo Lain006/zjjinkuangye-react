@@ -247,7 +247,7 @@ button, a, input, select, textarea, summary { -webkit-tap-highlight-color: rgb(1
 .footer-brand p { max-width: 44ch; color: var(--fg-muted); font-size: var(--t-xs); line-height: 1.75; }
 .footer-links { display: flex; flex-wrap: wrap; align-content: start; justify-content: flex-end; gap: 6px 22px; }
 .footer-links a {
-  display: inline-flex; min-height: 34px; align-items: center; gap: 6px;
+  display: inline-flex; min-height: 40px; align-items: center; gap: 6px;
   color: var(--fg-muted); font-family: var(--font-data); font-size: 0.72rem; letter-spacing: 0.04em;
   border-bottom: 1px solid transparent;
   transition: color var(--t-base) var(--e-out), border-color var(--t-base) var(--e-out);
@@ -314,7 +314,7 @@ button, a, input, select, textarea, summary { -webkit-tap-highlight-color: rgb(1
 .button:active:not(:disabled) { background: var(--accent-deep); }
 .icon-button:active:not(:disabled) { background: var(--surface-raised); }
 .inline-button {
-  display: inline-flex; min-height: 36px; align-items: center; justify-content: center; gap: 6px;
+  display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 6px;
   padding: 4px 2px; color: var(--accent); font-size: var(--t-sm); font-weight: 700;
   border-bottom: 1px solid transparent;
   transition: border-color var(--t-base) var(--e-out), color var(--t-base) var(--e-out);
@@ -328,7 +328,7 @@ button, a, input, select, textarea, summary { -webkit-tap-highlight-color: rgb(1
 }
 .icon-button:hover { background: var(--surface-raised); border-color: var(--fg-muted); }
 .text-link {
-  display: inline-flex; min-height: 36px; align-items: center; gap: 7px;
+  display: inline-flex; min-height: 44px; align-items: center; gap: 7px;
   color: var(--accent); font-size: var(--t-sm); font-weight: 650;
   border-bottom: 1px solid transparent;
   transition: color var(--t-base) var(--e-out), border-color var(--t-base) var(--e-out);
@@ -372,7 +372,7 @@ select.field-control { appearance: none; background-image: linear-gradient(45deg
   padding: 5px 5px 5px 16px; background: var(--surface);
   transition: border-color var(--t-base) var(--e-out), background-color var(--t-base) var(--e-out);
 }
-.search-field:focus-within { border-color: var(--accent); background: var(--surface-raised); }
+.search-field:focus-within { border-color: var(--accent); background: var(--surface-raised); box-shadow: 0 0 0 1px var(--accent); }
 .search-field > svg { color: var(--fg-muted); }
 .search-field > input {
   min-width: 0; flex: 1; border: 0; background: transparent; outline: none;
@@ -516,6 +516,7 @@ html[data-motion="paused"] *::after {
   .search-field .button { padding-inline: 13px; }
   .search-field .button svg { display: none; }
   .footer-meta { flex-direction: column; gap: 4px; }
+  .footer-links a, .inline-button { min-height: 44px; }
 }
 
 /* Inverse utility: a basalt instrument inset placed inside a light assay sheet. */

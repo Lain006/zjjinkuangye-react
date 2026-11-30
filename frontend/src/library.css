@@ -100,7 +100,10 @@
   font-family: var(--font-reading); font-size: 1.04rem; font-weight: 650; line-height: 1.55;
   overflow-wrap: anywhere;
 }
-.result-title-row h3 a { transition: color var(--t-base) var(--e-out); }
+.result-title-row h3 a {
+  display: inline-block; padding-block: 10px; margin-block: -10px;
+  transition: color var(--t-base) var(--e-out);
+}
 .result-item:hover .result-title-row h3 a,
 .result-title-row h3 a:focus-visible { color: var(--malachite-deep); }
 .result-original { flex: none; font-size: var(--t-xs); }

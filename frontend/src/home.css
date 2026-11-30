@@ -255,6 +255,7 @@
 @keyframes sample-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .sampling-byline { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #9aa79c; font-family: var(--font-data); font-size: 0.64rem; letter-spacing: 0.05em; }
 .sampling-record h3 { font-family: var(--font-reading); font-size: 1.02rem; font-weight: 650; line-height: 1.55; color: #f4efe2; }
+.sampling-record h3 a { display: inline-block; padding-block: 10px; margin-block: -10px; }
 .sampling-record h3 a:hover { color: var(--brass-bright); }
 .sampling-summary { display: -webkit-box; overflow: hidden; color: #b9c2b7; font-size: 0.82rem; line-height: 1.7; -webkit-box-orient: vertical; -webkit-line-clamp: 3; }
 .sampling-topic-tag {

@@ -1,5 +1,5 @@
 .stage-motion-control {
-  display: inline-flex; min-height: 44px; align-items: center; gap: 8px;
+  display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: 8px;
   border: 1px solid var(--line-strong); border-radius: var(--r-xs);
   padding: 6px 12px;
   color: var(--fg-muted);
