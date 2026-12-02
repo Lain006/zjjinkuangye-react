@@ -63,6 +63,7 @@ export default function ExpeditionShell({ surface, position, modes, tools, child
     void exit.finished.then(() => { if (departure.current === exit) go() }, () => undefined)
   }
 
+  const dock = (tools || modes) && <div className="expedition-dock">{tools}{modes}</div>
   const motionLabel = motion === 'reduced' ? '已减少动效' : motion === 'paused' ? '播放全站动效' : '暂停全站动效'
   return <div className="expedition-shell" data-surface={surface} data-motion={motion}>
     <div className="expedition-frame" aria-hidden>
@@ -97,7 +98,8 @@ export default function ExpeditionShell({ surface, position, modes, tools, child
         </NavLink>)}
       </nav>
     </dialog>
+    {surface === 'research' && dock}
     <div ref={stage} className="expedition-surface" data-expedition-surface={surface} key={surface}>{children}</div>
-    {(tools || modes) && <div className="expedition-dock">{tools}{modes}</div>}
+    {surface !== 'research' && dock}
   </div>
 }

@@ -10,6 +10,9 @@ import AtlasRoom, { AtlasVolumes, supportsWebGL } from './atlas/AtlasRoom'
 import ExpeditionShell, { ExpeditionModes } from './atlas/ExpeditionShell'
 import { topicOptions } from '../../backend/src/topics'
 
+import FolioPlate from './atlas/FolioPlate'
+import './atlas/research.css'
+
 const Foldout = lazy(() => import('./atlas/Foldout'))
 const mapVolume = topicOptions[2]
 
@@ -178,7 +181,7 @@ function DocumentResults({ data, params, from, selected, setSelected, detail, re
     setSelected(id)
     drawing.current?.cancel()
     cancelAnimationFrame(frame.current)
-    if (!title || document.documentElement.dataset.motion === 'paused' || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!title || document.documentElement.dataset.motion === 'paused' || matchMedia('(prefers-reduced-motion: reduce), (max-width: 1090px)').matches) return
     frame.current = requestAnimationFrame(() => {
       const destination = preview.current?.getBoundingClientRect()
       const path = wire.current
@@ -216,9 +219,11 @@ function DocumentResults({ data, params, from, selected, setSelected, detail, re
         <div className="results-top" data-carry-destination><h2 id="library-results-heading" tabIndex={-1}>检索结果</h2><span role="status">{data.total.toLocaleString('zh-CN')} 条文献</span>
           <PageJump data={data} label="跳到文献页码" onPage={page => navigate(pageUrl(params, page))} />
         </div>
-        <ul className="result-list">
-          {data.items.map((doc) => (
+        <ol className="result-list">
+          {data.items.map((doc, index) => (
             <li className={`result-item${doc.id === active.id ? ' result-item--selected' : ''}`} key={doc.id}>
+              <span className="research-entry-number" aria-hidden>{String((data.page - 1) * data.pageSize + index + 1).padStart(2, '0')}</span>
+              <div className="research-entry">
               <div className="result-title-row">
                 <h3><Link state={{ from }} to={detail(doc.id)}>{doc.title}</Link></h3>
                 <OriginalSource doc={doc} compact />
@@ -232,9 +237,10 @@ function DocumentResults({ data, params, from, selected, setSelected, detail, re
                 <span className="result-classification">{doc.sourceType && <span>{doc.sourceType}</span>}{doc.region && <span>{doc.region}</span>}</span>
               </div>
               {doc.summary && <p>{doc.summary}</p>}
+              </div>
             </li>
           ))}
-        </ul>
+        </ol>
         <PageControls data={data} label="文献分页" href={page => pageUrl(params, page)} />
       </div>
       <aside ref={preview} id="document-preview" className="library-preview panel" aria-label="文献预览">
@@ -449,35 +455,43 @@ export function LibraryPage() {
       position={explore ? (active ? `收藏室 / ${active}` : '第一站 / 收藏室') : '收藏室 / 研究台'}
       modes={<ExpeditionModes explore={explore} change={changeMode} />} tools={dock}>
       {!explore && <div className="expedition-ledger">
-        <div className="expedition-ledger-head">
-          <div><p>Catalogue raisonné</p><h1>合规文献库</h1></div>
-          {searchForm}
-          <div className="expedition-ledger-tools">{filters}<Link className="text-link" to={withQuery('/analytics', params)}>分析当前范围 <ArrowUpRight size={15} aria-hidden /></Link></div>
-        </div>
-        {chips}
-        <div className="atlas-research-volumes"><AtlasVolumes active={selectedTopic} tallies={tallies} onPick={pick} />{selectedTopic === mapVolume && fold}</div>
-        <div className="library-layout expedition-ledger-content">
-          {loadState}
-          {results && !outOfBounds && <DocumentResults key={apiQuery.toString()} data={results} params={paging}
-            from={location.pathname + location.search} selected={record} setSelected={id => selectRecord(id)} detail={detail} reset={reset} />}
+        <header className="expedition-ledger-head">
+          <div><p>馆藏编目 · Geological Expedition Atlas</p><h1>合规文献库</h1></div>
+          <div className="research-search-field">
+            {searchForm}
+            <div className="expedition-ledger-tools">{filters}<Link className="text-link" to={withQuery('/analytics', params)}>分析当前范围 <ArrowUpRight size={15} aria-hidden /></Link></div>
+          </div>
+          {chips}
+        </header>
+        <div className="research-catalogue">
+          <aside className="atlas-research-volumes" aria-label="分册索引">
+            <h2>分册索引</h2>
+            <AtlasVolumes active={selectedTopic} tallies={tallies} onPick={pick} />
+            {selectedTopic === mapVolume && fold}
+          </aside>
+          <div className="library-layout expedition-ledger-content">
+            {loadState}
+            {results && !outOfBounds && <DocumentResults key={apiQuery.toString()} data={results} params={paging}
+              from={location.pathname + location.search} selected={record} setSelected={id => selectRecord(id)} detail={detail} reset={reset} />}
+          </div>
         </div>
       </div>}
       {explore && !active && documents.status === 'error' && <div className="expedition-room-error">{loadState}</div>}
       {explore && <AtlasRoom active={active} tallies={tallies} total={analytics.status === 'ready' ? analytics.data.total : undefined}
         pick={pick} close={close} hover={hover} setHover={value => { if (!focusTarget.current || !value) setHover(value) }} allowCanvas={allowCanvas} ready={settled === active || !allowCanvas} onReady={setSettled}
-        record={record} scope={chronologyScope.toString()} from={params.get('dateFrom') ?? ''} to={params.get('dateTo') ?? ''} onYear={filterYear}
+        record={record} folioPage={results?.page ?? 1} region={params.get('region') ?? ''} regions={facets?.regions.map(tally => tally.label) ?? []}
+        onRegion={region => apply(changeFilter(params, 'region', region), true)} scope={chronologyScope.toString()} from={params.get('dateFrom') ?? ''} to={params.get('dateTo') ?? ''} onYear={filterYear}
         notes={<>
-          <span className="atlas-notebook-index">Zijin Field Archive</span>
+          <span className="atlas-notebook-index">馆藏图鉴 · {active}</span>
           <h2>{currentDocument ? '核查笔记' : '分册手记'}</h2>
           {currentDocument ? <>
             <h3>{currentDocument.title}</h3>
             <p>{currentDocument.sourceName} · {displayDate(currentDocument.publishDate)}</p>
             {currentDocument.evidenceLocator && <p className="atlas-note-locator">{currentDocument.evidenceLocator}</p>}
-            {currentDocument.summary && <p>{currentDocument.summary}</p>}
+            {(currentDocument.summary || currentDocument.excerpt) && <p>{currentDocument.summary || currentDocument.excerpt}</p>}
           </> : <>
-            <h3>{active}</h3>
+            {active && <FolioPlate index={topicOptions.indexOf(active)} />}
             <p>{results && !outOfBounds ? `本册当前范围共 ${results.total} 条文献。` : '等待核对馆藏条目。'}</p>
-            <p>右页目录按采集顺序编排。选取条目后，左页保留文献来源与证据定位。</p>
           </>}
           {active === mapVolume && <Suspense fallback={null}><Foldout inBook /></Suspense>}
         </>}

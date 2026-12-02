@@ -72,8 +72,6 @@
   width: calc(var(--leaf-w,30%) * .868);
   max-height: calc(var(--leaf-h,60%) * .68);
   overflow: auto; padding: clamp(10px,1.45vw,23px); color: #443322;
-  background: linear-gradient(101deg,#f4e5c5,#ead7ac 96%);
-  border: 3px double #94744e; box-shadow: 2px 7px 11px #4a2d222b;
 }
 .expedition-shell .atlas-desk-bar .atlas-note-jump { display: none; }
 .atlas-notebook-index { font: italic .86rem/1.2 var(--atlas-display); color: #664729; }
@@ -121,3 +119,71 @@
   .expedition-shell .atlas-desk-bar .atlas-note-jump { display: inline-flex; }
   .atlas-left-panel { position: relative; inset: auto; width: 100%; height: auto; max-height: none; order: 2; flex: none; box-shadow: none; }
 }
+
+/* Both reading surfaces follow their own projected paper edges. */
+.atlas-room .atlas-left-panel, .atlas-room .atlas-desk-panel {
+  color: #392d20; background: transparent; box-shadow: none; border: 0;
+  overflow: auto; overscroll-behavior: contain;
+}
+.atlas-room .atlas-left-panel {
+  left: var(--left-x,14%); top: var(--left-y,16%);
+  width: var(--left-w,35%); height: var(--left-h,66%); max-height: none;
+  padding: clamp(15px,2.4vw,43px);
+}
+.atlas-room .atlas-desk-panel {
+  left: var(--right-x,50%); top: var(--right-y,16%);
+  width: var(--right-w,35%); height: var(--right-h,66%);
+}
+.atlas-room .atlas-desk-bar {
+  background: #ecdbb4; margin-inline: clamp(9px, 1.5vw, 25px); padding-inline: 0;
+}
+.atlas-room .atlas-desk-body { padding: clamp(15px,2.4vw,43px); }
+.atlas-room .atlas-left-panel p { font-size: clamp(.82rem,1.05vw,1rem); margin-block: .65em; line-height: 1.7; }
+.atlas-folio-plate { margin: 8px 0 13px; max-width: 360px; padding-bottom: 7px; border-bottom: 1px solid #ab8a5d; }
+.atlas-folio-plate canvas { width: 100%; display: block; height: auto; }
+.atlas-folio-plate figcaption { font: .79rem/1.5 var(--atlas-song); }
+.atlas-seal-actions, .atlas-object-tip {
+  position: absolute; z-index: 4; top: 40%; right: max(22px,5vw);
+  display: flex; flex-direction: column; gap: 9px; padding: 12px;
+  background: #f3e4c8; border: 1px solid #8e6c48; color: #38291d;
+}
+.atlas-seal-actions > span { padding-bottom: 6px; border-bottom: 1px solid #b79a70; font: 700 1rem var(--atlas-song); }
+.atlas-object-tip { top: auto; bottom: 153px; right: max(20px,4vw); pointer-events: none; font-size: .85rem; }
+.atlas-object-tip span { color: #644930; }
+.atlas-room:has([data-scene-unavailable]) .atlas-seal-actions { display: none; }
+.atlas-room:has([data-scene-unavailable]) :is(.atlas-left-panel,.atlas-desk-panel) { background: #ecdbb4; }
+@media (max-width: 739px) {
+  .atlas-room .atlas-spread .atlas-left-panel { inset: auto; width: 100%; height: auto; }
+  .atlas-room .atlas-spread .atlas-desk-panel { inset: auto; width: 100%; height: auto; position: relative; }
+  .atlas-room .atlas-spread {
+    top: var(--right-y,22%);
+    left: 13px; right: 13px;
+    border: solid #6e432e; border-width: 5px 4px 4px 9px;
+    background: linear-gradient(90deg,#c29e6d 0,#eddcb5 12px,#f3e5c3 55%,#e8d5ab 100%);
+    box-shadow: 0 2px #c5a376, 0 4px #5b3927;
+  }
+  .atlas-room .atlas-desk-bar { background: #eeddb5; }
+  .atlas-room .atlas-left-panel { border-top: 4px double #a88457; }
+  .atlas-room:has([data-scene-unavailable]) .atlas-spread { top: 28%; }
+  .atlas-seal-actions { top: 59%; right: 14px; left: 14px; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .atlas-seal-actions > span { flex: 1 0 100%; }
+  .atlas-object-controls { flex-wrap: wrap; max-width: calc(100% - 26px); justify-content: end; }
+}
+.atlas-room-inscription { top: 131px; width: min(246px,21vw); }
+.atlas-room-inscription h1 { font-size: clamp(1rem,1.95vw,1.72rem); }
+.atlas-room-zones { display: flex; gap: 4px; }
+@media (min-width: 740px) {
+  .atlas-object-controls { top: auto; left: max(22px, 3.2vw); right: auto; bottom: 202px; }
+  .atlas-object-controls .atlas-object-action { padding-inline: 8px; }
+  .atlas-object-tip { right: 3.2vw; bottom: 202px; }
+}
+@media (max-width: 739px) {
+  .atlas-room-inscription { top: clamp(90px,12vh,122px); width: min(78vw,330px); }
+  .atlas-room-inscription h1 { font-size: clamp(1.1rem,5vw,1.7rem); }
+  .atlas-object-controls { max-height: 96px; overflow-y: auto; }
+}
+
+.atlas-room .atlas-folio-number { margin-top: 18px; text-align: right; color: #6a4c30; font: italic 1rem var(--atlas-display); }
+.atlas-room .record-provenance > div { display: grid; gap: 3px; }
+
+.atlas-room .atlas-folio-number--right { margin-inline: clamp(15px,2.4vw,43px); }

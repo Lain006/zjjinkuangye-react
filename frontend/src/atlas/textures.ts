@@ -122,37 +122,16 @@ function etching(c: CanvasRenderingContext2D, w: number, h: number, seed: number
   c.restore()
 }
 
-export function endpaperTexture(index: number) {
+export function folioPaper(side: 'left' | 'right') {
   return imprint(640, 896, c => {
-    c.fillStyle = '#b7a57c'
+    const binding = c.createLinearGradient(0, 0, 640, 0)
+    const shades = ['#deca9e', '#edddb7', '#f1e2bf', '#ebdbb6', '#c7a875']
+    if (side === 'right') shades.reverse()
+    const knots = side === 'left' ? [0, .055, .55, .94, 1] : [0, .06, .45, .945, 1]
+    shades.forEach((shade, index) => binding.addColorStop(knots[index], shade))
+    c.fillStyle = binding
     c.fillRect(0, 0, 640, 896)
-    fibers(c, 640, 896, 15500, index + 63)
-    c.lineWidth = 1.2
-    for (let row = -7; row < 35; row++) {
-      for (let col = -5; col < 24; col++) {
-        const x = col * 31 + (row % 2) * 15.5
-        const y = row * 30
-        c.strokeStyle = (row + col) % 3 === 0 ? '#604d3a66' : '#e5d3a469'
-        c.beginPath()
-        c.moveTo(x - 16, y)
-        c.quadraticCurveTo(x, y - 19, x + 16, y)
-        c.quadraticCurveTo(x, y + 19, x - 16, y)
-        c.stroke()
-      }
-    }
-    c.fillStyle = '#d8c7a0'
-    c.fillRect(101, 318, 438, 235)
-    c.strokeStyle = '#5d4733'
-    c.strokeRect(110, 327, 420, 217)
-    c.strokeRect(121, 338, 398, 195)
-    c.textAlign = 'center'
-    c.fillStyle = '#533c28'
-    c.font = '21px Georgia'
-    c.fillText('EX LIBRIS', 320, 385)
-    c.font = '42px SimSun, serif'
-    c.fillText('紫金矿业藏书', 320, 452)
-    c.font = '20px Georgia'
-    c.fillText('FIELD ARCHIVE · ' + numerals[index], 320, 502)
+    fibers(c, 640, 896, 3800, 63)
   })
 }
 

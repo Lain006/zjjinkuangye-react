@@ -1,16 +1,26 @@
 # 紫金矿业跨境合规证据工作台 · 项目总纲（AGENTS.md）
 
 > 本文件是**唯一可信的项目工程状态载体**。任何 Agent 接手时只读本文件即可恢复上下文；`MEMORY.md`、`HANDOFF.md`、`PRODUCT.md`、`docs/*.md` 是补充材料，冲突时以本文件为准。
-> 阅读顺序：先读「1 Identity」「5 Hard Constraints」「6 Protected Assets」，再读「9 Current Progress」与「10 Next Action」。
+> 阅读顺序：先读「P0 全站强制艺术约束」「1 Identity」「5 Hard Constraints」「6 Protected Assets」，再读「9 Current Progress」与「10 Next Action」。
 > **长期规则**（1–8、12）稳定，改动需用户明确同意；**动态进度**（9–11）每个实质阶段结束后增量更新。
 
 ---
+
+## P0 全站强制艺术约束
+
+**Geological Expedition Atlas（地质勘探图鉴）是唯一正式确认的全站艺术方向。** 核心是一部数字化的十九世纪地质勘探手稿，融合古典科学图鉴、博物馆展陈、动态测绘和空间探索。变更本条须经抚阳明确授权。
+
+- 规则适用于全部现有及未来页面和状态，包括首页、沉浸勘探、高效研究、文献详情、搜索、风险地图、知识图谱、数据分析、采集管理、后台管理、报告中心、弹窗、移动端、加载、空结果、错误、焦点和悬停。不同模块可调整密度、空间结构与沉浸程度，必须共享材质、字体、图鉴排版、装饰及运动语言。功能性与开发效率均不能成为退回通用 Dashboard、企业模板或旧版手剪纸的理由。
+- 固定参考体系为 Chartogne-Taillet 的古典测绘、地形与水彩，Chronoscape 的空间陈列、实体图鉴与交互工程，以及 Oculi Mundi 的博物馆信息组织、展陈和高效研究。
+- 已确认优秀且具备合法复用条件的机制优先从固定源码完整移植，覆盖几何、状态机、时序、相机及渲染。逐项核对代码、Blender 脚本、生成模型、地图、图像和第三方资源许可，随交付保留声明。无法直接移植时登记具体原因及对应实现。
+- 保护真实业务、真实数据、路由、可访问性、成熟 React V1 动效机制及质量下限，包括数据分析的 NASA 浮雕地球仪。收藏室装饰地球仪单独维护。旧 UI 模板可重做。
+- 每批新增或修改页面提交前，在实际浏览器逐项检查桌面、移动和主要交互状态。涉及移植时使用相同浏览器、视口和相似操作与原版对照。一致性或质量下限未通过时不得宣布完成，构建、功能与性能通过也不构成艺术验收。每批交付后等抚阳人工验收，再按明确授权展开下一批。
 
 ## 1. Project Identity
 
 - 业务代码的唯一开发目标为 `D:\benkeshengxiangmu\zjjinkuangye-react`。第三方参考源码、预览运行文件和交互录屏位于独立目录 `D:\benkeshengxiangmu\_references\geological-expedition-atlas`。
 - Git 远端：`https://github.com/Lain006/zjjinkuangye-react.git`（唯一）
-- 当前工作分支：`feat/react-v2-art-direction`（基线 `b315b75`，另有一个同基线 worktree 分支 `feat/react-v2-awwwards`，未使用）
+- 地质勘探图鉴开发分支：`feat/geological-expedition-atlas`，工作树 `D:/benkeshengxiangmu/_worktrees/zjjinkuangye-geological-expedition-atlas`。
 - 技术栈（不可替换）：React 19.2 + TypeScript 5.9 + Vite 7 + React Router 7 + Motion 12 + Radix Dialog + TanStack Table / Express 5 + pg + Zod / Node.js 24（`>=24 <25`）+ npm workspaces / PostgreSQL 17（Neon，新加坡）
 - 生产：前端与 API 同域 `https://zjjinkuangye-react.onrender.com/`（Render Free 新加坡）；公开只读接口 `/api/v1/documents`、`/api/v1/analytics`
 - 目录：`frontend/` 前端；`backend/` Express、迁移、课程数据集；`tests/` Playwright；`docs/` 交付与验证文档
@@ -65,9 +75,9 @@
 
 | Skill | 角色 | 调用阶段 | 产出约束 |
 |---|---|---|---|
-| `awwwards` | 首席艺术总监 | 方向确定、页面构图、标志性交互构思 | 艺术冲突时以它 + 用户要求为准；不得套用其默认模板 |
+| `awwwards` | 首席艺术总监 | 方向确定、页面构图、标志性交互构思 | 艺术冲突以 P0 与抚阳确认的要求为准 |
 | `design-taste-frontend` | 高级视觉设计师 | 字体、色彩、材质、层级、去 AI 痕 | 不得强加其固定审美偏好 |
-| `frontend-atlas` / GOATED UI | 创意技术总监 | 地球仪升级、滚动叙事、SVG/Canvas/WebGL 选型、空间交接、性能 | 允许复用明确获许可的通用源码并随附声明。业务、视觉资产与专有客户端机制按项目独立实现 |
+| `frontend-atlas` / GOATED UI | 创意技术总监 | 地球仪升级、滚动叙事、SVG/Canvas/WebGL 选型、空间交接、性能 | 依 P0 优先完整移植合法源码与成熟机制并随附声明。接入本项目业务，逐项核实或替换内容资产 |
 | `emil-design-eng` | 高级微交互工程师 | 悬停、按压、导航、展开、筛选、缓动与打断恢复、触屏替代 | 本轮最高优先级之一 |
 | `impeccable` | 独立质量审查 | Phase 9 审查、修复、复验 | 不作为前置流程阻塞开发；CLI 不完整时用其文档支持的替代方式并如实记录 |
 | `frontend-design`（Anthropic） | 贯穿全程的原创原则参考 | 全程 | 不模仿其常见字体/配色 |
@@ -77,7 +87,7 @@
 
 ## 8. Design Direction（抚阳确认，2026-12-02）
 
-**Geological Expedition Atlas（地质勘探图鉴）** 是 React V2 的全站艺术基线。古图鉴、科学版画、实地测绘与矿物色是视觉依据。地图条目和物件首先承担证据导航、尺度、分类与读数任务。沉浸勘探和高效研究两种模式共享真实 React、Node.js、PostgreSQL 的文献、筛选、来源与业务链路。
+**Geological Expedition Atlas（地质勘探图鉴）** 的全站硬性规则见 P0。古图鉴、科学版画、实地测绘与矿物色是视觉依据。地图条目和物件首先承担证据导航、尺度、分类与读数任务。沉浸勘探和高效研究两种模式共享真实 React、Node.js、PostgreSQL 的文献、筛选、来源与业务链路。
 
 | 参考 | 已确认的职责 |
 | --- | --- |
@@ -87,21 +97,25 @@
 
 - 首页为地质勘探研究桌，文献库为图鉴收藏室，风险地图为可从平面进入立体地形的全球测绘图，分析为保留主题矿脉、地层年轮、NASA 浮雕地球仪的测绘仪器台。知识图谱为证据研究手稿，出海向导为可操作的勘探路线图，采矿动画采用地图到立体矿区的交接。其余上学期模块统一进入图鉴体系，详见 [收藏室路线与业务映射](docs/geological-expedition-atlas/library-and-business.md)。
 - A/B 样板保存在 `experiment/react-art-directions@e70c02a`，THE LIVING EARTH 保存在 `experiment/living-earth@dcd8890`，《蚀脉》《错层》《晶界》保存在 `experiment/geological-genesis@8240105`。这些存档及下列 ASSAY ATLAS 实验均供回看，现行全站基线为地质勘探图鉴。
-- 本批授权范围是参考站实操与录屏、Chronoscape 克隆/运行/源码和授权研究、实现路线与业务映射、项目规则登记。下一批以抚阳确认后开始的文献图鉴收藏室为优先。研究入口见 [参考作品技术拆解](docs/geological-expedition-atlas/README.md)。
+- 第一站终修范围为文献收藏室、高效研究及相关验收证据和规则登记。研究入口见 [参考作品技术拆解](docs/geological-expedition-atlas/README.md)。
 
-### 历史实验记录｜ASSAY ATLAS（2026-12-01）
+### 历史实验记录｜ASSAY ATLAS（2026-12-01，已归档）
 
 **ASSAY ATLAS · 矿测图谱**：以斑岩铜矿的矿物色谱 + 地质测绘图纸 + 化验证书为语汇的全球矿测与证据档案系统。
 
 - **双层材质逻辑**：深沉玄武岩场（全球/空间/仪器）中嵌入**浅色化验纸面**（文档/证据/阅读）。暗区承担空间与氛围，亮纸承担证据与可读性——不是全站暗色，也不是纸艺剪贴。
-- **矿物色谱**（取自紫金山斑岩-浅成低温矿床，全站唯一来源）：孔雀石绿 `#2F7D63`、斑铜矿紫 `#6F5C8C`、黄铜矿 `#C09A4E`（仅用于「读数/价值」，不做装饰金边）、赤铁锈 `#A2553B`、石英白 `#EFE9DC`、玄武岩墨 `#0B1112 / #131B1C / #1D2728`。
-- **字体**：拉丁显示 Archivo（自托管子集，工业 Grotesque）+ 中文标题系统衬线（Noto Serif SC / 思源宋体 / Songti SC / SimSun）；正文 system UI 无衬线（Noto Sans SC / Microsoft YaHei UI / PingFang SC）；数据与坐标 JetBrains Mono（自托管子集，tabular-nums）。**不再使用字符覆盖不完整的 `archive-song.woff` 作为标题字体。**
+- **矿物色谱**（该实验取自紫金山斑岩-浅成低温矿床）：孔雀石绿 `#2F7D63`、斑铜矿紫 `#6F5C8C`、黄铜矿 `#C09A4E`（仅用于「读数/价值」，不做装饰金边）、赤铁锈 `#A2553B`、石英白 `#EFE9DC`、玄武岩墨 `#0B1112 / #131B1C / #1D2728`。
+- **字体**：拉丁显示 Archivo（自托管子集，工业 Grotesque）+ 中文标题系统衬线（Noto Serif SC / 思源宋体 / Songti SC / SimSun）；正文 system UI 无衬线（Noto Sans SC / Microsoft YaHei UI / PingFang SC）；数据与坐标 JetBrains Mono（自托管子集，tabular-nums）。该实验退役了字符覆盖不完整的 `archive-song.woff` 标题方案。
 - **图形语汇**：测绘图纸细线、注册角标、钻孔岩芯柱、地层剖面、化验格值表、样品券切角（45° 单角切，代替圆角卡片）。禁止发光、玻璃拟态、无意义粒子。
 - **动效性格**：仪器级的精确与克制——快进慢收，除地球仪物理惯性外不使用弹跳；关键读数用 tabular 数字滚动而非闪光。
 - **标志性交互**：①**取芯（Core Extraction）**：首页以可拖动钻头沿岩芯柱推进，深度读数与七专题真实计数联动，松手吸附地层，点击/键盘下钻文献库；②**岩芯切开（Core Cut）**：文献悬停时沿水平层理切开，露出内部 provenance 薄层；③**测绘规（Survey Reticle）**：地球仪外置方位环与图钉引线，悬停图钉拉起坐标读数；④**岩芯断裂（Core Break）**：路由转场沿一条断裂线分断面进入。
 - **悬停语义表**（详见 `DESIGN.md`）：文献=切开露层；导航=地层沉积定位；地球图钉=垂线落点+读数；图表=扫描游标+格值；按钮=压印/推进；标签=吸附对齐。
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
+
+
+- 2026-12-02 第一站终修将固定版 Chronoscape 的藏书柜、桌案、仪器、抽屉、地球仪及悬挂装裱接入 Atlas Shell。图鉴支持先浮出、再解封、双页取阅、折页与归架。高效研究使用分册索引、编目正文及来源核对。
+- 本地 Node 24 生产构建、类型检查与 ESLint 通过。Playwright 30/30、隔离 PostgreSQL 4/4。对照、录屏、许可和待人工确认事项见 [第一站终修](docs/geological-expedition-atlas/station-01-final.md)。
 
 - 2026-12-02 第一站精修保持 `58cbfd6` 的空间壳和文献链路。收藏室用羊皮纸、浅砂岩、胡桃木、黄铜和自然日光，矿物绿作为局部点缀。题名缩为馆藏铭牌。收藏柜采用拱格、雕花和铭牌，七册正面陈列并使用不同的矿物图版、装帧与蜡印。
 - 已接通实体双面曲纸翻页、左页核查手记、纸包锚点折页、真实发布年份筛选、墙图放大、实体台灯与桌面地球仪交互。Chronoscape MIT 适配、三版同视口证据和验收记录见 [收藏室精修](docs/geological-expedition-atlas/room-refinement.md)。
@@ -128,7 +142,7 @@
 
 ## 10. Next Action（动态）
 
-1. 停在文献图鉴收藏室，等待抚阳以 [精修预览、三版对照和完整录屏](docs/geological-expedition-atlas/room-refinement.md) 人工验收收藏室精修。
+1. 停在第一站终修，使用 [Chronoscape 原版对照、终修实拍和许可登记](docs/geological-expedition-atlas/station-01-final.md) 进行人工验收。
 2. 首页、风险地图、采矿动画、其余业务模块及生产发布分别等待后续明确授权。
 
 

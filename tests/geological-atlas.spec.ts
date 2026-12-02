@@ -4,6 +4,8 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { setRoomCamera } from '../frontend/src/atlas/motion'
 import { topicOptions } from '../backend/src/topics'
 
+import { shelfSlot, wallSurveyCenter } from '../frontend/src/atlas/roomLayout'
+
 test.use({ launchOptions: { args: ['--enable-webgl', '--enable-unsafe-swiftshader'] } })
 
 const fund = topicOptions[0]
@@ -19,8 +21,8 @@ async function shelfHit(canvas: Locator, index: number) {
   if (!bounds) throw new Error('The WebGL canvas is missing')
   const camera = new PerspectiveCamera(32, 1, .22, 55)
   setRoomCamera(camera, bounds.width, bounds.height)
-  const top = index < 4
-  const center = new Vector3(-.86 + (index - (top ? 1.5 : 5)) * 1.03 + .11, top ? 3.42 : 1.81, -.32)
+  const center = new Vector3(...shelfSlot(index))
+  center.z += .35
   center.project(camera)
   return { x: bounds.x + (center.x + 1) * bounds.width / 2, y: bounds.y + (1 - center.y) * bounds.height / 2 }
 }
@@ -44,6 +46,8 @@ test('WebGL 书脊命中、实册取阅、来源详情、快速切册与合书',
   await expect(label).toContainText(`馆藏 ${total} 条文献`)
   await expect(label).toContainText(first.sourceName)
   await page.mouse.click(hit.x, hit.y)
+  await expect(room.getByRole('button', { name: '解开绸带与蜡封' })).toBeFocused()
+  await room.getByRole('button', { name: '解开绸带与蜡封' }).click()
   const desk = room.getByRole('region', { name: '图鉴阅读台' })
   await expect(desk.locator('[data-book-open]')).toHaveAttribute('data-book-open', 'true', { timeout: 20000 })
   await expect(desk).toContainText(`${total} 条文献`)
@@ -56,6 +60,7 @@ test('WebGL 书脊命中、实册取阅、来源详情、快速切册与合书',
   await expect(desk.locator('[data-atlas-record]').first()).toBeFocused()
   await volume(room, mining).click()
   await volume(room, data).click()
+  await room.getByRole('button', { name: '解开绸带与蜡封' }).click()
   await expect(desk.locator('[data-book-open]')).toHaveAttribute('data-book-open', 'true', { timeout: 20000 })
   await expect(page).toHaveURL(url => url.searchParams.get('topic') === data)
   await expect(desk.getByRole('button', { name: '合书归架' })).toBeVisible()
@@ -72,6 +77,8 @@ test('键盘取书、减动效、模式同步、浏览器历史和独立深链',
   await volume(room, fund).focus()
   await page.keyboard.press('Enter')
   const desk = room.getByRole('region', { name: '图鉴阅读台' })
+  await expect(room.getByRole('button', { name: '解开绸带与蜡封' })).toBeFocused()
+  await page.keyboard.press('Enter')
   const row = desk.locator('[data-atlas-record]').first()
   await expect(row).toBeVisible()
   const id = (await row.getAttribute('data-atlas-record'))!
@@ -106,6 +113,7 @@ test('390px 触屏取书、USGS 折页、键盘关闭和焦点恢复', async ({ 
     const hit = await shelfHit(canvas, 2)
     await page.touchscreen.tap(hit.x, hit.y)
     await expect(page).toHaveURL(url => url.searchParams.get('topic') === mining)
+    await room.getByRole('button', { name: '解开绸带与蜡封' }).tap()
     const fold = room.getByRole('button', { name: /南美洲地质图/ })
     await fold.tap()
     const diagram = page.getByRole('dialog', { name: '南美洲地质图折页' })
@@ -134,7 +142,10 @@ test('WebGL 不可用时仍可取阅文献，且复用 API 分页深链', async 
   await page.goto('/documents?' + new URLSearchParams({ mode: 'explore', topic: fund, page: '999' }))
   const room = page.getByRole('region', { name: '文献图鉴收藏室' })
   await expect(room.getByText('当前图形环境无法显示三维收藏室。')).toBeVisible()
-  await expect(page).toHaveURL(url => !url.searchParams.has('page'))
+  const response = await page.request.get('/api/v1/documents?' + new URLSearchParams({ topic: fund, pageSize: '8' }))
+  const { total, pageSize } = await response.json()
+  const finalPage = Math.max(1, Math.ceil(total / pageSize))
+  await expect(page).toHaveURL(url => url.searchParams.get('page') === (finalPage > 1 ? String(finalPage) : null))
   await expect(room.getByRole('heading', { name: '图鉴目录' })).toBeVisible()
   await expect(room.locator('[data-atlas-record]').first()).toBeVisible()
 })
@@ -151,12 +162,13 @@ test('Atlas 壳覆盖视口，纸页接管目录，浮动索引和检索共用�
   expect(bounds.height).toBe(900)
   const room = page.getByRole('region', { name: '文献图鉴收藏室' })
   await volume(room, mining).click()
+  await room.getByRole('button', { name: '解开绸带与蜡封' }).click()
   const paper = room.getByRole('region', { name: '图鉴阅读台' })
   await expect(paper).toBeVisible()
   await expect(paper).toHaveAttribute('data-leaf-ready', 'true')
   const projected = await paper.evaluate(node => ({
-    x: getComputedStyle(node).getPropertyValue('--leaf-x'),
-    h: getComputedStyle(node).getPropertyValue('--leaf-h'),
+    x: getComputedStyle(node).getPropertyValue('--right-x'),
+    h: getComputedStyle(node).getPropertyValue('--right-h'),
   }))
   expect(parseFloat(projected.x)).toBeGreaterThan(40)
   expect(parseFloat(projected.h)).toBeGreaterThan(40)
@@ -201,7 +213,7 @@ test('年代索引沿用真实日期，墙图命中与台灯有效，右页翻�
   const bounds = (await canvas.boundingBox())!
   const camera = new PerspectiveCamera(32, 1, .22, 55)
   setRoomCamera(camera, bounds.width, bounds.height)
-  const wall = new Vector3(2.64, 3.38, -2.411).project(camera)
+  const wall = new Vector3(...wallSurveyCenter).project(camera)
   await page.mouse.click(bounds.x + (wall.x + 1) * bounds.width / 2, bounds.y + (1 - wall.y) * bounds.height / 2)
   const inspection = page.getByRole('dialog', { name: '墙面地质图版' })
   await expect(inspection).toBeVisible()
@@ -215,6 +227,7 @@ test('年代索引沿用真实日期，墙图命中与台灯有效，右页翻�
   await lamp.click()
 
   await volume(room, fund).click()
+  await room.getByRole('button', { name: '解开绸带与蜡封' }).click()
   const desk = room.getByRole('region', { name: '图鉴阅读台' })
   const entry = desk.locator('[data-atlas-record]').first()
   await expect(entry).toBeVisible()

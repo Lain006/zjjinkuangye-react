@@ -1,5 +1,7 @@
 # Chronoscape 源码、依赖与复用许可
 
+本页记录固定提交的早期调研。第一站终修的实际移植、主题适配、许可与验收以[终修交付](station-01-final.md)为准。
+
 研究对象为未修改的 Chronoscape 原仓库 `488c861f9720a22b54f07192f7d936ce3759316b`。本地参考仓在 `D:/benkeshengxiangmu/_references/geological-expedition-atlas/Chronoscape-ThreeJs`。下列源码链接固定在同一提交。[仓库快照](https://github.com/Thre4dripper/Chronoscape-ThreeJs/tree/488c861f9720a22b54f07192f7d936ce3759316b)
 
 ## 入口、构建与数据

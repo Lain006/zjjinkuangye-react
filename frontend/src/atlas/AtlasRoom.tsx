@@ -1,10 +1,11 @@
-import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Lightbulb, Map, RotateCcw } from 'lucide-react'
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, Globe2, Lightbulb, Map, RotateCcw, Stamp } from 'lucide-react'
 import { topicOptions } from '../../../backend/src/topics'
 import type { Tally } from '../api'
 import { useStageMotion } from '../stageMotion'
 import { numerals, volumes } from './edition'
 import AtlasChronology from './AtlasChronology'
+import { useRoom } from './chronoscape/roomState'
 import WallMapInspection from './WallMapInspection'
 import './atlas.css'
 import './room-refinement.css'
@@ -42,14 +43,50 @@ export function AtlasVolumes({ active, tallies, onPick, onHover }: {
   </nav>
 }
 
-export default function AtlasRoom({ active, tallies, total, children, pick, close, hover, setHover, sourceNote, allowCanvas, onReady, ready, record, notes, scope, from, to, onYear }: {
+export default function AtlasRoom({ active, tallies, total, children, pick, close, hover, setHover, sourceNote, allowCanvas, onReady, ready, record, notes, folioPage, scope, from, to, onYear, region, regions, onRegion }: {
   active: string | null; tallies?: Tally[]; total?: number; children: ReactNode
   pick: (topic: string) => void; close: () => void; hover: string | null; setHover: (topic: string | null) => void
-  sourceNote: ReactNode; notes: ReactNode; record: string | null; scope: string; from: string; to: string; onYear: (year: string) => void
+  sourceNote: ReactNode; notes: ReactNode; record: string | null; folioPage: number; scope: string; from: string; to: string; onYear: (year: string) => void
+  region: string; regions: readonly string[]; onRegion: (region: string) => void
   allowCanvas: boolean; ready: boolean; onReady: (topic: string | null) => void
 }) {
-  const [night, setNight] = useState(false)
+  const night = useRoom(s => s.evening)
+  const tip = useRoom(s => s.tip)
+  const drawer = useRoom(s => s.drawer)
+  const register = useRoom(s => s.register)
+  const [zone, setZone] = useState(0)
+  const [spinRequest, setSpin] = useState(0)
+  const [released, setReleased] = useState<string | null>(record ? active : null)
+  const openTrigger = useRef<HTMLButtonElement>(null)
+  const hadSelection = useRef<string | null>(null)
+  const unsealed = Boolean(active && (released === active || record))
+  const spin = () => setSpin(value => value + 1)
+  const unlock = () => setReleased(active)
+  const pickVolume = (topic: string) => {
+    if (active !== topic) setReleased(null)
+    setZone(0)
+    pick(topic)
+  }
+  const shelve = () => { setReleased(null); close() }
+  useEffect(() => {
+    if (active && active !== hadSelection.current && !unsealed && allowCanvas) {
+      openTrigger.current?.focus({ preventScroll: true })
+    }
+    hadSelection.current = active
+  }, [active, allowCanvas, unsealed])
+  useEffect(() => {
+    if (!register) return
+    room.current?.querySelector<HTMLButtonElement>('.atlas-volumes button')?.focus()
+    useRoom.getState().setRegister(false)
+  }, [register])
+  useEffect(() => () => {
+    const scene = useRoom.getState()
+    scene.setTip(null)
+    scene.setDrawer(null)
+    document.body.style.cursor = ''
+  }, [])
   const leaf = useRef<HTMLDivElement>(null)
+  const closePage = useRef<HTMLButtonElement>(null)
   const leftPage = useRef<HTMLElement>(null)
   const room = useRef<HTMLElement>(null)
   const wallTrigger = useRef<HTMLButtonElement>(null)
@@ -58,26 +95,34 @@ export default function AtlasRoom({ active, tallies, total, children, pick, clos
   const [projectedTopic, setProjectedTopic] = useState<string | null>(null)
   const motion = useStageMotion()
   const showPaper = !allowCanvas || (ready && projectedTopic === active)
+  useEffect(() => {
+    if (showPaper && active && !record && allowCanvas && !openTrigger.current) {
+      const target = document.activeElement
+      if (target === document.body || target?.closest('.atlas-seal-actions')) closePage.current?.focus({ preventScroll: true })
+    }
+  }, [showPaper, active, record, allowCanvas])
+  const folioNumber = (side: 'left' | 'right') =>
+    String(folioPage * 2 - Number(side === 'left')).padStart(2, '0')
   const focus = active ?? hover
   const i = topicOptions.findIndex(topic => topic === focus)
   const count = tallies && focus ? tallies.find(tally => tally.label === focus)?.count ?? 0 : undefined
   const fallback = <div className="atlas-no-webgl" data-scene-unavailable=""><strong>可从分册索引取书</strong><span>当前图形环境无法显示三维收藏室。</span></div>
-  const lamp = () => setNight(value => !value)
+  const lamp = () => useRoom.getState().toggleEvening()
 
   return <section ref={room} className="atlas-room" aria-label="文献图鉴收藏室" data-active={active ? 'true' : 'false'}>
     <div className="atlas-scene" data-hover={hover !== null && !active} onPointerLeave={() => setHover(null)}>
       {allowCanvas ? <SceneBoundary fallback={fallback}>
         <Suspense fallback={<div className="atlas-no-webgl">正在照亮收藏室</div>}>
           <Scene topics={topicOptions} active={active} hover={hover} still={motion !== 'running'}
-            onPick={pick} onHover={setHover} onReady={topic => { setProjectedTopic(topic); if (room.current) room.current.dataset.pageTurning = 'false'; onReady(topic) }} night={night} onLamp={lamp} onMap={() => setInspectWall(true)} record={record}
+            onPick={pickVolume} onHover={setHover} onReady={topic => { setProjectedTopic(topic); if (room.current) room.current.dataset.pageTurning = 'false'; onReady(topic) }} night={night} zone={zone} unsealed={unsealed} onUnseal={unlock} spinRequest={spinRequest} onSpin={spin} region={region} regions={regions} onRegion={onRegion} onMap={() => setInspectWall(true)} record={record}
             onTurn={turning => { if (room.current) room.current.dataset.pageTurning = String(turning) }}
-            onLeaf={(x, y, width, height) => {
+            onLeaf={(side, x, y, width, height) => {
               const style = leaf.current?.style
               if (!style) return
-              style.setProperty('--leaf-x', `${x}%`)
-              style.setProperty('--leaf-y', `${y}%`)
-              style.setProperty('--leaf-w', `${width}%`)
-              style.setProperty('--leaf-h', `${height}%`)
+              style.setProperty(`--${side}-x`, `${x}%`)
+              style.setProperty(`--${side}-y`, `${y}%`)
+              style.setProperty(`--${side}-w`, `${width}%`)
+              style.setProperty(`--${side}-h`, `${height}%`)
             }} />
         </Suspense>
       </SceneBoundary> : fallback}
@@ -93,13 +138,34 @@ export default function AtlasRoom({ active, tallies, total, children, pick, clos
           <p>{total === undefined ? '' : `${topicOptions.length} 册 · ${total} 条文献`}<span>从书架取册，或选择下方分册。</span></p>}
       </aside>}
     </div>
+    {!active && tip && <aside className="atlas-object-tip"><strong>{tip.title}</strong>{tip.hint && <span>{tip.hint}</span>}</aside>}
     {!active && <div className="atlas-object-controls">
+      <div className="atlas-room-zones" role="group" aria-label="收藏室视角">
+        {[[-4, '测绘台'], [0, '藏书柜'], [4.3, '书桌']].map(([offset, label]) =>
+          <button key={offset} type="button" className="atlas-object-action" aria-pressed={zone === offset}
+            onClick={() => setZone(Number(offset))}>{label}</button>)}
+      </div>
       <button ref={wallTrigger} type="button" className="atlas-object-action" onClick={()=>setInspectWall(true)}><Map size={16} aria-hidden /> 墙面地质图</button>
+      <button type="button" className="atlas-object-action" onClick={spin}><Globe2 size={16} aria-hidden /> 转动地球仪</button>
+      <button type="button" className="atlas-object-action" aria-pressed={drawer === 'instruments'}
+        onClick={() => useRoom.getState().setDrawer(drawer === 'instruments' ? null : 'instruments')}>仪器抽屉</button>
+      <button type="button" className="atlas-object-action" aria-pressed={drawer === 'writing'}
+        onClick={() => useRoom.getState().setDrawer(drawer === 'writing' ? null : 'writing')}>笔墨抽屉</button>
       <button type="button" className="atlas-object-action" onClick={lamp} aria-pressed={night}><Lightbulb size={17} aria-hidden /> 台灯</button>
     </div>}
     <WallMapInspection open={inspectWall} close={() => { setInspectWall(false); requestAnimationFrame(() => wallTrigger.current?.focus()) }} />
+    {active && allowCanvas && !showPaper && <div className="atlas-seal-actions" data-unsealing={unsealed}>
+      <span>{active}</span>
+      {!unsealed && <button ref={openTrigger} type="button" className="atlas-action" onClick={unlock}>
+        <Stamp size={17} aria-hidden /> 解开绸带与蜡封
+      </button>}
+      <button type="button" className="atlas-action" onClick={shelve}>取消取册</button>
+    </div>}
     {active && <div ref={leaf} className="atlas-spread" data-leaf-ready={showPaper}>
-      <aside ref={leftPage} tabIndex={-1} className="atlas-left-panel" aria-label="图鉴左页">{notes}</aside>
+      <aside ref={leftPage} tabIndex={-1} className="atlas-left-panel" aria-label="图鉴左页">
+        {notes}
+        <p className="atlas-folio-number" aria-hidden>{folioNumber('left')}</p>
+      </aside>
       <div className="atlas-desk-panel" role="region" aria-label="图鉴阅读台" data-leaf-ready={showPaper}>
         <div className="atlas-desk-bar">
           <span><BookOpen size={17} aria-hidden />{active}</span>
@@ -107,12 +173,13 @@ export default function AtlasRoom({ active, tallies, total, children, pick, clos
             leftPage.current?.focus({ preventScroll: true })
             leftPage.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
           }}>手记</button>
-          <button type="button" className="atlas-action" onClick={close}>合书归架 <RotateCcw size={15} aria-hidden /></button>
+          <button ref={closePage} type="button" className="atlas-action" onClick={shelve}>合书归架 <RotateCcw size={15} aria-hidden /></button>
         </div>
         {children}
+        <p className="atlas-folio-number atlas-folio-number--right" aria-hidden>{folioNumber('right')}</p>
       </div>
     </div>}
-    <AtlasChronology topics={topicOptions} scope={scope} focus={focus} from={from} to={to} onYear={onYear} onHover={setHover} onPick={pick} />
-    <AtlasVolumes active={active} tallies={tallies} onPick={pick} onHover={setHover} />
+    <AtlasChronology topics={topicOptions} scope={scope} focus={focus} from={from} to={to} onYear={onYear} onHover={setHover} onPick={pickVolume} />
+    <AtlasVolumes active={active} tallies={tallies} onPick={pickVolume} onHover={setHover} />
   </section>
 }
