@@ -72,10 +72,10 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
   const params=evidenceParams(filter)
   params.set('page',String(page));params.set('pageSize','6')
   const results=useApi<DocumentList>(withQuery('/documents',params))
-  const evidence=site?.evidence.filter(item=>(!filter.dateFrom||item.date>=filter.dateFrom)&&(!filter.dateTo||item.date<=filter.dateTo)&&
+  const evidence=site?.evidence.filter(item=>(!filter.dateFrom||(item.date&&item.date>=filter.dateFrom))&&(!filter.dateTo||(item.date&&item.date<=filter.dateTo))&&
     (!filter.q||[item.title,item.summary,item.institution].some(text=>text.toLowerCase().includes(filter.q.trim().toLowerCase()))))
   const years=Array.from(new Set([...(summary?.months??[]).map(item=>item.label.slice(0,4)),
-    ...(site?.evidence??[]).map(item=>item.date.slice(0,4))])).sort().reverse()
+    ...(site?.evidence??[]).flatMap(item=>item.date?[item.date.slice(0,4)]:[])])).sort().reverse()
   const year=years.find(y=>filter.dateFrom===y+'-01-01'&&filter.dateTo===y+'-12-31')??''
   const unlocated=regions.filter(item=>!regionPosition(item.label))
   const tally=risk?.overall
@@ -130,7 +130,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
       <p className="atlas-index-note">单独核对的公开材料，不计入下方馆藏数量。</p>
       {evidence?.length===0&&<p>当前筛选没有矿区来源。</p>}
       {evidence?.map(item=><article key={item.id} className="atlas-record">
-        <span>{item.institution} · {item.date}</span>
+        <span>{item.institution} · {item.date??'披露页未标日期'}</span>
         <h4><a href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h4>
         <p>{item.summary}</p>
       </article>)}

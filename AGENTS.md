@@ -116,6 +116,10 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-02 抚阳阶段性人工验收 `8ff8de3`，本轮地景批次可连续执行。新增 Čukaru Peki、Buriticá、Kamoa–Kakula，与紫金山、Veliki Krivelj 一起形成 5 处实地踏勘。独立入口完成国别目录、场景深链、按需加载和失败回退。覆盖率、许可证、高清截图和录屏见[本轮验收](docs/geological-expedition-atlas/mining-atlas-expansion.md)。
+- 核得既有 20 个去重坐标对，其中 2 处可踏勘、13 个代表位置和 5 个未核历史矿区点。新增 3 处依据登记在[地理清册](docs/geological-expedition-atlas/geographic-object-register.md)。对 `atlas_shared` 执行只读核对，31 条公开文献与 Render 相等，28 组筛选及 31 条详情核对通过，27 条课程标签、4 条未评估。
+
+
 - 2026-12-02 抚阳暂时通过第一站人工验收，冻结 `c2ec2e4`，保留 Chronoscape 移植成果。
 - 第二站前置 Chartogne-Taillet 已完成定向 REA、原站实录、三张独立机制样板和同视口对照，入口及证据见 [Chartogne-Taillet 批次](docs/geological-expedition-atlas/station-02-chartogne.md)。
 - 抚阳初步通过 Terrain Engine 第一版 `4037332` 的技术验收。Chartogne 第二阶段落到 `/map`，在独立入口完成紫金山真实地表、三尺度探索、色彩设色与证据索引。数据与验收见 [全球矿业合规勘探图](docs/geological-expedition-atlas/global-mining-atlas.md)。
@@ -149,13 +153,14 @@
 
 ## 10. Next Action（动态）
 
-1. 等抚阳验收全球矿业合规勘探图的业务完整性批次。
+1. 对 5 处地景与全量坐标清册进行本轮统一人工验收。
 2. 正式 `/map` 接入、Oculi Mundi、其余业务模块与发布按各自范围等待明确授权。
 
 
 ## 11. Known Issues（动态）
 
-- 收藏室触屏已通过浏览器手势模拟，低端实体手机的 WebGL 性能和跨设备验收待人工复核。
+- 收藏室和 5 处地图地景均已通过浏览器触屏模拟，低端实体手机的 WebGL 性能和跨设备验收待人工复核。
+- 旧示意矿点、未经证实的矿企归属及实际运输记录按[清册](docs/geological-expedition-atlas/geographic-object-register.md)保留待核；`/map` 现有正式 React 路由尚未接入。
 - 下列事项保留为 ASSAY ATLAS 历史记录。
 
 - WebGL 不可用或 GPU 上下文丢失时，地球仪回退 Canvas 2D：材质与交互保留，分辨率/帧率低于 GPU 路径（自动检测，不出现空白球）。

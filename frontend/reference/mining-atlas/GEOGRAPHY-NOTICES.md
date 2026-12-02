@@ -25,3 +25,15 @@ The selection layer uses the same release's 1:110m Admin 0 Countries reference o
 ## Veliki Krivelj
 
 The second scene uses the same licenses and derivation as the Zijinshan scene. It crops Copernicus tile N44_00_E022_00 and WorldCover v200 tile N42E021. The separate `krivelj-osm.png` derivative contains roads and [OSM way 209984061](https://www.openstreetmap.org/way/209984061), © OpenStreetMap contributors, ODbL 1.0. The outline is a public map reference. See the [RESEERVE mineral register table](https://reseerve.eu/upload/content/87/d-6-1_reseerve-website-version_final_mr.pdf#page=136) for the representative site point.
+
+## Expansion batch
+
+Čukaru Peki, Buriticá and Kamoa–Kakula use the same Copernicus GLO-30, ESA WorldCover 2021 v200 and OpenStreetMap licenses described above. Source files and roads were retrieved or reused from the verified cache on 2026-12-02. The terrain package uses only source-derived relief, roads and land cover. No new extraction footprint or cadastral boundary is distributed.
+
+| Scene | Copernicus GLO-30 tile | WorldCover 2021 v200 tile | Geographic extent (W, S, E, N) |
+| --- | --- | --- | --- |
+| Čukaru Peki | N44_00_E022_00 | N42E021 | 22.076, 44.001, 22.187, 44.078 |
+| Buriticá | N06_00_W076_00 | N06W078 | −75.938, 6.663, −75.847, 6.763 |
+| Kamoa–Kakula | S11_00_E025_00 | S12E024 | 25.151, −10.890, 25.320, −10.725 |
+
+OSM road rasters are separate Produced Works, © OpenStreetMap contributors, ODbL 1.0. The per-scene metadata under `frontend/src/atlas/mining/assets` records input URLs, SHA-256 checksums, OSM request extents and the generated grid resolution. The worldwide base remains Natural Earth 1:110m v5.1.2, public domain. Copyright in the linked mining reports remains with their holders.

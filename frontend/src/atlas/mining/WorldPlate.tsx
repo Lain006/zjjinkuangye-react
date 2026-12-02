@@ -21,6 +21,13 @@ const zoomAt=(old:typeof HOME,factor:number,x=WIDTH/2,y=HEIGHT/2)=>{
 }
 const countriesByName=[...countries].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'))
 type Country=typeof countries[number]
+const legacyPlaceNotes:Record<string,string>={
+  BRA:'上学期巴西散点为示意定位，暂无可归属的项目坐标。',
+  ZAF:'上学期南非散点为示意定位，暂无可归属的项目坐标。',
+  IDN:'上学期印尼散点未指明矿区。波马拉项目的披露方为 PT Vale、华友钴业和福特，课程稿中的紫金归属缺少支持。',
+  CHL:'上学期智利散点为示意定位，暂无可归属的项目坐标。',
+}
+const hasSite=(sites:readonly AtlasSite[],place:Country)=>sites.some(site=>site.countryCode===place.id)
 type WorldProps={
   regions:Tally[]; sites:readonly AtlasSite[]; selected:string; risk:AtlasRisk|undefined
   relations:readonly AtlasRelation[]; motion:boolean
@@ -30,6 +37,7 @@ type WorldProps={
 export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,onRegion,onRelation}:WorldProps){
   const [pose,setPose]=useState(HOME)
   const [hover,setHover]=useState('')
+  const [directory,setDirectory]=useState(false)
   const [country,setCountry]=useState<Country>()
   const sheet=useRef<HTMLDivElement>(null)
   const drag=useRef<{x:number;y:number;id:number;moved:boolean}|null>(null)
@@ -49,10 +57,17 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
     return ()=>element.removeEventListener('wheel',wheel)
   },[])
 
+  const placeNote=country?legacyPlaceNotes[country.id]:undefined
   const lookup=new Map(risk?.regions.map(item=>[item.label,item]))
   const showCountry=(place:Country)=>{
     if(consumed.current)return
     setCountry(place)
+    const local=sites.find(site=>site.countryCode===place.id)
+    setDirectory(Boolean(local||legacyPlaceNotes[place.id]))
+    if(local){
+      const center=atlasPoint(local.point)
+      setPose(limit({k:3,x:WIDTH/2-center.x*3,y:HEIGHT/2-center.y*3}))
+    }
     if(place.id==='CHN'&&regions.some(item=>item.label==='中国'))onRegion('中国')
   }
   function move(event:PointerEvent<HTMLDivElement>){
@@ -136,7 +151,8 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
             aria-label={'查看'+region.label+'文献，'+region.count+'条'}>
             <span>{region.label} <b>{region.count}</b></span></button>
         })}
-        {sites.map(site=>{
+        {sites.filter((site,i)=>!sites.slice(0,i).some(other=>
+          Math.hypot(site.point.lon-other.point.lon,site.point.lat-other.point.lat)<.8)).map(site=>{
           const {visible,left,top}=anchor(site.point)
           if(!visible)return null
           return <button key={site.id} className="atlas-site-pin" style={{left,top}}
@@ -145,7 +161,7 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
       </div>
     </div>
     <div className="atlas-mobile-locations atlas-mobile-sites" role="group" aria-label="可踏勘矿区">
-      {sites.map(site=><button key={site.id} type="button" onClick={()=>onSite(site)}>{site.label} ↗</button>)}
+      {sites.slice(0,2).map(site=><button key={site.id} type="button" onClick={()=>onSite(site)}>{site.label} ↗</button>)}
     </div>
     <div className="atlas-mobile-locations atlas-mobile-regions" role="group" aria-label="地图馆藏地区">
       {regions.filter(region=>regionPosition(region.label)).map(region=><button key={region.label} type="button"
@@ -168,7 +184,29 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
       </select></label>
       <button aria-label="放大全球地图" onClick={()=>setPose(value=>zoomAt(value,1.33))} disabled={pose.k>=6}>＋</button>
       <button aria-label="缩小全球地图" onClick={()=>setPose(value=>zoomAt(value,1/1.33))} disabled={pose.k<=1}>−</button>
-      <button aria-label="复位全球地图" onClick={()=>setPose(HOME)}>复位</button>
+      <button aria-label="复位全球地图" onClick={()=>{setPose(HOME);setCountry(undefined);setDirectory(false)}}>复位</button>
+    </div>
+    <div className="atlas-site-register">
+      <button type="button" aria-controls="atlas-site-register-list" aria-expanded={directory}
+        onClick={()=>setDirectory(value=>!value)}>踏勘目录 · {sites.length} 处</button>
+      <div id="atlas-site-register-list" hidden={!directory}>
+        {placeNote&&<section className="atlas-site-register-note" aria-label={country?.name}>
+          <h2>{country?.name}</h2>
+          <p>{placeNote}</p>
+          {country?.id==='IDN'&&<a href="https://www.vale.com/w/pt-sustainable-ev-industry" target="_blank" rel="noreferrer">波马拉项目原始披露 ↗</a>}
+          <button type="button" onClick={()=>onRegion(country?.id==='IDN'&&regions.some(item=>item.label==='东南亚')?'东南亚':'')}>
+            {country?.id==='IDN'?'查阅东南亚馆藏':'打开证据索引'} ↗
+          </button>
+        </section>}
+        {!placeNote&&countriesByName.filter(place=>hasSite(sites,place))
+          .filter(place=>!country||!hasSite(sites,country)||place.id===country.id)
+          .map(place=><section key={place.id} aria-label={place.name}>
+            <h2>{place.name}</h2>
+            {sites.filter(site=>site.countryCode===place.id).map(site=><button key={site.id}
+              type="button" onClick={()=>onSite(site)}>{site.label} <span aria-hidden="true">↗</span></button>)}
+          </section>)}
+        {country&&<button type="button" onClick={()=>{setCountry(undefined);setPose(HOME)}}>全部踏勘区</button>}
+      </div>
     </div>
   </>
 }

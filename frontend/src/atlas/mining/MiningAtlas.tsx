@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
 import { type Analytics, type DocumentList, useApi, withQuery } from '../../api'
 import { useStageMotion } from '../../stageMotion'
-import { createAtlasScene, type AtlasScene } from '../terrain/geographic/atlasScene'
+import type { AtlasScene } from '../terrain/geographic/atlasScene'
 import { atlasPoint, sites, type AtlasSite, type AtlasView, type GeoPoint } from './catalogue'
 import { EvidenceDesk, evidenceParams, type EvidenceFilter } from './EvidenceDesk'
-import { loadGround } from '../terrain/geographic/ground'
 import { WorldPlate } from './WorldPlate'
 import { atlasRelations, type AtlasRelation } from './relations'
 import type { AtlasRisk } from './risk'
@@ -12,13 +11,23 @@ import geographicNotices from '../../../reference/mining-atlas/GEOGRAPHY-NOTICES
 
 const views:Record<AtlasView,string>={world:'全球总图',survey:'区域测绘',field:'地景踏勘'}
 const firstSite=sites[0]
+function readEntry(){
+  const query=new URLSearchParams(window.location.search)
+  const site=sites.find(candidate=>candidate.id===query.get('site'))
+  const view:AtlasView=site?(query.get('view')==='field'?'field':'survey'):'world'
+  return {site,view}
+}
 
-function readFilters():EvidenceFilter{
+function formatCoordinate(value:number,positive:string,negative:string){
+  return Math.abs(value).toFixed(4)+'°'+(value<0?negative:positive)
+}
+
+function readFilters(siteRegion?:string):EvidenceFilter{
   const query=new URLSearchParams(window.location.search)
   const year=query.get('year')??''
   const formerYear=/^[1-9]\d{3}$/.test(year)?year:''
   return {
-    q:(query.get('q')??'').slice(0,160),region:(query.get('region')??'').slice(0,80),
+    q:(query.get('q')??'').slice(0,160),region:(query.get('region')??siteRegion??'').slice(0,80),
     topic:(query.get('topic')??'').slice(0,80),sourceType:(query.get('sourceType')??'').slice(0,80),
     dateFrom:query.get('dateFrom')??(formerYear?formerYear+'-01-01':''),
     dateTo:query.get('dateTo')??(formerYear?formerYear+'-12-31':''),
@@ -26,16 +35,17 @@ function readFilters():EvidenceFilter{
 }
 
 export function MiningAtlas(){
-  const [site,setSite]=useState(firstSite)
-  const [view,setView]=useState<AtlasView>('world')
-  const [ready,setReady]=useState<'idle'|'loading'|'ready'|'failed'>('idle')
+  const [entry]=useState(readEntry)
+  const [site,setSite]=useState(entry.site??firstSite)
+  const [view,setView]=useState<AtlasView>(entry.view)
+  const [ready,setReady]=useState<'idle'|'loading'|'ready'|'failed'>(entry.site?'loading':'idle')
   const [retry,setRetry]=useState(0)
   const [paint,setPaint]=useState(false)
   const [angle,setAngle]=useState(0)
   const [tour,setTour]=useState(0)
   const [index,setIndex]=useState(false)
   const [relation,setRelation]=useState<AtlasRelation|null>(null)
-  const [filter,setFilter]=useState<EvidenceFilter>(readFilters)
+  const [filter,setFilter]=useState<EvidenceFilter>(()=>readFilters(entry.site?.region))
   const [page,setPage]=useState(1)
   const [selected,setSelected]=useState('')
   const [pin,setPin]=useState<(GeoPoint&{meters:number;quarry:boolean})|null>(null)
@@ -49,6 +59,7 @@ export function MiningAtlas(){
   const lastHover=useRef(0)
   const drag=useRef<{x:number;y:number;distance:number}|null>(null)
   const canExplore=ready==='ready'
+  const requested=ready!=='idle'
   const all=useApi<Analytics>('/analytics')
   const sources=useApi<DocumentList>('/documents?pageSize=1')
   const geography=useApi<Analytics>(withQuery('/analytics',evidenceParams({...filter,region:''})))
@@ -63,25 +74,34 @@ export function MiningAtlas(){
 
   useEffect(()=>{
     const query=evidenceParams(filter)
+    if(view!=='world'){
+      query.set('site',site.id)
+      query.set('view',view)
+    }
     history.replaceState(history.state,'',location.pathname+(query.size?'?'+query.toString():'')+location.hash)
-  },[filter])
+  },[filter,site.id,view])
 
   useEffect(()=>{
     const el=canvas.current
-    if(!el)return
+    if(!el||!requested)return
     let active=true
     function lost(event:Event){event.preventDefault();setReady('failed')}
     el.addEventListener('webglcontextlost',lost)
-    loadGround(site).then(ground=>{
+    async function loadScene(element:HTMLCanvasElement){
+      const [{createAtlasScene},{loadGround}]=await Promise.all([
+        import('../terrain/geographic/atlasScene'),import('../terrain/geographic/ground'),
+      ])
+      if(!active)return
+      const ground=await loadGround(site)
       if(!active){ground.dispose();return}
       try{
-        const engine=createAtlasScene(el,site,ground,readout=>{
+        const engine=createAtlasScene(element,site,ground,readout=>{
           plate.current?.style.setProperty('--overhead',String(readout.overhead))
           if(mark.current){
             mark.current.dataset.visible=String(readout.visible)
             mark.current.style.setProperty('--mark-x',readout.x+'px')
             mark.current.style.setProperty('--mark-y',readout.y+'px')
-            mark.current.style.setProperty('--mark-flip',readout.x>el!.clientWidth*.73?'-1':'1')
+            mark.current.style.setProperty('--mark-flip',readout.x>element.clientWidth*.73?'-1':'1')
           }
           if(heading.current)heading.current.style.setProperty('--heading',readout.heading+'deg')
           if(scale.current){
@@ -95,14 +115,15 @@ export function MiningAtlas(){
         ground.dispose()
         setReady('failed')
       }
-    },()=>{if(active)setReady('failed')})
+    }
+    void loadScene(el).catch(()=>{if(active)setReady('failed')})
     return ()=>{
       active=false
       el.removeEventListener('webglcontextlost',lost)
       scene.current?.dispose()
       scene.current=null
     }
-  },[site,retry])
+  },[site,retry,requested])
 
   useEffect(()=>{scene.current?.setReduced(reduced)},[ready,reduced])
   useEffect(()=>{
@@ -135,13 +156,14 @@ export function MiningAtlas(){
   }
   function moveTo(next:AtlasView){
     setTour(0)
+    if(next!=='world'&&ready==='idle')setReady('loading')
     setView(next)
     setHover(null)
     if(next==='world'){setPaint(false);setAngle(0);setPin(null);scene.current?.mark(null)}
   }
   function openSite(next:AtlasSite){
     setRelation(null)
-    if(next.id!==site.id){setReady('loading');setSite(next);setPin(null)}
+    if(next.id!==site.id){setReady('loading');setSite(next);setPin(null);setAngle(0);setPaint(false)}
     updateFilter({region:next.region})
     moveTo('survey')
   }
@@ -153,7 +175,7 @@ export function MiningAtlas(){
     setPin(null)
     scene.current?.mark(null)
     updateFilter({region:site.region})
-    setView('survey')
+    moveTo('survey')
     setTour(1)
   }
   function pickRegion(region:string){
@@ -265,7 +287,7 @@ export function MiningAtlas(){
             <b>{pin?(pin.quarry?(site.quarryNote??'待补绘')+' · ':'')+Math.round(pin.meters)+' m':'矿区原始来源 ↗'}</b></span></button>
         <div className="atlas-compass" aria-hidden="true"><b>N</b><i ref={heading}>↑</i></div>
         <div className="atlas-scale" ref={scale} hidden aria-label="区域比例尺一公里"><span>0</span><span>1 km</span></div>
-        <div className="atlas-coordinate">WGS84 · {pin||hover?'':'约 '}{scaleLabel.lat.toFixed(4)}°N{'  '}{scaleLabel.lon.toFixed(4)}°E</div>
+        <div className="atlas-coordinate">WGS84 · {pin||hover?'':'约 '}{formatCoordinate(scaleLabel.lat,'N','S')}{'  '}{formatCoordinate(scaleLabel.lon,'E','W')}</div>
       </>}
       {view==='world'&&<div className="atlas-map-legend">
         <span><b>◇</b>可踏勘矿区</span><button onClick={()=>openRelation(atlasRelations[0])}>⋯ 股权投资关系</button>

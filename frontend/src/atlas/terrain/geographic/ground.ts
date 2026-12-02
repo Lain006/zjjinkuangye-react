@@ -51,7 +51,8 @@ export async function loadGround(site:AtlasSite){
   function toGeo(x:number,z:number){
     return {lon:west+(x/widthUnits+.5)*(east-west),lat:north-(z/depthUnits+.5)*(north-south)}
   }
-  const geometry=new THREE.PlaneGeometry(widthUnits,depthUnits,256,256).rotateX(-Math.PI/2)
+  const segments=width>=512?384:256
+  const geometry=new THREE.PlaneGeometry(widthUnits,depthUnits,segments,segments).rotateX(-Math.PI/2)
   const positions=geometry.getAttribute('position')
   for(let i=0;i<positions.count;i++)positions.setY(i,altitude(positions.getX(i),positions.getZ(i)))
   geometry.computeVertexNormals()

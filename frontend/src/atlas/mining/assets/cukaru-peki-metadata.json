@@ -1,0 +1,63 @@
+{
+  "bounds": [
+    22.076,
+    44.001,
+    22.187,
+    44.078
+  ],
+  "pixels": 320,
+  "heightMeters": [
+    206,
+    567
+  ],
+  "coverPixelCounts": {
+    "1": 40685,
+    "3": 35876,
+    "4": 11691,
+    "5": 8780,
+    "6": 4566,
+    "8": 802
+  },
+  "horizontalKm": 8.873,
+  "verticalKm": 8.562,
+  "roadWaysRead": 1636,
+  "quarryWayIds": [],
+  "inputSha256": {
+    "elevation-direct.tif": "c270d54247e27ef7f20f127466a4fb9bd8b67a4932126a0aef438930de194786",
+    "cover.tif": "abd79b6b7ded84268d43cf5fcd320e391397415c5983a677db64578efa76aa6b",
+    "roads.osm": "ec5846c506de6097c4d61ab7e544aba7c80047d5bdf47e772839f46a85ec8920",
+    "land.json": "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
+  },
+  "roadRequestExtents": [
+    [
+      "22.0760000",
+      "44.0010000",
+      "22.1315000",
+      "44.0395000"
+    ],
+    [
+      "22.0760000",
+      "44.0395000",
+      "22.1315000",
+      "44.0780000"
+    ],
+    [
+      "22.1315000",
+      "44.0010000",
+      "22.1870000",
+      "44.0395000"
+    ],
+    [
+      "22.1315000",
+      "44.0395000",
+      "22.1870000",
+      "44.0780000"
+    ]
+  ],
+  "inputSources": {
+    "elevation-direct.tif": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N44_00_E022_00_DEM/Copernicus_DSM_COG_10_N44_00_E022_00_DEM.tif",
+    "cover.tif": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N42E021_Map.tif",
+    "land.json": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson",
+    "roads.osm": "https://api.openstreetmap.org/api/0.6/map?bbox=22.0760000,44.0010000,22.1870000,44.0780000"
+  }
+}

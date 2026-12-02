@@ -21,11 +21,12 @@ float line(float x,float w){
 }
 `
 
-export function reliefMaterial(ground:Ground, canopy=false) {
+export function reliefMaterial(ground:Ground, canopy=false, pigmentScale:readonly [number,number,number]=[1,1,1]) {
   return new THREE.ShaderMaterial({
     glslVersion:THREE.GLSL3,
     uniforms:{
       surfaceMap:{value:ground.data}, geography:{value:ground.geography}, gridSize:{value:new THREE.Vector2(ground.widthUnits,ground.depthUnits)},
+      pigmentScale:{value:new THREE.Vector3(...pigmentScale)},
       wash:{value:0}, origin:{value:new THREE.Vector2()}, selection:{value:0},
       pixels:{value:ground.data.image.width}, canopy:{value:canopy?1:0}, selectedQuarry:{value:0},
     },
@@ -49,6 +50,7 @@ export function reliefMaterial(ground:Ground, canopy=false) {
     fragmentShader:/* glsl */`
       uniform sampler2D surfaceMap,geography;
       uniform vec2 gridSize,origin;
+      uniform vec3 pigmentScale;
       uniform float wash,selection,pixels,canopy,selectedQuarry;
       in vec3 surface,slope;
       in float viewDepth;
@@ -119,7 +121,7 @@ export function reliefMaterial(ground:Ground, canopy=false) {
         float veins=fbm(p*3.7+normal.xz*.9);
         base*=.82+veins*.26+dry*.10;
         if(canopy>.5)base=mix(vec3(.19,.29,.23),vec3(.64,.68,.36),light*(.55+field*.56));
-        base*=1.-rim*.26;
+        base*=pigmentScale*(1.-rim*.26);
         float trace=(1.-smoothstep(.00,.023,abs(groundDistance-.56)))*selection;
         engrave=clamp(engrave+trace*.32,0.,1.);
         inkData=vec4(opacity,engrave,clamp(viewDepth/55.,0.,1.),soak);

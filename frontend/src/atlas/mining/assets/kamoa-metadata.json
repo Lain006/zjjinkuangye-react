@@ -1,0 +1,40 @@
+{
+  "bounds": [
+    25.151,
+    -10.89,
+    25.32,
+    -10.725
+  ],
+  "pixels": 512,
+  "heightMeters": [
+    1253,
+    1529
+  ],
+  "coverPixelCounts": {
+    "1": 92994,
+    "2": 64788,
+    "3": 86489,
+    "4": 14769,
+    "5": 733,
+    "6": 2238,
+    "8": 117,
+    "9": 16
+  },
+  "horizontalKm": 18.459,
+  "verticalKm": 18.347,
+  "roadWaysRead": 358,
+  "quarryWayIds": [],
+  "inputSha256": {
+    "elevation-direct.tif": "46d1b5c3897c077285ebc1f18147b453a5ae3238ad956de022e9fa955a1cb3e8",
+    "cover.tif": "e4c761e8f48767f4a20580af011f6fb2d9e5c369af147fd88d3b033f267e6a4d",
+    "roads.osm": "d249ebffdc3e130cd88b0d0fa00233f4eb97b2e80e2024ffeae5d371a03cb744",
+    "land.json": "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
+  },
+  "roadRequestExtents": [],
+  "inputSources": {
+    "elevation-direct.tif": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_S11_00_E025_00_DEM/Copernicus_DSM_COG_10_S11_00_E025_00_DEM.tif",
+    "cover.tif": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S12E024_Map.tif",
+    "land.json": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson",
+    "roads.osm": "https://api.openstreetmap.org/api/0.6/map?bbox=25.1510000,-10.8900000,25.3200000,-10.7250000"
+  }
+}
