@@ -31,3 +31,5 @@
 - 2026-11-25 全站手剪纸版 a1b716e 已同步 GitHub main 并手动上线 Render。公网复核轮播、三个分析视图和地区下钻，公开统计仍为 23 条。聚光灯落点测试以数值容差比较 SVG 坐标，兼容不同 Chromium 平台。上线记录见 docs/DEPLOY.md。
 
 - 2026-12-02 地质勘探图鉴第一站从成熟 React V1 `c45f338` 创建 `feat/geological-expedition-atlas`，实际采用 React Three Fiber + Three.js 移植 Chronoscape 的相机反投影、取书姿态和合批，使用项目原创三维图室，真实 DOM 共用 `mode/topic/page/record` 与原 API。USGS 图版来源、MIT 声明、独立 PostgreSQL 预览和复验方式见 `docs/geological-expedition-atlas/station-01.md`。第一站交付后等待人工验收。
+
+- 2026-12-02 抚阳确认 `6306b5c` 的收藏室交互工程，要求按 Scene as Interface 重做界面。Atlas Shell 仅接管收藏室与文献详情路由，独立全视口、索引和导航，桌面 DOM 目录投影贴合实体右页，手机为独立构图。原地层背景和其他模块作为原版成果保留。交付与验收见 `docs/geological-expedition-atlas/scene-shell.md`。

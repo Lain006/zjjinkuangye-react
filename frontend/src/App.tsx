@@ -34,7 +34,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname])
 
-  return (
+  const expeditionRoute = /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
+
+  return <>
+    {expeditionRoute ? <>
+      <a className="skip-link" href="#main-content">跳到主要内容</a>
+      <main id="main-content" tabIndex={-1} ref={main}>
+        <Routes>
+          <Route path="/documents" element={<LibraryPage />} />
+          <Route path="/documents/:id" element={<DocumentPage />} />
+        </Routes>
+      </main>
+    </> :
     <div className="app-shell">
       <StageBackdrop />
       <a className="skip-link" href="#main-content">跳到主要内容</a>
@@ -61,8 +72,6 @@ export default function App() {
           <Suspense fallback={<div className="container route-space"><LoadingBlock label="正在打开页面" /></div>}>
             <Routes>
               <Route path="/" element={<HomePage />} />
-              <Route path="/documents" element={<LibraryPage />} />
-              <Route path="/documents/:id" element={<DocumentPage />} />
               <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={
@@ -87,8 +96,8 @@ export default function App() {
           </a>
         </div>
       </footer>
-      <RouteCarry />
       <StageSpotlight />
-    </div>
-  )
+    </div>}
+    <RouteCarry />
+  </>
 }

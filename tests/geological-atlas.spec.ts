@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Locator } from '@playwright/test'
 import { PerspectiveCamera, Vector3 } from 'three'
+import { setRoomCamera } from '../frontend/src/atlas/motion'
 import { topicOptions } from '../backend/src/topics'
 
 test.use({ launchOptions: { args: ['--enable-webgl', '--enable-unsafe-swiftshader'] } })
@@ -16,11 +17,8 @@ function volume(room: Locator, topic: string) {
 async function shelfHit(canvas: Locator, index: number) {
   const bounds = await canvas.boundingBox()
   if (!bounds) throw new Error('The WebGL canvas is missing')
-  const aspect = bounds.width / bounds.height
-  const camera = new PerspectiveCamera(aspect < 1.14 ? 41 : 32, aspect, .22, 55)
-  camera.position.set(aspect < 1.14 ? -.42 : .64, 3.35, aspect < .95 ? 9.1 : 9.6)
-  camera.lookAt(-.15, 2.47, -.20)
-  camera.updateMatrixWorld(true)
+  const camera = new PerspectiveCamera(32, 1, .22, 55)
+  setRoomCamera(camera, bounds.width, bounds.height)
   const top = index < 4
   const center = new Vector3(-.86 + (index - (top ? 1.5 : 5)) * 1.03 + .11, top ? 3.42 : 1.81, -.32)
   center.project(camera)
@@ -139,4 +137,43 @@ test('WebGL 不可用时仍可取阅文献，且复用 API 分页深链', async 
   await expect(page).toHaveURL(url => !url.searchParams.has('page'))
   await expect(room.getByRole('heading', { name: '图鉴目录' })).toBeVisible()
   await expect(room.locator('[data-atlas-record]').first()).toBeVisible()
+})
+
+test('Atlas 壳覆盖视口，纸页接管目录，浮动索引和检索共用业务路由', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/documents')
+  await expect(page.locator('.site-header, .strata-backdrop')).toHaveCount(0)
+  const canvas = page.locator('canvas[data-atlas-webgl]')
+  await expect(canvas).toBeVisible()
+  const bounds = (await canvas.boundingBox())!
+  expect(bounds.width).toBe(1440)
+  expect(bounds.height).toBe(900)
+  const room = page.getByRole('region', { name: '文献图鉴收藏室' })
+  await volume(room, mining).click()
+  const paper = room.getByRole('region', { name: '图鉴阅读台' })
+  await expect(paper).toBeVisible()
+  await expect(paper).toHaveAttribute('data-leaf-ready', 'true')
+  const projected = await paper.evaluate(node => ({
+    x: node.style.getPropertyValue('--leaf-x'),
+    h: node.style.getPropertyValue('--leaf-h'),
+  }))
+  expect(parseFloat(projected.x)).toBeGreaterThan(40)
+  expect(parseFloat(projected.h)).toBeGreaterThan(40)
+  await paper.getByRole('button', { name: '合书归架' }).click()
+  const index = page.getByRole('button', { name: '图鉴总索引' })
+  await index.click()
+  const catalog = page.getByRole('dialog', { name: '图鉴总索引' })
+  await expect(catalog.getByRole('navigation').getByRole('link')).toHaveCount(4)
+  await expect(catalog.getByRole('link', { name: /文献库/ })).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
+  await expect(catalog).toBeHidden()
+  await expect(index).toBeFocused()
+  await page.getByRole('button', { name: '检索', exact: true }).click()
+  await page.getByRole('searchbox', { name: '检索文献关键词' }).fill('跨境')
+  await page.getByRole('searchbox', { name: '检索文献关键词' }).press('Enter')
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === '跨境' && url.searchParams.get('mode') === 'research')
+  await expect(page.getByRole('heading', { name: '检索结果' })).toBeVisible()
+  await page.getByRole('button', { name: '沉浸勘探' }).click()
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === '跨境' && url.searchParams.get('mode') === 'explore')
 })

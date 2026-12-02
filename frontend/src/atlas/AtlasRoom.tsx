@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react'
-import { BookOpen, Grid2X2, LibraryBig, Lightbulb, RotateCcw } from 'lucide-react'
+import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react'
+import { BookOpen, Lightbulb, RotateCcw } from 'lucide-react'
 import { topicOptions } from '../../../backend/src/topics'
 import type { Tally } from '../api'
 import { useStageMotion } from '../stageMotion'
@@ -23,13 +23,6 @@ export function supportsWebGL() {
   } catch { return false }
 }
 
-export function AtlasMode({ explore, change }: { explore: boolean; change: (explore: boolean) => void }) {
-  return <div className="atlas-mode" role="group" aria-label="文献浏览模式">
-    <button type="button" aria-pressed={explore} onClick={() => change(true)}><LibraryBig size={16} aria-hidden /> 沉浸勘探</button>
-    <button type="button" aria-pressed={!explore} onClick={() => change(false)}><Grid2X2 size={16} aria-hidden /> 高效研究</button>
-  </div>
-}
-
 export function AtlasVolumes({ active, tallies, onPick, onHover }: {
   active: string | null; tallies?: Tally[]; onPick: (topic: string) => void; onHover?: (topic: string | null) => void
 }) {
@@ -46,17 +39,19 @@ export function AtlasVolumes({ active, tallies, onPick, onHover }: {
   </nav>
 }
 
-export default function AtlasRoom({ active, tallies, total, children, pick, close, hover, setHover, sourceNote, allowCanvas, onReady }: {
+export default function AtlasRoom({ active, tallies, total, children, pick, close, hover, setHover, sourceNote, allowCanvas, onReady, ready }: {
   active: string | null; tallies?: Tally[]; total?: number; children: ReactNode
   pick: (topic: string) => void; close: () => void; hover: string | null; setHover: (topic: string | null) => void
-  sourceNote: ReactNode; allowCanvas: boolean; onReady: (topic: string | null) => void
+  sourceNote: ReactNode; allowCanvas: boolean; ready: boolean; onReady: (topic: string | null) => void
 }) {
   const [night, setNight] = useState(false)
+  const leaf = useRef<HTMLDivElement>(null)
+  const [projectedTopic, setProjectedTopic] = useState<string | null>(null)
   const motion = useStageMotion()
   const focus = active ?? hover
   const i = topicOptions.findIndex(topic => topic === focus)
   const count = tallies && focus ? tallies.find(tally => tally.label === focus)?.count ?? 0 : undefined
-  const fallback = <div className="atlas-no-webgl"><strong>可从分册索引取书</strong><span>当前图形环境无法显示三维收藏室。</span></div>
+  const fallback = <div className="atlas-no-webgl" data-scene-unavailable=""><strong>可从分册索引取书</strong><span>当前图形环境无法显示三维收藏室。</span></div>
   const lamp = () => setNight(value => !value)
 
   return <section className="atlas-room" aria-label="文献图鉴收藏室" data-active={active ? 'true' : 'false'}>
@@ -64,19 +59,31 @@ export default function AtlasRoom({ active, tallies, total, children, pick, clos
       {allowCanvas ? <SceneBoundary fallback={fallback}>
         <Suspense fallback={<div className="atlas-no-webgl">正在照亮收藏室</div>}>
           <Scene topics={topicOptions} active={active} hover={hover} still={motion !== 'running'}
-            onPick={pick} onHover={setHover} onReady={onReady} night={night} onLamp={lamp} />
+            onPick={pick} onHover={setHover} onReady={topic => { setProjectedTopic(topic); onReady(topic) }} night={night} onLamp={lamp}
+            onLeaf={(x, y, width, height) => {
+              const style = leaf.current?.style
+              if (!style) return
+              style.setProperty('--leaf-x', `${x}%`)
+              style.setProperty('--leaf-y', `${y}%`)
+              style.setProperty('--leaf-w', `${width}%`)
+              style.setProperty('--leaf-h', `${height}%`)
+            }} />
         </Suspense>
       </SceneBoundary> : fallback}
       <div className="atlas-scene-edge" aria-hidden />
-      {!active && <button type="button" className="atlas-lamp" onClick={lamp} aria-pressed={night}><Lightbulb size={16} aria-hidden /> 台灯</button>}
+    </div>
+    <div className="atlas-room-inscription" data-reading={Boolean(active)}>
+      <div className="atlas-room-platen" aria-hidden><span /><i /><span /></div>
+      <p className="atlas-room-subtitle">The Archive Room</p>
+      <h1 aria-label="文献图鉴收藏室，合规文献库">文献图鉴<br className="atlas-title-break" />收藏室</h1>
       {!active && <aside className="atlas-label" aria-label="馆藏读签">
-        <p className="atlas-label-overline">{i >= 0 ? `图鉴 ${numerals[i]}` : 'GEOLOGICAL EXPEDITION ATLAS'}</p>
-        <h2>{focus ?? '文献图鉴收藏室'}</h2>
-        <p>{focus ? <>{count === undefined ? '正在读取馆藏' : `馆藏 ${count} 条文献`}{sourceNote}</> :
-          <>{total === undefined ? '' : `${topicOptions.length} 册 · ${total} 条文献`}<span>从书架取册，或选择下方的分册索引。</span></>}</p>
+        {focus ? <><p className="atlas-label-overline">图鉴 {numerals[i]}</p><h2>{focus}</h2>
+          <p>{count === undefined ? '正在读取馆藏' : `馆藏 ${count} 条文献`}{sourceNote}</p></> :
+          <p>{total === undefined ? '' : `${topicOptions.length} 册 · ${total} 条文献`}<span>从书架取册，或选择下方分册。</span></p>}
       </aside>}
     </div>
-    {active && <div className="atlas-desk-panel" role="region" aria-label="图鉴阅读台">
+    {!active && <button type="button" className="atlas-lamp" onClick={lamp} aria-pressed={night}><Lightbulb size={17} aria-hidden /> 台灯</button>}
+    {active && <div ref={leaf} className="atlas-desk-panel" role="region" aria-label="图鉴阅读台" data-leaf-ready={!allowCanvas || (ready && projectedTopic === active)}>
       <div className="atlas-desk-bar">
         <span><BookOpen size={17} aria-hidden />{active}</span>
         <button type="button" className="atlas-action" onClick={close}>合书归架 <RotateCcw size={15} aria-hidden /></button>

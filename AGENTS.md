@@ -103,6 +103,9 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-02 抚阳阶段确认 `6306b5c` 的三维书架、取书、开书、折页与真实文献联动，要求收藏室脱离旧模板。修订版已独立搭建 Expedition Atlas Shell，采用全视口场景、浮动图鉴总索引、研究工具和实体书页接管目录。详见 [新壳与本轮对照](docs/geological-expedition-atlas/scene-shell.md)。
+- 新壳验收记录：Playwright 29/29，PostgreSQL 4/4，桌面和模拟移动端共 10 个 axe A/AA 扫描为 0 条违规。
+
 - 2026-12-02 从冻结的 `baseline/react-v1-paper@c45f338` 建立 `feat/geological-expedition-atlas` 独立工作树，同步本总纲与三份研究文档。第 1 节的 `feat/react-v2-art-direction` 标记上一阶段工作区。
 - 第一站已实现实体三维收藏室、七册真实主题、取书开合、证据阅读、USGS 折页和双模式 URL。发布版代码未操作。独立本地预览、源码许可及实测证据见 [第一站交付](docs/geological-expedition-atlas/station-01.md)。
 - 第一站验收记录：类型检查、lint、构建通过，Playwright 28/28（含既有 24 项），PostgreSQL 4/4，桌面和模拟移动端 axe A/AA 各 0 条违规。
@@ -121,7 +124,7 @@
 
 ## 10. Next Action（动态）
 
-1. 停在文献图鉴收藏室，等待抚阳以 [独立预览与实际对照证据](docs/geological-expedition-atlas/station-01.md) 人工验收。
+1. 停在文献图鉴收藏室，等待抚阳以 [独立预览与实际对照证据](docs/geological-expedition-atlas/scene-shell.md) 人工验收新版 Atlas Shell 与收藏室。
 2. 首页、风险地图、采矿动画、其余业务模块及生产发布分别等待后续明确授权。
 
 

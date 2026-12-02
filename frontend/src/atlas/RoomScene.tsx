@@ -5,7 +5,7 @@ import {
   Quaternion, Vector3, type Texture,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { makeHeldPose, bookHeight, bookWidth } from './motion'
+import { makeHeldPose, bookHeight, bookWidth, setRoomCamera } from './motion'
 import { bookTexture, endpaperTexture, imprint, materialTexture } from './textures'
 import { damp } from './easing'
 import { volumes } from './edition'
@@ -20,6 +20,7 @@ export type RoomProps = {
   onHover: (topic: string | null) => void
   onPick: (topic: string) => void
   onReady: (topic: string | null) => void
+  onLeaf: (x: number, y: number, width: number, height: number) => void
   onLamp: () => void
 }
 
@@ -111,8 +112,8 @@ function cabinetParts() {
 const cabinet = cabinetParts()
 
 const furnishings: Part[] = [
-  { at: [1.1, -.107, 0], size: [19, .21, 17], color: '#766652', map: 'stone' },
-  { at: [0, 3.3, -2.77], size: [20, 8, .18], color: '#a3a084', map: 'plaster' },
+  { at: [1.1, -.107, 0], size: [19, .21, 17], color: '#7b7062', map: 'stone' },
+  { at: [0, 3.3, -2.77], size: [20, 8, .18], color: '#677e75', map: 'plaster' },
   { at: [-5.26, 3.28, -2.61], size: [1.71, 2.69, .14], color: '#795336', map: 'wood' },
   { at: [-5.26, 3.28, -2.53], size: [1.51, 2.49, .065], color: '#6d6850' },
   ...[-5.63, -4.89].flatMap(x => [2.66, 3.9].map(y => ({
@@ -209,14 +210,14 @@ function Instrument({ night, onLamp }: Pick<RoomProps, 'night' | 'onLamp'>) {
   </>
 }
 
-function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick, onReady }: RoomProps & {
+function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick, onReady, onLeaf }: RoomProps & {
   index: number; topic: string; leaves: Texture
 }) {
   const out = useRef<Group>(null)
   const hinge = useRef<Group>(null)
   const { invalidate, size, camera } = useThree()
   const home = useMemo(() => new Vector3(...shelfSlot(index)), [index])
-  const temp = useMemo(() => ({ to: new Vector3(), rot: new Quaternion(), home: new Quaternion().setFromEuler(homeTurn), held: makeHeldPose() }), [])
+  const temp = useMemo(() => ({ to: new Vector3(), rot: new Quaternion(), home: new Quaternion().setFromEuler(homeTurn), held: makeHeldPose(), upper: new Vector3(), lower: new Vector3() }), [])
   const state = useRef({ cover: 0, transport: 0, hovering: 0, sent: false })
   const isOpen = active === topic
   const isHovered = hover === topic && active === null
@@ -236,6 +237,7 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
   }, [index, topic, isOpen, inside])
   useEffect(() => () => Object.values(textures).forEach(texture => texture.dispose()), [textures])
   useEffect(() => () => { if (inside) Object.values(inside).forEach(texture => texture.dispose()) }, [inside])
+  useEffect(() => { state.current.sent = false }, [isOpen])
   useEffect(() => { invalidate() }, [active, hover, still, size, invalidate])
 
   useFrame((_, dtRaw) => {
@@ -263,6 +265,13 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
     root.quaternion.copy(temp.rot).slerp(pose.q, s.transport)
     root.scale.setScalar(1 + (pose.scale - 1) * s.transport)
     cover.rotation.y = -2.80 * s.cover
+    if (isOpen && s.cover > .65) {
+      root.updateMatrixWorld(true)
+      temp.upper.set(-bookWidth * .449, bookHeight * .457, .215).applyMatrix4(root.matrixWorld).project(camera)
+      temp.lower.set(bookWidth * .469, -bookHeight * .457, .215).applyMatrix4(root.matrixWorld).project(camera)
+      onLeaf((temp.upper.x + 1) * 50, (1 - temp.upper.y) * 50,
+        (temp.lower.x - temp.upper.x) * 50, (temp.upper.y - temp.lower.y) * 50)
+    }
     if (isOpen && !s.sent && (still || s.cover > .78)) {
       s.sent = true
       onReady(topic)
@@ -321,8 +330,6 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
   </>
 }
 
-const viewpoint = new Vector3(-.15, 2.47, -.20)
-
 function Room(props: RoomProps) {
   const { camera, size, invalidate, gl } = useThree()
   const textures = useMemo(() => ({
@@ -331,20 +338,14 @@ function Room(props: RoomProps) {
   }), [])
   useEffect(() => () => Object.values(textures).forEach(texture => texture.dispose()), [textures])
   useEffect(() => {
-    const cam = camera as PerspectiveCamera
-    const aspect = size.width / Math.max(1, size.height)
-    cam.fov = aspect < 1.14 ? 41 : 32
-    cam.position.set(aspect < 1.14 ? -.42 : .64, 3.35, aspect < .95 ? 9.1 : 9.6)
-    cam.lookAt(viewpoint)
-    cam.updateProjectionMatrix()
-    cam.updateMatrixWorld(true)
+    setRoomCamera(camera as PerspectiveCamera, size.width, size.height)
     gl.shadowMap.needsUpdate = true
     invalidate()
   }, [camera, size, invalidate, gl])
   return <>
-    <color attach="background" args={['#70614b']} />
-    <hemisphereLight args={['#e6d4ac', '#3f4240', props.night ? 1.02 : 2.0]} />
-    <directionalLight color="#ffe1b3" intensity={props.night ? .65 : 2.65} position={[-4.8, 8, 4.8]} castShadow
+    <color attach="background" args={['#17241f']} />
+    <hemisphereLight args={['#d8dacf', '#515966', props.night ? .88 : 1.8]} />
+    <directionalLight color="#ffdbac" intensity={props.night ? .65 : 3.5} position={[-4.8, 8, 4.8]} castShadow
       shadow-mapSize={[2048, 2048]} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7}
       shadow-normalBias={.035} shadow-bias={-.00022} />
     <directionalLight color="#a6c9c4" intensity={props.night ? .65 : 1.0} position={[4.6, 3.5, 3.5]} />
