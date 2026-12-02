@@ -8,6 +8,7 @@ import { LoadingBlock, StateBlock } from './components'
 import { changeFilter, facetOptions, filterKeys, filterLabels, filterValue, readFilters, type Facets } from './filters'
 import AtlasRoom, { AtlasVolumes, supportsWebGL } from './atlas/AtlasRoom'
 import ExpeditionShell, { ExpeditionModes } from './atlas/ExpeditionShell'
+import { atlasReturn, mapForLibrary } from './atlas/mining/navigation'
 import { topicOptions } from '../../backend/src/topics'
 
 import FolioPlate from './atlas/FolioPlate'
@@ -330,6 +331,8 @@ export function LibraryPage() {
 
   function intended(next: URLSearchParams) {
     const updated = new URLSearchParams(next)
+    const mapReturn = atlasReturn(query)
+    if (mapReturn) updated.set('mapReturn', mapReturn)
     if (query.has('mode') || explore) updated.set('mode', explore ? 'explore' : 'research')
     return updated
   }
@@ -348,7 +351,7 @@ export function LibraryPage() {
     if (selectedTopic === topic) return
     setHover(null)
     setSettled(null)
-    const next = changeFilter(params, 'topic', topic)
+    const next = intended(changeFilter(params, 'topic', topic))
     next.set('mode', explore ? 'explore' : 'research')
     setQuery(next, { preventScrollReset: true })
   }
@@ -451,7 +454,7 @@ export function LibraryPage() {
   </div> : null
 
   return (
-    <ExpeditionShell surface={explore ? 'room' : 'research'}
+    <ExpeditionShell surface={explore ? 'room' : 'research'} mapTo={mapForLibrary(query)}
       position={explore ? (active ? `收藏室 / ${active}` : '第一站 / 收藏室') : '收藏室 / 研究台'}
       modes={<ExpeditionModes explore={explore} change={changeMode} />} tools={dock}>
       {!explore && <div className="expedition-ledger">
@@ -459,7 +462,7 @@ export function LibraryPage() {
           <div><p>馆藏编目 · Geological Expedition Atlas</p><h1>合规文献库</h1></div>
           <div className="research-search-field">
             {searchForm}
-            <div className="expedition-ledger-tools">{filters}<Link className="text-link" to={withQuery('/analytics', params)}>分析当前范围 <ArrowUpRight size={15} aria-hidden /></Link></div>
+            <div className="expedition-ledger-tools">{filters}<Link className="text-link" to={mapForLibrary(query)}>{atlasReturn(query) ? '返回勘探图' : '在风险地图核查'} <ArrowUpRight size={15} aria-hidden /></Link><Link className="text-link" to={withQuery('/analytics', params)}>分析当前范围 <ArrowUpRight size={15} aria-hidden /></Link></div>
           </div>
           {chips}
         </header>
@@ -528,11 +531,14 @@ export function DocumentPage() {
   const from = location.state?.from
   const libraryUrl = location.search ? `/documents${location.search}` : typeof from === 'string' && (from === '/documents' || from.startsWith('/documents?')) ? from : '/documents'
   const document = useApi<ComplianceDocument>(`/documents/${encodeURIComponent(id)}`)
+  const query = new URLSearchParams(location.search)
+  const mapTo = mapForLibrary(query)
 
   return (
-    <ExpeditionShell surface="record" position="收藏室 / 原始证据">
+    <ExpeditionShell surface="record" position="收藏室 / 原始证据" mapTo={mapTo}>
     <div className="expedition-ledger expedition-record reading-page">
       <Link className="text-link detail-back" to={libraryUrl}><ArrowLeft size={17} aria-hidden /> 返回文献库</Link>
+      {atlasReturn(query) && <Link className="text-link detail-back" to={mapTo}>返回勘探图</Link>}
       {document.status === 'loading' && <LoadingBlock />}
       {document.status === 'error' && <StateBlock
         title={document.code === 404 ? '文献不可用' : '暂时无法读取详情'}

@@ -5,7 +5,7 @@ import { toggleStageMotion, useStageMotion } from '../stageMotion'
 import '@fontsource-variable/newsreader'
 import './expedition.css'
 
-export type ExpeditionSurface = 'room' | 'research' | 'record'
+export type ExpeditionSurface = 'room' | 'research' | 'record' | 'map'
 
 export function ExpeditionModes({ explore, change }: { explore: boolean; change: (value: boolean) => void }) {
   return <div className="expedition-modes" role="group" aria-label="文献浏览模式">
@@ -17,15 +17,17 @@ export function ExpeditionModes({ explore, change }: { explore: boolean; change:
 const locations = [
   { to: '/', name: '首页', description: '紫金矿业跨境合规证据工作台' },
   { to: '/documents', name: '文献库', description: '合规文献、目录与公开出处' },
+  { to: '/map', name: '风险地图', description: '地景踏勘与跨境合规证据' },
   { to: '/analytics', name: '数据分析', description: '主题、时间和地区的证据分布' },
   { to: '/admin', name: '采集管理', description: '资料入库与核验' },
 ]
 
-export default function ExpeditionShell({ surface, position, modes, tools, children }: {
+export default function ExpeditionShell({ surface, position, modes, tools, mapTo = '/map', children }: {
   surface: ExpeditionSurface
   position: string
   modes?: ReactNode
   tools?: ReactNode
+  mapTo?: string
   children: ReactNode
 }) {
   const motion = useStageMotion()
@@ -52,7 +54,7 @@ export default function ExpeditionShell({ surface, position, modes, tools, child
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     setIndexOpen(false)
-    if (to === location.pathname) return
+    if (to === location.pathname || to === location.pathname + location.search) return
     departure.current?.cancel()
     const go = () => navigate(to, { state: { expeditionFrom: location.pathname } })
     if (!stage.current || motion !== 'running') { go(); return }
@@ -92,8 +94,8 @@ export default function ExpeditionShell({ surface, position, modes, tools, child
         <button type="button" aria-label="关闭图鉴总索引" onClick={() => setIndexOpen(false)}><X size={20} aria-hidden /></button>
       </div>
       <nav aria-label="主导航">
-        {locations.map(({ to, name, description }) => <NavLink key={to} end={to === '/'} to={to}
-          onClick={event => depart(event, to)}>
+        {locations.map(({ to, name, description }) => <NavLink key={to} end={to === '/'} to={to === '/map' ? mapTo : to}
+          onClick={event => depart(event, to === '/map' ? mapTo : to)}>
           <strong>{name}</strong><span>{description}</span>
         </NavLink>)}
       </nav>

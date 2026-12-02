@@ -13,7 +13,7 @@
 | `/guide` 出海向导 | Chartogne 地图及标记。Chronoscape 折叠资料辅助 | Terrain 测绘投影、Room 折页 | 八个真实环节、核查单与出海路径 | 旧 `Guide.vue` 与 compliance 数据，正式环节关系待对齐 | 各站可从地图与列表到达，证据不足如实显示 |
 | `/search` 智能检索 | Oculi Research 筛选及详情 | Gallery URL、筛选、焦点返回（待验） | 中文查询语义、出处摘录、相关性提示 | 发布文献 API 与现有筛选。旧 `useComplianceSearch` 作行为对照 | 深链与历史恢复筛选，键盘可查至原文 |
 | `/graph` 知识图谱 | Oculi 空间聚焦与稳定研究目录 | Gallery 空间聚焦、详情（待验） | 节点关系、来源证据、边的解释与列表 | 旧 `Graph.vue`。正式关系从稳定 ID、核验分类和业务关联派生 | 选中边能解释来源，同一关系可在列表查到 |
-| `/map` 风险地图 | Chartogne 总图、地块显影、落地与完整设色 | Terrain 首要入口。紫金山与 Veliki Krivelj 共用渲染、测绘、相机和地理资产管线 | 正式运输、矿权、企业评级、现行政策地域与评估时间 | [业务完整性](mining-atlas-coverage.md)。读同一已发布馆藏、历史课程标签、经核验股权关系和独立矿区证据 | 相同筛选计数同步。全球／跨区不误绑国家。地图到地景、手动接管、设色及出处连续可回查 |
+| `/map` 风险地图 | Chartogne 总图、地块显影、区域落地与完整设色 | 已通过 React Router 懒载接入 Expedition Atlas Shell。五处冻结地景共用 Terrain、测绘和镜头 | 历史课程风险、来源图版和股权关系分区显示，运输航线与正式企业评估分别报告未知状态 | [正式路由验收](mining-map-route.md)。地图和文献库读同一已发布馆藏。矿区原始材料独立登记 | 相同筛选计数同步，风险与原始资料分开，地图／文献双向下钻。深链、历史、移动、无 WebGL 和资源释放实测 |
 | `/risk-model` 风险评分 | Chronoscape 仪器读数与 Oculi 研究台 | Room 仪器位姿。Gallery 表格及读数筛选（待验） | 四维刻度、权重、热矩阵、缺项与因子说明 | 旧 `useRiskScoring.js` 四维课程模型。正式输入来自核证资料 | 分值可复算，说明缺值，保留可见的模型定义 |
 | `/intake` AI 录入 | Oculi 研究详情的图文并置 | Gallery 详情与筛选（待验） | 原文定位、草稿校验、人工核验和来源状态 | `/api/v1/admin/intake`，受保护草稿及发布流程。旧 `useLocalExtract` 供行为核对 | 错误可就地恢复，草稿、发布与出处状态明确 |
 | `/admin` 维护台 | Oculi Research 的目录密度和可追踪选择 | Gallery 表格、URL 与筛选（待验） | 登录、编目队列、导入、发布、归档、审计 | 现有 admin API、PostgreSQL 和会话鉴权 | 真实维护闭环、批次失败处理、移动端列和长文本可用 |
@@ -26,7 +26,7 @@
 | 能力 | 当前入口 | 接入边界 |
 |---|---|---|
 | Room Engine | `frontend/src/atlas/AtlasRoom.tsx`、`RoomScene.tsx`、`PaperTurn.tsx`、`Foldout.tsx`、`chronoscape/` | 继承 `c2ec2e4` 的受保护实现及其许可。使用[第一站对照与声明](station-01-final.md)验收。 |
-| Terrain Engine | `frontend/src/atlas/terrain/index.ts`、[地理地景原型](global-mining-atlas.md)、[第一版机制](station-02-chartogne.md) | 首先服务 `/map`。地形、测绘和镜头按场景描述符组合。首页、出海向导、风险大屏与采矿展厅按各自业务复用。正式接入沿用 Atlas Shell、现有路由、查询和全站动效状态。 |
+| Terrain Engine | `frontend/src/atlas/terrain/index.ts`、[地理地景原型](global-mining-atlas.md)、[第一版机制](station-02-chartogne.md) | 首先服务 `/map`。地形、测绘和镜头按场景描述符组合。首页、出海向导、风险大屏与采矿展厅按各自业务复用。正式 `/map` 已沿用 Atlas Shell、共用查询与全站动效状态。独立实验入口保留对照。 |
 | Gallery Engine | Oculi Mundi 后续批次 | 空间展陈、聚焦、探索与研究同步，等待 Chartogne 人工验收后以 Oculi 运行证据校正以上映射。 |
 
 原路线与组件可迁移性均须服从[项目总纲的 P0 约束](../../AGENTS.md#p0-全站强制艺术约束)。

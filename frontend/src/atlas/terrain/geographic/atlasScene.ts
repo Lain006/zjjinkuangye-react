@@ -119,9 +119,9 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
     const clearance=ground.altitude(eye.x,eye.z)+.38
     if(eye.y<clearance)eye.y=clearance
     camera.position.copy(eye)
-    camera.fov=pose.fov+(camera.aspect<1.1?Math.min(30,(1.1-camera.aspect)*43):0)
+    const fov=pose.fov+(camera.aspect<1.1?Math.min(30,(1.1-camera.aspect)*43):0)
+    if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
     camera.lookAt(focus)
-    camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
 
@@ -177,17 +177,19 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   function invalidate(){if(!raf&&visible&&!document.hidden)raf=requestAnimationFrame(frame)}
   function resize(){
     const size=canvas.getBoundingClientRect()
-    if(!size.width||!size.height)return
+    const nextDpr=window.devicePixelRatio||1
+    if(!size.width||!size.height||(size.width===width&&size.height===height&&nextDpr===dpr))return
     width=size.width
     height=size.height
-    dpr=window.devicePixelRatio||1
-    renderer.setPixelRatio(dpr)
+    dpr=nextDpr
+    if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr)
     renderer.setSize(width,height,false)
     const pixels=renderer.getDrawingBufferSize(new T.Vector2())
     target.setSize(pixels.x,pixels.y)
     print.uniforms.resolution.value.copy(pixels)
     print.uniforms.dpr.value=dpr
     camera.aspect=width/height
+    camera.updateProjectionMatrix()
     invalidate()
   }
   const observer=new ResizeObserver(resize)
@@ -202,13 +204,15 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
       const now=performance.now()
       move(now)
       const goal=destination(next,index)
-      if(reduced)pose=goal
+      const atGoal=pose.yaw===goal.yaw&&pose.pitch===goal.pitch&&pose.range===goal.range&&pose.fov===goal.fov&&pose.target.equals(goal.target)
+      if(reduced||atGoal){pose=goal;transition=undefined}
       else transition={start:now,duration:next==='survey'?1420:1850,from:pose,to:goal}
       invalidate()
     },
     show(value:boolean){
       visible=value
-      if(value){timestamp=performance.now();resize()}
+      if(value){timestamp=performance.now();resize();invalidate()}
+      else {cancelAnimationFrame(raf);raf=0}
     },
     setReduced(value:boolean){
       reduced=value
@@ -264,6 +268,7 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
       pigment?.dispose()
       canopy.dispose();symbols.geometry.dispose();symbols.dispose()
       data.dispose();print.dispose();quad.dispose();target.dispose();renderer.dispose();ground.dispose()
+      renderer.forceContextLoss()
     },
   }
 }

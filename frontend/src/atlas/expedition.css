@@ -158,3 +158,27 @@ body:has(.expedition-shell) .route-carry { color: #9c6936; }
 @media (max-height: 510px) and (orientation: landscape) {
   .expedition-shell[data-surface=room] { height: max(100svh, 522px); }
 }
+
+.expedition-shell[data-surface=map] {
+  --map-shell-bar: 50px;
+  padding: var(--map-shell-bar) 0 0;
+  background: #ede4cd;
+}
+.expedition-shell[data-surface=map] > .expedition-frame { display: none; }
+.expedition-shell[data-surface=map] > :is(.expedition-inscription,.expedition-controls) { top: 3px; }
+.expedition-shell[data-surface=map] > .expedition-inscription {
+  display: flex; align-items: center; gap: 15px; left: clamp(9px,2.95vw,44px);
+}
+.expedition-shell[data-surface=map] .expedition-brand { min-height: 44px; gap: 4px; color: #353124; }
+.expedition-shell[data-surface=map] .expedition-brand strong { font-size: 1.28rem; }
+.expedition-shell[data-surface=map] .expedition-brand small { display: none; }
+.expedition-shell[data-surface=map] .expedition-seal { width: 30px; height: 30px; }
+.expedition-shell[data-surface=map] .expedition-location { margin: 0; padding: 0; border: 0; color: #514834; }
+.expedition-shell[data-surface=map] > .expedition-controls { right: clamp(9px,2.95vw,44px); }
+.expedition-shell[data-surface=map] > .expedition-controls button {
+  background: #e5dac0; color: #3e3525; border-color: #9b875f;
+}
+.expedition-shell[data-surface=map] > .expedition-controls button:hover { background: #d8c8a8; }
+@media (max-width:600px) {
+  .expedition-shell[data-surface=map] .expedition-location { display:none; }
+}

@@ -116,6 +116,10 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-02 抚阳阶段性人工艺术验收 `882e41d` 的五处实地地景，冻结本批所用资产、艺术设色和镜头配置。3Q、Manono 东北部、Lakkor Tso 留待主要业务模块推进后再核。
+- 正式 `/map` 接入 React Router 懒加载、Expedition Atlas Shell 与图鉴总索引，支持馆藏双向下钻和浏览器历史。保留独立预览。真实业务、浏览器录屏及回归见[正式地图验收](docs/geological-expedition-atlas/mining-map-route.md)。
+
+
 - 2026-12-02 抚阳阶段性人工验收 `8ff8de3`，本轮地景批次可连续执行。新增 Čukaru Peki、Buriticá、Kamoa–Kakula，与紫金山、Veliki Krivelj 一起形成 5 处实地踏勘。独立入口完成国别目录、场景深链、按需加载和失败回退。覆盖率、许可证、高清截图和录屏见[本轮验收](docs/geological-expedition-atlas/mining-atlas-expansion.md)。
 - 核得既有 20 个去重坐标对，其中 2 处可踏勘、13 个代表位置和 5 个未核历史矿区点。新增 3 处依据登记在[地理清册](docs/geological-expedition-atlas/geographic-object-register.md)。对 `atlas_shared` 执行只读核对，31 条公开文献与 Render 相等，28 组筛选及 31 条详情核对通过，27 条课程标签、4 条未评估。
 
@@ -153,14 +157,13 @@
 
 ## 10. Next Action（动态）
 
-1. 对 5 处地景与全量坐标清册进行本轮统一人工验收。
-2. 正式 `/map` 接入、Oculi Mundi、其余业务模块与发布按各自范围等待明确授权。
-
+1. 等待抚阳对正式 `/map` 的本地集成统一人工验收。
+2. 下一批在明确授权后进入 Oculi Mundi 深度 REA 与 Gallery Engine。候选矿区暂留目录，生产发布按独立授权。
 
 ## 11. Known Issues（动态）
 
 - 收藏室和 5 处地图地景均已通过浏览器触屏模拟，低端实体手机的 WebGL 性能和跨设备验收待人工复核。
-- 旧示意矿点、未经证实的矿企归属及实际运输记录按[清册](docs/geological-expedition-atlas/geographic-object-register.md)保留待核；`/map` 现有正式 React 路由尚未接入。
+- 旧示意矿点、未经证实的矿企归属及实际运输记录按[清册](docs/geological-expedition-atlas/geographic-object-register.md)保留待核。
 - 下列事项保留为 ASSAY ATLAS 历史记录。
 
 - WebGL 不可用或 GPU 上下文丢失时，地球仪回退 Canvas 2D：材质与交互保留，分辨率/帧率低于 GPU 路径（自动检测，不出现空白球）。

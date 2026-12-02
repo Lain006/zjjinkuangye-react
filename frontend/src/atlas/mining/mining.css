@@ -20,6 +20,7 @@ body:has(.mining-atlas) {
   color: var(--ink);
   background: #ede4cd;
 }
+[data-surface=map] .mining-atlas { min-height: calc(100svh - var(--map-shell-bar)); }
 .mining-atlas button, .mining-atlas input, .mining-atlas select {
   font: inherit;
   color: inherit;
@@ -305,7 +306,7 @@ body:has(.mining-atlas) {
 .atlas-provenance { text-align: right; color: #554b34; font-size: 12px; letter-spacing: .035em; }
 .atlas-provenance small { display: block; font-size: 12px; }
 .atlas-provenance a { color: inherit; text-underline-offset: 2px; }
-.atlas-index {
+.mining-evidence-desk {
   z-index: 6;
   position: absolute;
   inset: 78px calc(clamp(9px,2.95vw,44px) + 11px) 81px auto;
@@ -318,13 +319,13 @@ body:has(.mining-atlas) {
   border: 1px solid #8b7855;
   padding: 14px 19px 23px;
 }
-.atlas-index header { display: flex; justify-content: space-between; align-items: center; }
-.atlas-index header span { color: var(--oxide); letter-spacing: .17em; font-size: 12px; }
-.atlas-index h2 { font-size: 29px; font-weight: 480; margin: 0 0 9px; letter-spacing: .09em; }
-.atlas-index label { display: grid; font-size: 14px; color: var(--subtle); gap: 3px; }
+.mining-evidence-desk header { display: flex; justify-content: space-between; align-items: center; }
+.mining-evidence-desk header span { color: var(--oxide); letter-spacing: .17em; font-size: 12px; }
+.mining-evidence-desk h2 { font-size: 29px; font-weight: 480; margin: 0 0 9px; letter-spacing: .09em; }
+.mining-evidence-desk label { display: grid; font-size: 14px; color: var(--subtle); gap: 3px; }
 .atlas-filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; }
 .atlas-filter-row label { min-width: 0; }
-.atlas-index :is(input,select) { width: 100%; min-width: 0; min-height: 44px; padding: 4px 7px; background: #fbf5e3; border: 1px solid #9e8b67; }
+.mining-evidence-desk :is(input,select) { width: 100%; min-width: 0; min-height: 44px; padding: 4px 7px; background: #fbf5e3; border: 1px solid #9e8b67; }
 .atlas-index-group { margin-top: 20px; }
 .atlas-index-group h3 { margin: 0; padding-bottom: 5px; font-size: 18px; font-weight: 600; border-bottom: 1px solid #8e7e5e; }
 .atlas-index-note { color: var(--subtle); font-size: 13px; margin: 7px 0 4px; }
@@ -364,7 +365,7 @@ body:has(.mining-atlas) {
   .atlas-ground-mark span { font-size: 12px; padding: 3px 6px; }
   .atlas-field-palette { bottom: 11%; gap: 5px; font-size: 11px; }
   .atlas-coordinate { font-size: 11px; }
-  .atlas-index { inset-inline: 20px; width: auto; top: 103px; }
+  .mining-evidence-desk { inset-inline: 20px; width: auto; top: 103px; }
   .atlas-controls { font-size: 13px; }
   .atlas-controls button { padding-inline: 8px; }
 }

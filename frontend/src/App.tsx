@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
-import { ArrowUpRight, ChartNoAxesColumnIncreasing, Database, FolderOpen, House, NotebookPen } from 'lucide-react'
+import { ArrowUpRight, ChartNoAxesColumnIncreasing, Compass, Database, FolderOpen, House, NotebookPen } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { HomePage } from './HomePage'
 import { DocumentPage, LibraryPage } from './Documents'
@@ -9,6 +9,7 @@ import { StageBackdrop } from './GeologicBackdrop'
 import RouteCarry from './RouteCarry'
 import './paper-ui.css'
 
+const MiningMapPage = lazy(() => import('./atlas/mining/MiningMapPage'))
 const AnalyticsPage = lazy(() => import('./AnalyticsPage'))
 const AdminPage = lazy(() => import('./admin/AdminPage'))
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
@@ -22,6 +23,7 @@ export default function App() {
     const labels: Record<string, string> = {
       '/': '首页',
       '/documents': '文献库',
+      '/map': '风险地图',
       '/analytics': '数据分析',
       '/admin': '采集管理',
     }
@@ -34,16 +36,19 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'instant' })
   }, [pathname])
 
-  const expeditionRoute = /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
+  const expeditionRoute = /^\/map\/?$/i.test(pathname) || /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
 
   return <>
     {expeditionRoute ? <>
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <main id="main-content" tabIndex={-1} ref={main}>
+        <Suspense fallback={<LoadingBlock label="正在打开勘探图" />}>
         <Routes>
+          <Route path="/map" element={<MiningMapPage />} />
           <Route path="/documents" element={<LibraryPage />} />
           <Route path="/documents/:id" element={<DocumentPage />} />
         </Routes>
+        </Suspense>
       </main>
     </> :
     <div className="app-shell">
@@ -62,6 +67,7 @@ export default function App() {
             <nav className="topnav" aria-label="主导航">
               <NavLink end to="/"><House size={15} aria-hidden />首页</NavLink>
               <NavLink to="/documents"><FolderOpen size={15} aria-hidden />文献库</NavLink>
+              <NavLink to="/map"><Compass size={15} aria-hidden />风险地图</NavLink>
               <NavLink to="/analytics"><ChartNoAxesColumnIncreasing size={15} aria-hidden />数据分析</NavLink>
               <NavLink to="/admin"><NotebookPen size={15} aria-hidden />采集管理</NavLink>
             </nav>

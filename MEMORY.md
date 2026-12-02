@@ -43,3 +43,5 @@
 - 2026-12-02 抚阳阶段性验收 `e1d1857` 紫金山地景。业务专项通过 `5211` 共用 Express `3051` 与隔离 PG `55461/atlas_shared`，沿用原收藏室 31 条公开快照；历史课程标签需按旧 ID 与证据匹配，未匹配保留未评估。新增基于年报的股权投资关系与 Veliki Krivelj 场景。正式接入按 [业务完整性](docs/geological-expedition-atlas/mining-atlas-coverage.md) 执行，各后续模块等待授权。
 
 - 2026-12-02 抚阳阶段性验收 `8ff8de3` 并授权持续扩展地景。现有两处可靠矿区点均已覆盖，旧 Vue 五个“矿区”散点没有具体项目来源，三亚点可作编目索引。Čukaru Peki、Buriticá、Kamoa–Kakula 使用独立报告坐标、实际栅格、独立镜头和共用引擎。文献地区、科研报告代表点、OSM 参考图斑和企业评级有各自语义。批处理与坐标、许可证、资源及性能见 [全量地景验收](docs/geological-expedition-atlas/mining-atlas-expansion.md)。
+
+- 2026-12-02 抚阳阶段性人工艺术验收 `882e41d` 后冻结五处地景，候选矿区留待主业务完成。正式 `/map` 通过 Atlas Shell、共享动效与研究文献互通。地图 URL 管理场景和证据状态，`mapReturn` 只接受本站风险地图路径，馆藏筛选不隐藏独立矿区材料。继续 Oculi Mundi 前等待[正式路线验收](docs/geological-expedition-atlas/mining-map-route.md)。

@@ -1,20 +1,21 @@
 import { useEffect, useRef } from 'react'
+import { Link } from 'react-router-dom'
 import { displayDate, publicSource, type Analytics, type ComplianceDocument, type DocumentList, type Tally, useApi, withQuery } from '../../api'
 import { regionPosition, type AtlasSite } from './catalogue'
 import type { AtlasRelation } from './relations'
 import type { AtlasRisk, RiskRecord } from './risk'
 
-export type EvidenceFilter={q:string;region:string;topic:string;sourceType:string;dateFrom:string;dateTo:string}
+export type EvidenceFilter={q:string;region:string;topic:string;category:string;sourceType:string;dateFrom:string;dateTo:string}
 
 export function evidenceParams(filter:EvidenceFilter){
   const query=new URLSearchParams()
   if(filter.q.trim())query.set('q',filter.q.trim())
   if(filter.region)query.set('region',filter.region)
-  for(const key of ['topic','sourceType','dateFrom','dateTo'] as const)if(filter[key])query.set(key,filter[key])
+  for(const key of ['topic','category','sourceType','dateFrom','dateTo'] as const)if(filter[key])query.set(key,filter[key])
   return query
 }
 
-function ApiRecord({id}:{id:string}){
+function ApiRecord({id,library,integrated}:{id:string;library:URLSearchParams;integrated:boolean}){
   const result=useApi<ComplianceDocument>('/documents/'+encodeURIComponent(id))
   const risk=useApi<{record:RiskRecord|null}>('/atlas/risk/'+encodeURIComponent(id))
   if(result.status==='loading')return <p role="status">读取核对页…</p>
@@ -32,8 +33,8 @@ function ApiRecord({id}:{id:string}){
       {risk.status==='ready'&&(risk.data.record?<CourseRecord record={risk.data.record}/>:<p>此文献无匹配的历史标签。</p>)}
     </section>
     <div className="atlas-evidence-links">
-      {!import.meta.env.VITE_ATLAS_STANDALONE&&
-        <a href={'/documents/'+encodeURIComponent(id)} target="_blank" rel="noreferrer">完整文献 ↗</a>}
+      {integrated?<Link to={withQuery('/documents/'+encodeURIComponent(id),library)}>完整文献 ↗</Link>:
+        !import.meta.env.VITE_ATLAS_STANDALONE&&<a href={'/documents/'+encodeURIComponent(id)} target="_blank" rel="noreferrer">完整文献 ↗</a>}
       {link&&<a href={link} target="_blank" rel="noreferrer">打开原始出处 ↗</a>}
     </div>
   </div>
@@ -60,29 +61,34 @@ type EvidenceProps={
   site:AtlasSite|undefined
   page:number
   selected:string
-  onFilter:(patch:Partial<EvidenceFilter>)=>void
+  integrated:boolean
+  mapReturn:string
+  onFilter:(patch:Partial<EvidenceFilter>,replace?:boolean)=>void
   onPage:(page:number)=>void
   onSelected:(id:string)=>void
   onClose:()=>void
 }
 
-export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,site,page,selected,onFilter,onPage,onSelected,onClose}:EvidenceProps){
+export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,site,page,selected,integrated,mapReturn,onFilter,onPage,onSelected,onClose}:EvidenceProps){
+  const typing=useRef(false)
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
+  const library=evidenceParams(filter)
+  library.set('mode','research')
+  if(integrated)library.set('mapReturn',mapReturn)
+  const libraryUrl=withQuery('/documents',library)
   const params=evidenceParams(filter)
   params.set('page',String(page));params.set('pageSize','6')
   const results=useApi<DocumentList>(withQuery('/documents',params))
-  const evidence=site?.evidence.filter(item=>(!filter.dateFrom||(item.date&&item.date>=filter.dateFrom))&&(!filter.dateTo||(item.date&&item.date<=filter.dateTo))&&
-    (!filter.q||[item.title,item.summary,item.institution].some(text=>text.toLowerCase().includes(filter.q.trim().toLowerCase()))))
-  const years=Array.from(new Set([...(summary?.months??[]).map(item=>item.label.slice(0,4)),
-    ...(site?.evidence??[]).flatMap(item=>item.date?[item.date.slice(0,4)]:[])])).sort().reverse()
+  const years=Array.from(new Set((summary?.months??[]).map(item=>item.label.slice(0,4)))).sort().reverse()
   const year=years.find(y=>filter.dateFrom===y+'-01-01'&&filter.dateTo===y+'-12-31')??''
   const unlocated=regions.filter(item=>!regionPosition(item.label))
   const tally=risk?.overall
-  return <aside className="atlas-index" aria-label="证据索引">
+  return <aside className="mining-evidence-desk" aria-label="证据索引">
     <header><div><span>FIELD REGISTER</span><h2 ref={heading} tabIndex={-1}>证据索引</h2></div><button onClick={onClose} aria-label="收起证据索引">关闭</button></header>
     <label className="atlas-search">文献检索<input value={filter.q} maxLength={160} placeholder="标题、来源或正文关键词"
-      onChange={event=>onFilter({q:event.target.value})}/></label>
+      onBlur={()=>{typing.current=false}}
+      onChange={event=>{onFilter({q:event.target.value},typing.current);typing.current=true}}/></label>
     <div className="atlas-filter-row">
       <label>地区<select aria-label="地区" value={filter.region} onChange={event=>onFilter({region:event.target.value})}>
         <option value="">全部地区</option>
@@ -109,8 +115,9 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
       <label>结束日期<input type="date" min={filter.dateFrom||undefined} value={filter.dateTo}
         onChange={event=>onFilter({dateTo:event.target.value})}/></label>
     </div>
-    {!import.meta.env.VITE_ATLAS_STANDALONE&&<a className="atlas-library-link"
-      href={withQuery('/documents',new URLSearchParams([...evidenceParams(filter),['mode','research']]))}>以同一条件打开文献库 ↗</a>}
+    {filter.category&&<p>旧主题 · {filter.category} <button onClick={()=>onFilter({category:''})}>清除旧主题</button></p>}
+    {integrated?<Link className="atlas-library-link" to={libraryUrl}>以同一条件打开文献库 ↗</Link>:
+      !import.meta.env.VITE_ATLAS_STANDALONE&&<a className="atlas-library-link" href={libraryUrl}>以同一条件打开文献库 ↗</a>}
 
     {unlocated.length>0&&<details className="atlas-index-group atlas-index-directory">
       <summary>全球、跨区域及未定位馆藏 · {unlocated.length} 类</summary>
@@ -120,16 +127,16 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
 
     {relation&&<section className="atlas-index-group" aria-label="跨境业务关系">
       <h3>{relation.title}</h3>
-      <p className="atlas-index-note">资本业务关联 · {relation.date} · 航运路径未知</p>
+      <p className="atlas-index-note">已核实股权投资 · {relation.date}</p>
       <p>{relation.summary}</p>
+      <p className="atlas-index-note">实际运输航线 · 尚未核实</p>
       <a href={relation.url} target="_blank" rel="noreferrer">{relation.institution} · {relation.locator} ↗</a>
     </section>}
 
     {site&&<section aria-label="矿区专属来源" className="atlas-index-group">
       <h3>{site.label} · 原始来源</h3>
-      <p className="atlas-index-note">单独核对的公开材料，不计入下方馆藏数量。</p>
-      {evidence?.length===0&&<p>当前筛选没有矿区来源。</p>}
-      {evidence?.map(item=><article key={item.id} className="atlas-record">
+      <p className="atlas-index-note">矿区独立原始资料 · {site.evidence.length} 份公开材料 · 按当前矿区展示</p>
+      {site.evidence.map(item=><article key={item.id} className="atlas-record">
         <span>{item.institution} · {item.date??'披露页未标日期'}</span>
         <h4><a href={item.url} target="_blank" rel="noreferrer">{item.title} ↗</a></h4>
         <p>{item.summary}</p>
@@ -141,10 +148,11 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
       {results.status==='loading'&&<p role="status">查阅发布目录…</p>}
       {results.status==='error'&&<p role="alert">{results.message} <button onClick={results.retry}>重试</button></p>}
       {results.status==='ready'&&<>
-        <p className="atlas-index-note">{results.data.total} 条发布文献 · 正式企业风险未评估</p>
+        <p className="atlas-index-note">正式馆藏 · {results.data.total} 条</p>
+        <p className="atlas-index-note">正式企业风险评估 · 未评估</p>
         {tally&&<details className="atlas-index-group atlas-risk-summary" open>
           <summary>历史课程风险 · {tally.tagged} 条有标签</summary>
-          <p>高 {tally.high} · 中 {tally.medium} · 低 {tally.low} · 未评估 {tally.unassessed}</p>
+          <p>高 {tally.high} · 中 {tally.medium} · 低 {tally.low} · 无历史标签 {tally.unassessed}</p>
           <p>地图指数 {tally.mapIndex??'未评估'} · 四维平均 {tally.courseScore??'未评估'}</p>
           <small>法律 30% · 财务 25% · 运营 25% · 声誉 20%。分数来自历史课程模型。</small>
         </details>}
@@ -152,7 +160,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
         {results.data.items.map(item=><article className="atlas-record" key={item.id}>
           <span>{item.sourceName} · {displayDate(item.publishDate)}</span>
           <h4><button aria-expanded={selected===item.id} onClick={()=>onSelected(selected===item.id?'':item.id)}>{item.title}</button></h4>
-          {selected===item.id&&<ApiRecord id={item.id}/>}
+          {selected===item.id&&<ApiRecord id={item.id} library={library} integrated={integrated}/>}
         </article>)}
         {results.data.total>results.data.pageSize&&<div className="atlas-pagination">
           <button disabled={page<=1} onClick={()=>onPage(page-1)}>上一页</button>
