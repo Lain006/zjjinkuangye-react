@@ -47,3 +47,5 @@
 - 2026-12-02 抚阳阶段性人工艺术验收 `882e41d` 后冻结五处地景，候选矿区留待主业务完成。正式 `/map` 通过 Atlas Shell、共享动效与研究文献互通。地图 URL 管理场景和证据状态，`mapReturn` 只接受本站风险地图路径，馆藏筛选不隐藏独立矿区材料。继续 Oculi Mundi 前等待[正式路线验收](docs/geological-expedition-atlas/mining-map-route.md)。
 
 - 抚阳阶段性验收正式地图 `62be44f`，首页 H1 进入人工艺术验收。实验构建 `/reference/expedition-home/` 在本地 5229，正式首页、Room、Terrain 和成熟 V1 各有冻结基线。新空间优先复用 GalleryEngine、独立研究物件与真实路由注册表；未开放的能力在聚焦读签内注明。[H1 验收与接入位置](docs/geological-expedition-atlas/home-h1.md)
+
+- 2026-12-03 H1 未通过人工艺术验收。原地图、收藏室和 H1 检查点分别为 62be44f、c2ec2e4、ad1e61f。R1 独立校准运动，桌面与触屏同输入证据见 [R1](docs/geological-expedition-atlas/h1-r1.md)。
