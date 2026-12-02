@@ -4,6 +4,7 @@
 
 ## 第二站前置专项
 
+- [全球矿业合规勘探图 · /map 纵向原型](global-mining-atlas.md)
 - [Chartogne-Taillet REA、原站录屏与 A／B／C 机制样板](station-02-chartogne.md)
 - [共享能力入口、15 条历史路由及采矿展厅的参考实现映射](reference-implementation-map.md)
 

@@ -1,0 +1,33 @@
+{
+  "bounds": [
+    116.356,
+    25.142,
+    116.464,
+    25.239
+  ],
+  "pixels": 320,
+  "heightMeters": [
+    190,
+    1042
+  ],
+  "coverPixelCounts": {
+    "1": 77379,
+    "3": 8672,
+    "4": 3393,
+    "5": 2525,
+    "6": 7509,
+    "8": 2922
+  },
+  "horizontalKm": 10.867,
+  "verticalKm": 10.786,
+  "roadWaysRead": 67,
+  "quarryWayIds": [
+    "247068516"
+  ],
+  "inputSha256": {
+    "elevation-direct.tif": "2f06961883927edb22c85bff534746bfff7823b9c1fa97a1bde61bcc7f87b611",
+    "cover.tif": "eb90b2776db601bbb063c21db16cc41c65a7c495532b043efaeabe2853203a92",
+    "roads.osm": "9638ea592bc0667184a9070bbfbd574c70c6d131c2ce5b6957f5fd5f4fa9f444",
+    "land.json": "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
+  }
+}

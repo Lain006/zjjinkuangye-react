@@ -13,7 +13,7 @@
 | `/guide` 出海向导 | Chartogne 地图及标记。Chronoscape 折叠资料辅助 | Terrain 测绘投影、Room 折页 | 八个真实环节、核查单与出海路径 | 旧 `Guide.vue` 与 compliance 数据，正式环节关系待对齐 | 各站可从地图与列表到达，证据不足如实显示 |
 | `/search` 智能检索 | Oculi Research 筛选及详情 | Gallery URL、筛选、焦点返回（待验） | 中文查询语义、出处摘录、相关性提示 | 发布文献 API 与现有筛选。旧 `useComplianceSearch` 作行为对照 | 深链与历史恢复筛选，键盘可查至原文 |
 | `/graph` 知识图谱 | Oculi 空间聚焦与稳定研究目录 | Gallery 空间聚焦、详情（待验） | 节点关系、来源证据、边的解释与列表 | 旧 `Graph.vue`。正式关系从稳定 ID、核验分类和业务关联派生 | 选中边能解释来源，同一关系可在列表查到 |
-| `/map` 风险地图 | Chartogne 总图、地块显影及入场 | Terrain 版画、拾取、显影、锚点、相机 | 合规风险读数、地理投影、真实 DEM 与地理边界适配 | 旧 `useMapData.js`。正式风险标注、GIS 来源与证据关系待落库 | 同地区在总图、斜视、目录维持一致。风险色与来源可核查 |
+| `/map` 风险地图 | Chartogne 总图、地块显影、落地与完整设色 | Terrain 首要入口。已验证全球地理索引、区域测绘、真实 DSM、湿边与近地镜头 | 继续接入真实地域场景、风险证据关系和正式运营设施图层 | [全球矿业合规勘探图](global-mining-atlas.md)。本轮使用 API 发布文献和独立矿区原始资料。正规的风险分级、证据关联与边界待核验入库 | 总图选点、地图到地景、手动接管、设色、出处和时间滤镜可连续往返。地表设色与风险语义彼此独立 |
 | `/risk-model` 风险评分 | Chronoscape 仪器读数与 Oculi 研究台 | Room 仪器位姿。Gallery 表格及读数筛选（待验） | 四维刻度、权重、热矩阵、缺项与因子说明 | 旧 `useRiskScoring.js` 四维课程模型。正式输入来自核证资料 | 分值可复算，说明缺值，保留可见的模型定义 |
 | `/intake` AI 录入 | Oculi 研究详情的图文并置 | Gallery 详情与筛选（待验） | 原文定位、草稿校验、人工核验和来源状态 | `/api/v1/admin/intake`，受保护草稿及发布流程。旧 `useLocalExtract` 供行为核对 | 错误可就地恢复，草稿、发布与出处状态明确 |
 | `/admin` 维护台 | Oculi Research 的目录密度和可追踪选择 | Gallery 表格、URL 与筛选（待验） | 登录、编目队列、导入、发布、归档、审计 | 现有 admin API、PostgreSQL 和会话鉴权 | 真实维护闭环、批次失败处理、移动端列和长文本可用 |
@@ -26,7 +26,7 @@
 | 能力 | 当前入口 | 接入边界 |
 |---|---|---|
 | Room Engine | `frontend/src/atlas/AtlasRoom.tsx`、`RoomScene.tsx`、`PaperTurn.tsx`、`Foldout.tsx`、`chronoscape/` | 继承 `c2ec2e4` 的受保护实现及其许可。使用[第一站对照与声明](station-01-final.md)验收。 |
-| Terrain Engine | `frontend/src/atlas/terrain/index.ts`、[Chartogne 批次证据](station-02-chartogne.md) | 渲染引擎接受地图数据及锚点回调，React 样板另挂入口。正式接入 Atlas Shell 时，由现有路由、业务查询和全站动效控制提供状态。 |
+| Terrain Engine | `frontend/src/atlas/terrain/index.ts`、[地理地景原型](global-mining-atlas.md)、[第一版机制](station-02-chartogne.md) | 首先服务 `/map`。地形、测绘和镜头按场景描述符组合。首页、出海向导、风险大屏与采矿展厅按各自业务复用。正式接入沿用 Atlas Shell、现有路由、查询和全站动效状态。 |
 | Gallery Engine | Oculi Mundi 后续批次 | 空间展陈、聚焦、探索与研究同步，等待 Chartogne 人工验收后以 Oculi 运行证据校正以上映射。 |
 
 原路线与组件可迁移性均须服从[项目总纲的 P0 约束](../../AGENTS.md#p0-全站强制艺术约束)。

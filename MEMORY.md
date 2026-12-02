@@ -37,3 +37,5 @@
 - 2026-12-02 第一站美术精修沿用 `58cbfd6` 的空间壳。全屏主色以羊皮纸、砂岩和日光为主，矿物绿限于局部。MIT 改作的拱形柜格、正面装帧、曲纸翻页、折页、发布年代索引和可操作藏品均集中在旧收藏室路由，出处和实际验证见 `docs/geological-expedition-atlas/room-refinement.md`。
 
 - 2026-12-02 抚阳暂时通过第一站，冻结 `c2ec2e4`，停止收藏室精修。第二站前置先验收 Chartogne-Taillet 的地形版画、矿物显影、地图到地景，得到人工验收后才进入 Oculi Mundi。Chartogne 可从隔离 Chrome 经正常入口加载，短窗 REA、网络旁录和 WebGL 调用统计互补。本次七个 GLB 样本没有 Draco 扩展声明，响应为 Brotli。可复用 Terrain Engine、证据及 P0 下的业务映射见 `docs/geological-expedition-atlas/station-02-chartogne.md` 与 `reference-implementation-map.md`。
+
+- 2026-12-02 抚阳初步通过 `4037332`，要求 Terrain Engine 首先服务 `/map`。第二阶段从 USGS 已核站点入场，用 GLO-30、WorldCover 和 OSM 图层落地在紫金山。发布馆藏按既有 API 精确地区和发布日期筛选，两份矿区原始材料单列。风险分、航线、官方矿界和矿区到馆藏的关系待核验。验收见 `docs/geological-expedition-atlas/global-mining-atlas.md`，完成当前批次人工验收后才进入 Oculi Mundi。

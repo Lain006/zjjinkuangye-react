@@ -1,0 +1,21 @@
+# Geographic data notices
+
+## Elevation
+
+Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+
+GLO-30 was accessed 2026-12-02 from the [AWS Open Data Registry](https://registry.opendata.aws/copernicus-dem/). This prototype crops and resamples one tile, rounds heights to whole metres and exaggerates its display vertically. See the [Copernicus licence and citation guidelines](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM).
+
+## Land cover
+
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
+
+ESA WorldCover 10 m 2021 v200, [DOI 10.5281/zenodo.7254221](https://doi.org/10.5281/zenodo.7254221), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The map uses a cropped, resampled and recoloured derivative.
+
+## Roads and mapped extraction footprint
+
+© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Paths and a mapped quarry polygon were rasterised as the separate `zijinshan-osm.png` derivative. It carries the same attribution. The quarry outline is incomplete and has no official boundary status. [Way 247068516](https://www.openstreetmap.org/way/247068516).
+
+## World outlines
+
+Made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), v5.1.2, 1:110m physical land, public domain. The simplified graphic excludes the Antarctic area south of its viewport and draws coastlines without national boundary claims.
