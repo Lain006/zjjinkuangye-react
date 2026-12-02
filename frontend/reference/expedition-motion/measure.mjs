@@ -3,6 +3,7 @@
 /* global document, window, getComputedStyle, DOMMatrixReadOnly, scrollY, requestAnimationFrame, performance */
 import process from 'node:process'
 import { log } from 'node:console'
+import { setTimeout as delay } from 'node:timers/promises'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { chromium } from '@playwright/test'
@@ -12,9 +13,10 @@ const urls = {
   reference: 'https://oculi-mundi.com/',
   h1: 'http://127.0.0.1:5229/reference/expedition-home/',
   r1: 'http://127.0.0.1:5231/reference/expedition-motion/',
+  journal: 'http://127.0.0.1:5233/reference/expedition-journal/?view=gallery',
 }
 if (!(subject in urls) || !['desktop', 'touch'].includes(device) || !directory) {
-  throw new Error('Expected reference|h1|r1, desktop|touch and an output directory.')
+  throw new Error('Expected reference|h1|r1|journal, desktop|touch and an output directory.')
 }
 const touch = device === 'touch'
 const viewport = touch ? { width: 390, height: 844 } : { width: 1440, height: 900 }
@@ -110,7 +112,7 @@ try {
     window.motionTrace={frames,events,done:false}
   }, {subject,touch})
   const origin = performance.now()
-  async function at(ms) { await page.waitForTimeout(Math.max(0, ms-(performance.now()-origin))) }
+  async function at(ms) { await delay(Math.max(0, ms-(performance.now()-origin))) }
   if (!touch) {
     for (const [t,dy] of [[0,520],[1700,180],[1780,180],[1860,180],[1960,-360],[3640,-520]]) {
       await at(t)
@@ -118,13 +120,15 @@ try {
     }
   } else {
     async function stroke(t,x,delta,duration){
-      await at(t)
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:440}]})
-      for(let i=1;i<=8;i++){
-        await at(t+duration*i/8)
-        await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+delta*i/8,y:440}]})
-      }
-      await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+      // Send hardware events on the input clock, independent of a target's
+      // acknowledgement of its previous gesture. Preserve delivery timestamps in the trace.
+      const steps = Array.from({length:10}, async (_,i) => {
+        const final = i === 9
+        await at(t + (final ? duration+8 : duration*i/8))
+        await cdp.send('Input.dispatchTouchEvent', {type: i===0?'touchStart': final?'touchEnd':'touchMove',
+          touchPoints: final ? [] : [{x:x+delta*i/8,y:440}]})
+      })
+      await Promise.all(steps)
     }
     await stroke(0,260,-150,210)
     await stroke(1550,260,-105,165)

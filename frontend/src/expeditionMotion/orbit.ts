@@ -87,7 +87,8 @@ export class OrbitEngine {
   private focusDone: ((reached: boolean) => void) | null = null
 
   constructor(private readonly viewport: HTMLElement, private readonly world: HTMLElement,
-    private readonly onChange: (state: OrbitSnapshot) => void = () => {}) {
+    private readonly onChange: (state: OrbitSnapshot) => void = () => {},
+    private readonly onPaint?: (position: number, focus: number, time: number) => void) {
     this.items = Array.from(world.querySelectorAll('[data-orbit-item]'))
     if (!this.items.length) throw new Error('轨道至少需要一件展品')
     viewport.style.perspective = '100px'
@@ -262,6 +263,7 @@ export class OrbitEngine {
       item.style.setProperty('--orbit-caption-alpha', smooth(1 - Math.max(0, distance) / 2).toFixed(4))
       item.style.pointerEvents = opacity < .08 ? 'none' : ''
     })
+    this.onPaint?.(this.camera.value, this.lens.value, this.floatTime)
   }
 
   private publish(force = false) {

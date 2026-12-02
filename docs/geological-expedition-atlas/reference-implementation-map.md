@@ -4,7 +4,7 @@
 
 | 业务入口 | 主参考与具体场景 | 对应可复用能力 | 本站独立创作 | 真实业务源 | 艺术与交互验收 |
 |---|---|---|---|---|---|
-| 首页及其 H1 独立入口 | Oculi Mundi 的 Gallery 与 Cluster 主导空间导航。Chartogne 提供制图与地景依据，Chronoscape 提供图版与取阅机制 | [Gallery Engine](../../frontend/src/expeditionHome/gallery/GalleryEngine.ts)、共享阻尼、紫金山印版 | 双半球序章与六种研究物件。正式 `/` 及其七专题保留 | 注册的真实业务路由，后续内容层沿用 `/api/v1/analytics`、`/api/v1/documents` | [H1 交付](home-h1.md)记录同视口、转场、键盘返回与移动测试，艺术验收待抚阳确认 |
+| 首页及其独立实验入口 | Explorer’s Journal；Oculi Mundi 的空间轨道，Chartogne 的刻线显色，Chronoscape 的实体取阅 | [连续轨道与输入](h1-r1.md)、[图版与六种空间校样](journal.md) | 折页纽约湾海图、全球海岸与真实矿区叠印，再进入六个研究空间。正式 `/` 及其七专题保留 | [真实业务注册表](../../frontend/src/expeditionHome/gallery/spaces.ts)，后续内容层沿用 `/api/v1/analytics`、`/api/v1/documents` | [旧 H1](home-h1.md) 已被人工否决；R1 可复验，R2 背景与序章等待人工艺术验收 |
 | `/library` 文献库 | Chronoscape 柜格、翻书、折页与 Oculi 研究入口 | Room 藏书柜、曲纸与折页。已有 Atlas 模式 | 延续冻结站点的七册、出处和馆藏生态 | React `/documents`、`/documents/:id` 与公开文献 API | 对照 `c2ec2e4` 的取册、翻页、归合、直链与键盘链路 |
 | `/keywords` 关键词 | Oculi 研究模式的索引与可筛选表单 | Gallery 模式、筛选和状态（待验） | 中文词条、词频口径和原文标注 | 旧 `Keywords.vue` 和 compliance 数据。React 结构化词条待恢复 | 可按词复核计数与出处，空结果可回到有效索引 |
 | `/about` 项目介绍 | Oculi 制作过程与措辞层级 | Gallery 图文详情（待验） | 图鉴序言、项目方法、版本和数据边界 | 项目文档、实际数据覆盖、公开 API | 署名、局限及计算口径可读可回查 |

@@ -49,3 +49,5 @@
 - 抚阳阶段性验收正式地图 `62be44f`，首页 H1 进入人工艺术验收。实验构建 `/reference/expedition-home/` 在本地 5229，正式首页、Room、Terrain 和成熟 V1 各有冻结基线。新空间优先复用 GalleryEngine、独立研究物件与真实路由注册表；未开放的能力在聚焦读签内注明。[H1 验收与接入位置](docs/geological-expedition-atlas/home-h1.md)
 
 - 2026-12-03 H1 未通过人工艺术验收。原地图、收藏室和 H1 检查点分别为 62be44f、c2ec2e4、ad1e61f。R1 独立校准运动，桌面与触屏同输入证据见 [R1](docs/geological-expedition-atlas/h1-r1.md)。
+
+- 2026-12-03 抚阳明确首页采用 Geological Expedition Atlas × Explorer’s Journal。R2 使用校准的同一轨道，首页美术、无展品图版和临时展品留在独立入口 5233。历史海图上的方位线表达方向，矿区只取冻结目录中的五个真实位置。正式接入及六件展品的艺术定稿等待人工验收。[R2 验收与来源](docs/geological-expedition-atlas/journal.md)

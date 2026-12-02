@@ -1,0 +1,130 @@
+.journal-map {
+  --jm-u: var(--unfold, 0);
+  --jm-p: var(--position, 0);
+  --jm-f: var(--focus, 0);
+  --jm-d: var(--drift, .5);
+  --jm-float: var(--float, .5);
+  --jm-global: max(0, calc(1 - abs(var(--jm-p) - 1)));
+  --jm-tools: max(0, calc(1 - abs(var(--jm-p) - 2)));
+  --jm-evidence: max(0, calc(1 - abs(var(--jm-p) - 3)));
+  --jm-archive: max(0, calc(1 - abs(var(--jm-p) - 4)));
+  --jm-samples: max(0, calc(1 - abs(var(--jm-p) - 5)));
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  contain: strict;
+  pointer-events: none;
+  color: #554b36;
+  background: #efe3c7;
+  font-family: "Newsreader Variable", Georgia, "Noto Serif SC", "Songti SC", SimSun, serif;
+}
+.jm-stock,.jm-layer,.jm-creases,.jm-inner-rule { position: absolute; inset: 0; }
+.jm-stock { background: url("./prints/rag-paper.webp") center / cover; }
+.jm-layer { will-change: transform, opacity; contain: layout paint; }
+.jm-layer svg { display: block; width: 100%; height: 100%; overflow: hidden; }
+.jm-layer text { user-select: none; }
+.jm-rhumb-plane {
+  transform-origin: 50% 46%;
+  transform: translate3d(calc(17px - var(--jm-u) * 35px - var(--jm-p) * 4px + var(--jm-d) * 4px),
+    calc(7px - var(--jm-u) * 10px + var(--jm-p) * 2px), 0) rotate(calc(-1.8deg + var(--jm-u) * 1.6deg));
+  opacity: calc(.24 + var(--jm-u) * .71);
+}
+.jm-winds { fill: #816648; stroke-width: 1; }
+.jm-winds path { fill: none; }
+.jm-rhumb-0 { stroke: #635741; opacity: .38; }
+.jm-rhumb-1 { stroke: #9d533a; opacity: .45; }
+.jm-rhumb-2 { stroke: #526b55; opacity: .54; }
+.jm-geographic {
+  transform-origin: 68% 43%;
+  transform: translate3d(calc(12px - var(--jm-u) * 28px - var(--jm-p) * 13px + var(--jm-d) * 5px),
+    calc(4px - var(--jm-u) * 14px + var(--jm-p) * 3px + var(--jm-f) * 5px),0)
+    scale(calc(1.075 - var(--jm-u) * .06 + var(--jm-f) * .025));
+}
+.jm-grid { fill: none; stroke: #72684d; stroke-width: .7; opacity: .3; }
+.jm-grid path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - clamp(0, calc(var(--jm-u) * 2.55), 1)); }
+.jm-grid path:nth-child(odd) { stroke-dashoffset: calc(1 - clamp(0, calc((var(--jm-u) - .07) * 2.2), 1)); }
+.jm-wick { transform-box: fill-box; transform-origin: center; }
+.jm-wick-east { transform: scale(clamp(.01, calc((var(--jm-u) - .055) * 4.9), 4)); }
+.jm-wick-west { transform: scale(clamp(.01, calc((var(--jm-u) - .21) * 5), 4)); }
+.jm-traces { fill: none; stroke: #63583f; stroke-width: 1.3; }
+.jm-traces path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - clamp(0, calc((var(--jm-u) - var(--trace-order) * .027) * 2.4), 1));
+  opacity: calc(.86 - clamp(0, calc((var(--jm-u) - .48) * 1.7), .76));
+}
+.jm-lands,.jm-seas { opacity: clamp(0, calc((var(--jm-u) - .24) * 2.75), 1); text-anchor: middle; }
+.jm-lands { fill: #574f39; font-size: 18px; font-weight: 500; letter-spacing: .22em; }
+.jm-seas { fill: #756a50; font-size: 19px; font-style: italic; letter-spacing: .14em; }
+.jm-sites text,.jm-vignette-title,.jm-figure,.jm-guides text {
+  paint-order: stroke; stroke: #e9dec3; stroke-width: 2.7px; stroke-linejoin: round;
+  fill: #514d39;
+}
+.jm-sites text { font-weight: 600; font-size: 18px; }
+.jm-sites .jm-latlon,.jm-guides text { font: 12px Georgia, SimSun, serif; fill: #716441; letter-spacing: .045em; }
+.jm-leader { fill: none; stroke: #83644b; stroke-width: 1; }
+.jm-stamp {
+  --press: clamp(0, calc((var(--jm-u) - .36 - var(--site-order) * .073) * 9), 1);
+  opacity: var(--press);
+  transform: scale(calc(.67 + var(--press) * .33));
+}
+.jm-site-note { --label: clamp(0, calc((var(--jm-u) - .53 - var(--site-order) * .058) * 6.2), 1); }
+.jm-site-note text { opacity: var(--label); }
+.jm-site-note path { stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--label)); }
+.jm-guide-plane { opacity: calc(.51 + var(--jm-global) * .46); }
+.jm-guides path { fill: none; stroke: #865039; stroke-width: 1.2; }
+.jm-guide-parallel,.jm-guide-meridian { stroke-dasharray: 1; }
+.jm-guide-parallel { stroke-dashoffset: calc(1 - clamp(0, calc((var(--jm-u) - .4) * 2.6), 1)); }
+.jm-guide-meridian { stroke-dashoffset: calc(1 - clamp(0, calc((var(--jm-u) - .48) * 2.65), 1)); }
+.jm-read-mark,.jm-guide-note { opacity: clamp(0, calc((var(--jm-u) - .7) * 4.8), 1); }
+.jm-bearings,.jm-alidade {
+  transform: translate3d(calc(var(--jm-u) * -21px - var(--jm-p) * 7px),calc(var(--jm-p) * 4px - var(--jm-d) * 3px),0);
+}
+.jm-bearings { opacity: clamp(.13, calc((var(--jm-u) + .03) * 1.6), .9); }
+.jm-alidade { opacity: var(--jm-tools); }
+.jm-rose text { fill: #654f37; font: italic 13px Georgia, serif; }
+.jm-history-plane {
+  transform: translate3d(calc(24px - var(--jm-u) * 46px - var(--jm-p) * 8px + var(--jm-d) * 5px),
+    calc(9px - var(--jm-u) * 17px + var(--jm-p) * 3px),0);
+  opacity: clamp(.1, calc((var(--jm-u) - .12) * 1.47), .94);
+}
+.jm-vignette-title { font-size: 17px; font-weight: 600; }
+.jm-figure { font: italic 16px/1.4 Georgia, "Noto Serif SC", SimSun, serif; letter-spacing: .025em; }
+.jm-mineral-plane {
+  transform: translate3d(calc(20px - var(--jm-u) * 52px - var(--jm-p) * 5px + var(--jm-d) * 6px),
+    calc(10px - var(--jm-u) * 22px - var(--jm-float) * 3px),0);
+  opacity: clamp(.07, calc((var(--jm-u) - .14) * 1.45), .96);
+}
+.jm-field-plane { opacity: var(--jm-samples); }
+.jm-field-survey .jm-vignette-title { font-size: 15px; }
+.jm-field-survey .jm-figure { font-size: 11px; }
+.jm-creases {
+  will-change: opacity;
+  opacity: calc(.82 - var(--jm-u) * .18 + var(--jm-d) * .04);
+  background:
+    linear-gradient(90deg, transparent 24.4%, #765f3d13 24.9%, #644d343b 25.02%, #fff4d780 25.18%, transparent 25.65%),
+    linear-gradient(91deg, transparent 49.15%, #674c3320 49.77%, #8d755757 50.02%, #fff6d797 50.17%, #96805a24 50.68%, transparent 51.4%),
+    linear-gradient(89deg, transparent 74.5%, #6f563527 74.91%, #fff3c94a 75.13%, transparent 75.65%),
+    linear-gradient(.7deg, transparent 44.35%, #8a70531f 44.95%, #e9dbc0a0 45.12%, transparent 45.48%);
+}
+.jm-inner-rule { inset: 1.55% 1.3%; border: 1px solid #785f3c57; outline: 1px solid #745b322e; outline-offset: 4px; }
+.journal:not([data-chapter="opening"]) .jm-geo-wash,.journal:not([data-chapter="opening"]) .jm-title-mask { mask: none; }
+.journal:not([data-chapter="opening"]) .jm-traces { display: none; }
+.journal[data-chapter="gallery"] .jm-rhumb-plane { opacity: calc(.64 - var(--jm-f) * .11); }
+.journal[data-chapter="gallery"] .jm-atlas-plane { opacity: calc(.68 - var(--jm-f) * .1); }
+.journal[data-chapter="gallery"] .jm-site-plane { opacity: calc(.68 + var(--jm-global) * .26); }
+.journal[data-chapter="gallery"] .jm-history-plane { opacity: calc(.58 + var(--jm-archive) * .37); }
+.journal[data-chapter="gallery"] .jm-mineral-plane { opacity: calc(.56 + max(var(--jm-evidence), var(--jm-samples)) * .36); }
+@media (max-width:700px), (max-width:900px) and (orientation:portrait) {
+  .jm-stock { background-position: 57% center; }
+  .jm-inner-rule { inset: 1.7% 3.1%; outline-offset: 2px; }
+  .jm-grid { opacity: .25; }
+  .jm-creases { opacity: .6; }
+  .jm-geographic {
+    transform: translate3d(calc(12px - var(--jm-u) * 16px - var(--jm-p) * 5px + var(--jm-d) * 3px),
+      calc(-8px - var(--jm-u) * 18px + var(--jm-p) * 6px),0) scale(calc(1.03 + var(--jm-f) * .01));
+  }
+  .jm-history-plane { transform: translate3d(calc(5px - var(--jm-p) * 3px),calc(var(--jm-u) * -8px),0); }
+  .jm-mineral-plane { transform: translate3d(calc(3px - var(--jm-p) * 4px),calc(var(--jm-u) * -7px),0); }
+  .journal:not([data-chapter="plate"]) .jm-mineral-register { transform: translate(106px,566px) scale(.57); }
+  .journal[data-chapter="gallery"] .jm-mineral-plane { opacity: calc(.32 + var(--jm-evidence) * .18); }
+}
