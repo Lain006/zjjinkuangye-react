@@ -1,0 +1,178 @@
+@import '@fontsource-variable/newsreader';
+
+body[data-study]:has(.terrain-book) {
+  margin: 0;
+  background: #e4dbbf;
+  color: #342d21;
+}
+.terrain-book, .terrain-book * { box-sizing: border-box; }
+.terrain-book {
+  --ink: #342d21;
+  --rule: #81765b;
+  --accent: #903a28;
+  width: 100%;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: auto minmax(510px, 1fr) auto;
+  padding: 0 clamp(14px,3.1vw,48px);
+  color: var(--ink);
+  font: 400 16px/1.45 'Newsreader Variable', 'Songti SC', 'SimSun', Georgia, serif;
+  background: #eae1c8;
+}
+.terrain-head, .terrain-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 24px;
+  min-width: 0;
+}
+.terrain-head { min-height: 69px; }
+.terrain-foot { min-height: 71px; }
+.terrain-series { font-size: 15px; letter-spacing: .11em; }
+.terrain-series i { font-style: normal; color: var(--accent); font-size: 18px; margin-right: 9px; }
+.terrain-series span { color: var(--rule); margin: 0 4px; }
+.terrain-head nav, .terrain-controls { display: flex; align-items: center; flex-wrap: wrap; }
+.terrain-head a, .terrain-controls button {
+  background: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: var(--ink);
+  border: 0;
+  font: inherit;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.terrain-head a span { color: #6e6046; font-style: italic; margin-right: .55em; }
+.terrain-head a[aria-current], .terrain-controls button[aria-pressed=true], .terrain-controls button.active {
+  color: var(--accent);
+  box-shadow: inset 0 -2px 0 currentColor;
+}
+.terrain-book :is(a,button,input):focus-visible {
+  outline: 2px solid #722a22;
+  outline-offset: 2px;
+}
+.terrain-book :is(a,button):hover { color: var(--accent); }
+.terrain-controls button:disabled { opacity: .46; cursor: default; }
+.terrain-controls button i { width: 8px; height: 8px; margin-right: 7px; transform: rotate(45deg); }
+.terrain-flight-controls { justify-content: center; }
+.terrain-flight-controls input { accent-color: var(--accent); width: clamp(74px,22vw,342px); min-height: 44px; margin: 0 10px; }
+.terrain-provenance { color: #61563e; letter-spacing: .07em; font-size: 13px; }
+.terrain-sheet {
+  border: 1px solid var(--rule);
+  padding: 0;
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  overflow: hidden;
+  background: #f1ead6;
+}
+.terrain-sheet canvas { width: 100%; height: 100%; display: block; position: absolute; inset: 0; }
+.terrain-frame {
+  position: absolute;
+  inset: 10px;
+  border: 1px solid #77664d67;
+  pointer-events: none;
+}
+.terrain-grid {
+  position: absolute;
+  inset: 10px;
+  pointer-events: none;
+  background-image: linear-gradient(to right,#55442a28 1px,transparent 1px),
+    linear-gradient(to bottom,#55442a28 1px,transparent 1px);
+  background-size: 12.5% 25%;
+  mask-image: linear-gradient(transparent 7%,black 30%,black 84%,transparent);
+  opacity: var(--map-grid, 1);
+}
+.terrain-title {
+  position: absolute;
+  inset: 6.1% auto auto 4.25%;
+  pointer-events: none;
+  max-width: 90%;
+}
+.terrain-title span { color: var(--accent); font-size: 13px; letter-spacing: .19em; }
+.terrain-title h1 { font-size: clamp(32px,4.35vw,67px); font-weight: 400; line-height: 1.05; letter-spacing: .12em; margin: .18em 0 .29em; }
+.terrain-title p { font-size: 14px; margin: 0; color: #51432d; letter-spacing: .05em; }
+.terrain-north {
+  position: absolute;
+  right: 4.25%; top: 8%;
+  display: grid;
+  justify-items: center;
+  font-size: 15px;
+  color: var(--ink);
+  line-height: 1.1;
+  pointer-events: none;
+  opacity: var(--map-grid, 1);
+}
+.terrain-north b { font-weight: 400; }
+.terrain-north span { font-size: 27px; color: var(--accent); }
+.terrain-scale { position: absolute; left: 4.25%; bottom: 4%; font-size: 12px; letter-spacing: .1em; color: #51432d; pointer-events: none; }
+.survey-anchor {
+  pointer-events: none;
+  position: absolute;
+  color: var(--survey-ink);
+}
+.survey-reticle {
+  position: absolute;
+  inset: -11px auto auto -11px;
+  width: 22px; height: 22px;
+  border: 1px solid var(--survey-ink);
+  border-radius: 50%;
+  background: radial-gradient(circle,var(--survey-ink) 0 2px,transparent 2.2px);
+}
+.survey-anchor svg { position: absolute; bottom: -1px; left: 10px; stroke: currentColor; stroke-width: 1.2; overflow: visible; }
+.survey-anchor svg path { stroke-dasharray: 102; animation: survey-ink .62s cubic-bezier(.23,1,.32,1) both; }
+.survey-anchor span {
+  position: absolute;
+  left: 77px; bottom: 26px;
+  font-size: 13px;
+  letter-spacing: .075em;
+  white-space: nowrap;
+  background: #f3ead5;
+  color: #342d21;
+  padding: 0 3px;
+}
+.survey-anchor--left svg { right: 10px; left: auto; transform: scaleX(-1); }
+.survey-anchor--left span { right: 77px; left: auto; }
+@keyframes survey-ink { from { stroke-dashoffset: 102; } to { stroke-dashoffset: 0; } }
+.terrain-reading {
+  position: absolute;
+  bottom: 4%; right: 4.25%;
+  display: grid;
+  gap: 3px;
+  width: min(260px, 80%);
+  padding: 11px 0 6px 14px;
+  border-left: 1px solid var(--rule);
+  pointer-events: none;
+  background: #f1ead6f7;
+}
+.terrain-reading span { letter-spacing: .16em; color: var(--accent); font-size: 12px; }
+.terrain-reading b { font-size: 26px; font-weight: 400; }
+.terrain-reading small { color: #51432d; }
+.terrain-fallback { position: absolute; left: 5%; right: 5%; top: 44%; text-align: center; }
+@media (max-width:780px) {
+  .terrain-book { grid-template-rows: auto minmax(400px,1fr) auto; }
+  .terrain-head { display: block; padding-top: 12px; }
+  .terrain-head a, .terrain-controls button { padding-inline: 9px; font-size: 14px; }
+  .terrain-head nav { gap: 0 1.2vw; }
+  .terrain-foot { flex-wrap: wrap; gap: 0 8px; padding-bottom: 8px; }
+  .terrain-reading { bottom: 4%; width: auto; padding: 6px 8px; }
+  .terrain-reading b { font-size: 20px; }
+  .terrain-reading small { font-size: 11px; }
+}
+@media (max-width:450px) {
+  .terrain-book { padding-inline: 8px; }
+  .terrain-title { left: 17px; right: 30px; }
+  .terrain-title p { max-width: 15em; }
+  .terrain-head a span { margin-right: 4px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .survey-anchor svg path { animation: none; }
+}
+.terrain-sheet:not([data-layer="print"]) .terrain-title,
+.terrain-sheet:not([data-layer="print"]) .terrain-scale { color: #f6eed7; background: #252219; padding: 6px 10px; }
+.terrain-sheet:not([data-layer="print"]) .terrain-title span,
+.terrain-sheet:not([data-layer="print"]) .terrain-title p { color: #e6d7b4; }

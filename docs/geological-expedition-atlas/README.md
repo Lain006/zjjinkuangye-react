@@ -2,6 +2,11 @@
 
 2026-12-02 抚阳确认 Geological Expedition Atlas（地质勘探图鉴）。本轮交付三站实操、Chronoscape 原项目运行与源码授权追踪、收藏室路线，以及上学期业务映射。Chartogne-Taillet 提供艺术依据，Chronoscape 提供空间转换工程依据，Oculi Mundi 提供探索与研究并行的信息组织。
 
+## 第二站前置专项
+
+- [Chartogne-Taillet REA、原站录屏与 A／B／C 机制样板](station-02-chartogne.md)
+- [共享能力入口、15 条历史路由及采矿展厅的参考实现映射](reference-implementation-map.md)
+
 ## 本地预览与录屏
 
 - [打开原版 Chronoscape 本地预览](http://127.0.0.1:4183/)。[本地图室深链](http://127.0.0.1:4183/atlases/classical-mediterranean/) · [本地罗马深链](http://127.0.0.1:4183/rome/empire-100ce/)

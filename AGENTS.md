@@ -12,6 +12,7 @@
 
 - 规则适用于全部现有及未来页面和状态，包括首页、沉浸勘探、高效研究、文献详情、搜索、风险地图、知识图谱、数据分析、采集管理、后台管理、报告中心、弹窗、移动端、加载、空结果、错误、焦点和悬停。不同模块可调整密度、空间结构与沉浸程度，必须共享材质、字体、图鉴排版、装饰及运动语言。功能性与开发效率均不能成为退回通用 Dashboard、企业模板或旧版手剪纸的理由。
 - 固定参考体系为 Chartogne-Taillet 的古典测绘、地形与水彩，Chronoscape 的空间陈列、实体图鉴与交互工程，以及 Oculi Mundi 的博物馆信息组织、展陈和高效研究。
+- 每个模块开始设计前必须查阅[参考实现映射](docs/geological-expedition-atlas/reference-implementation-map.md)，按对应场景、正式数据与逐项验收标准实施。P0 对后续所有批次持续生效。
 - 已确认优秀且具备合法复用条件的机制优先从固定源码完整移植，覆盖几何、状态机、时序、相机及渲染。逐项核对代码、Blender 脚本、生成模型、地图、图像和第三方资源许可，随交付保留声明。无法直接移植时登记具体原因及对应实现。
 - 保护真实业务、真实数据、路由、可访问性、成熟 React V1 动效机制及质量下限，包括数据分析的 NASA 浮雕地球仪。收藏室装饰地球仪单独维护。旧 UI 模板可重做。
 - 每批新增或修改页面提交前，在实际浏览器逐项检查桌面、移动和主要交互状态。涉及移植时使用相同浏览器、视口和相似操作与原版对照。一致性或质量下限未通过时不得宣布完成，构建、功能与性能通过也不构成艺术验收。每批交付后等抚阳人工验收，再按明确授权展开下一批。
@@ -97,7 +98,7 @@
 
 - 首页为地质勘探研究桌，文献库为图鉴收藏室，风险地图为可从平面进入立体地形的全球测绘图，分析为保留主题矿脉、地层年轮、NASA 浮雕地球仪的测绘仪器台。知识图谱为证据研究手稿，出海向导为可操作的勘探路线图，采矿动画采用地图到立体矿区的交接。其余上学期模块统一进入图鉴体系，详见 [收藏室路线与业务映射](docs/geological-expedition-atlas/library-and-business.md)。
 - A/B 样板保存在 `experiment/react-art-directions@e70c02a`，THE LIVING EARTH 保存在 `experiment/living-earth@dcd8890`，《蚀脉》《错层》《晶界》保存在 `experiment/geological-genesis@8240105`。这些存档及下列 ASSAY ATLAS 实验均供回看，现行全站基线为地质勘探图鉴。
-- 第一站终修范围为文献收藏室、高效研究及相关验收证据和规则登记。研究入口见 [参考作品技术拆解](docs/geological-expedition-atlas/README.md)。
+- 第一站文献收藏室和高效研究冻结于 `c2ec2e4`。Room Engine 继续从该实现继承。其他共享能力与实测入口见 [参考实现映射](docs/geological-expedition-atlas/reference-implementation-map.md) 和 [参考作品技术拆解](docs/geological-expedition-atlas/README.md)。
 
 ### 历史实验记录｜ASSAY ATLAS（2026-12-01，已归档）
 
@@ -113,6 +114,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-02 抚阳暂时通过第一站人工验收，冻结 `c2ec2e4`，保留 Chronoscape 移植成果。
+- 第二站前置 Chartogne-Taillet 已完成定向 REA、原站实录、三张独立机制样板和同视口对照，入口及证据见 [Chartogne-Taillet 批次](docs/geological-expedition-atlas/station-02-chartogne.md)。
 
 - 2026-12-02 第一站终修将固定版 Chronoscape 的藏书柜、桌案、仪器、抽屉、地球仪及悬挂装裱接入 Atlas Shell。图鉴支持先浮出、再解封、双页取阅、折页与归架。高效研究使用分册索引、编目正文及来源核对。
 - 本地 Node 24 生产构建、类型检查与 ESLint 通过。Playwright 30/30、隔离 PostgreSQL 4/4。对照、录屏、许可和待人工确认事项见 [第一站终修](docs/geological-expedition-atlas/station-01-final.md)。
@@ -142,8 +145,8 @@
 
 ## 10. Next Action（动态）
 
-1. 停在第一站终修，使用 [Chronoscape 原版对照、终修实拍和许可登记](docs/geological-expedition-atlas/station-01-final.md) 进行人工验收。
-2. 首页、风险地图、采矿动画、其余业务模块及生产发布分别等待后续明确授权。
+1. 等抚阳人工验收 Chartogne-Taillet 的 A／B／C 样板，再进入 Oculi Mundi 取证与四件样板。
+2. 首页、风险地图、采矿动画、其余业务模块及生产发布继续按各自范围等待授权。
 
 
 ## 11. Known Issues（动态）
