@@ -1,12 +1,17 @@
 import { lastPage, PageControls, PageJump } from './Pagination'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, lazy, Suspense, type FormEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowLeft, ArrowRight, ArrowUpRight, FileText, Filter, FolderOpen, Search, X } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, FileText, Filter, Search, X } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { displayDate, publicSource, useApi, withQuery, type ComplianceDocument, type DocumentList } from './api'
+import { displayDate, publicSource, useApi, withQuery, type Analytics, type ComplianceDocument, type DocumentList } from './api'
 import { LoadingBlock, StateBlock } from './components'
 import { changeFilter, facetOptions, filterKeys, filterLabels, filterValue, readFilters, type Facets } from './filters'
 import './library.css'
+import AtlasRoom, { AtlasMode, AtlasVolumes, supportsWebGL } from './atlas/AtlasRoom'
+import { topicOptions } from '../../backend/src/topics'
+
+const Foldout = lazy(() => import('./atlas/Foldout'))
+const mapVolume = topicOptions[2]
 
 const facetList = [
   ['region', 'regions'],
@@ -96,7 +101,7 @@ function FilterSheet({ params, facets, onApply }: { params: URLSearchParams; fac
   )
 }
 
-function ActiveFilters({ params }: { params: URLSearchParams }) {
+function ActiveFilters({ params, href }: { params: URLSearchParams; href: (next: URLSearchParams) => string }) {
   if (!params.size) return null
 
   return (
@@ -104,12 +109,12 @@ function ActiveFilters({ params }: { params: URLSearchParams }) {
       {filterKeys.map((key) => {
         const value = params.get(key)
         return value ? (
-          <Link className="filter-chip" key={key} to={withQuery('/documents', changeFilter(params, key, ''))} aria-label={`清除${filterLabels[key]} ${value}`}>
+          <Link className="filter-chip" key={key} to={href(changeFilter(params, key, ''))} aria-label={`清除${filterLabels[key]} ${value}`}>
             <span>{filterLabels[key]} · {filterValue(key, value)}</span><X size={13} aria-hidden />
           </Link>
         ) : null
       })}
-      <Link className="text-link clear-filters" to="/documents">清除全部</Link>
+      <Link className="text-link clear-filters" to={href(new URLSearchParams())}>清除全部</Link>
     </div>
   )
 }
@@ -127,7 +132,7 @@ function OriginalSource({ doc, compact = false }: { doc: ComplianceDocument; com
     : compact ? null : <p className="muted">该记录暂未提供可访问的出处链接。</p>
 }
 
-function Preview({ doc, from }: { doc: ComplianceDocument; from: string }) {
+function Preview({ doc, from, detail }: { doc: ComplianceDocument; from: string; detail: (id: string) => string }) {
   return (
     <div className="source-preview">
       <h3>{doc.sourceName || '来源机构未记录'}</h3>
@@ -138,14 +143,16 @@ function Preview({ doc, from }: { doc: ComplianceDocument; from: string }) {
       </dl>
       <OriginalSource doc={doc} />
       {doc.excerpt && <div className="preview-excerpt"><h4>正文摘录</h4><blockquote>{doc.excerpt}</blockquote></div>}
-      <Link className="text-link" state={{ from }} to={`/documents/${encodeURIComponent(doc.id)}`}>阅读完整记录 <ArrowRight size={16} aria-hidden /></Link>
+      <Link className="text-link" state={{ from }} to={detail(doc.id)}>阅读完整记录 <ArrowRight size={16} aria-hidden /></Link>
     </div>
   )
 }
 
-function DocumentResults({ data, params, from }: { data: DocumentList; params: URLSearchParams; from: string }) {
+function DocumentResults({ data, params, from, selected, setSelected, detail, reset }: {
+  data: DocumentList; params: URLSearchParams; from: string; selected: string | null
+  setSelected: (id: string) => void; detail: (id: string) => string; reset: string
+}) {
   const navigate = useNavigate()
-  const [selected, setSelected] = useState<string>()
   const active = data.items.find((doc) => doc.id === selected) ?? data.items[0]
   const preview = useRef<HTMLElement>(null)
   const wire = useRef<SVGPathElement>(null)
@@ -197,7 +204,7 @@ function DocumentResults({ data, params, from }: { data: DocumentList; params: U
     return (
       <div className="empty-results" data-carry-destination>
         <StateBlock title="没有找到文献" detail={params.size ? '试试缩短关键词，或清除筛选条件扩大搜索范围。' : '文献发布后会在这里显示。'}>
-          {params.size > 0 && <Link className="button button--outline" to="/documents">清除筛选</Link>}
+          {params.size > 0 && <Link className="button button--outline" to={reset}>清除筛选</Link>}
         </StateBlock>
       </div>
     )
@@ -213,7 +220,7 @@ function DocumentResults({ data, params, from }: { data: DocumentList; params: U
           {data.items.map((doc) => (
             <li className={`result-item${doc.id === active.id ? ' result-item--selected' : ''}`} key={doc.id}>
               <div className="result-title-row">
-                <h3><Link state={{ from }} to={`/documents/${encodeURIComponent(doc.id)}`}>{doc.title}</Link></h3>
+                <h3><Link state={{ from }} to={detail(doc.id)}>{doc.title}</Link></h3>
                 <OriginalSource doc={doc} compact />
                 <button type="button" className="inline-button preview-action" aria-controls="document-preview" aria-pressed={doc.id === active.id} onClick={(event) => selectRecord(doc.id, event.currentTarget)}>
                   {doc.id === active.id ? '预览中' : '预览'} <ArrowRight size={15} aria-hidden />
@@ -232,17 +239,45 @@ function DocumentResults({ data, params, from }: { data: DocumentList; params: U
       </div>
       <aside ref={preview} id="document-preview" className="library-preview panel" aria-label="文献预览">
         <h2 className="preview-heading"><FileText size={17} aria-hidden /> 来源核对</h2>
-        <Preview doc={active} from={from} />
+        <Preview doc={active} from={from} detail={detail} />
       </aside>
       <svg className="archive-source-wire" aria-hidden="true" focusable="false"><path ref={wire} pathLength={1} /></svg>
     </>
   )
 }
 
+function ShelfSource({ topic, scope }: { topic: string; scope: URLSearchParams }) {
+  const query = new URLSearchParams(scope)
+  query.set('topic', topic)
+  query.set('pageSize', '1')
+  const result = useApi<DocumentList>(withQuery('/documents', query))
+  if (result.status !== 'ready') return null
+  const source = result.data.items[0]?.sourceName
+  return source ? <span>馆藏来源之一 · {source}</span> : null
+}
+
+function DeskRecord({ id, back, detail }: { id: string; back: () => void; detail: string }) {
+  const record = useApi<ComplianceDocument>(`/documents/${encodeURIComponent(id)}`)
+  return <div className="atlas-desk-body">
+    <button type="button" className="atlas-action" onClick={back}><ArrowLeft size={16} aria-hidden /> 返回目录</button>
+    {record.status === 'loading' && <LoadingBlock />}
+    {record.status === 'error' && <StateBlock title="暂时无法读取详情" detail={record.message} retry={record.retry} />}
+    {record.status === 'ready' && <><DocumentDetail doc={record.data} inline /><Link className="text-link atlas-map-original" to={detail}>打开独立文献页 <ArrowUpRight size={15} aria-hidden /></Link></>}
+  </div>
+}
+
 export function LibraryPage() {
   const [query, setQuery] = useSearchParams()
   const location = useLocation()
+  const [hover, setHover] = useState<string | null>(null)
+  const focusTarget = useRef<{ selector: string; reading?: boolean } | null>(null)
+  const [settled, setSettled] = useState<string | null>(null)
+  const [allowCanvas] = useState(supportsWebGL)
   const params = readFilters(query)
+  const explore = query.get('mode') === 'explore' || (!query.has('mode') && !params.size && !query.has('page'))
+  const selectedTopic = topicOptions.find(topic => topic === params.get('topic')) ?? null
+  const active = explore ? selectedTopic : null
+  const record = query.get('record')
   const searchInput = useRef<HTMLInputElement>(null)
   const submittedSearch = params.get('q') ?? ''
   const apiQuery = new URLSearchParams(params)
@@ -256,11 +291,15 @@ export function LibraryPage() {
   const facets = results?.facets
   const lastLoadedPage = useRef<number | undefined>(undefined)
   const visiblePage = outOfBounds ? undefined : results?.page
+  const scope = new URLSearchParams(params)
+  scope.delete('topic')
+  const analytics = useApi<Analytics>(withQuery('/analytics', scope))
+  const tallies = analytics.status === 'ready' ? analytics.data.topics : undefined
 
   useEffect(() => {
     if (!visiblePage) return
     if (lastLoadedPage.current !== undefined && lastLoadedPage.current !== visiblePage) {
-      document.getElementById('library-results-heading')?.focus()
+      document.getElementById('library-results-heading')?.focus({ preventScroll: true })
     }
     lastLoadedPage.current = visiblePage
   }, [visiblePage])
@@ -277,36 +316,149 @@ export function LibraryPage() {
     setQuery(corrected, { replace: true })
   }, [finalPage, outOfBounds, query, setQuery])
 
+  function intended(next: URLSearchParams) {
+    const updated = new URLSearchParams(next)
+    if (query.has('mode') || explore) updated.set('mode', explore ? 'explore' : 'research')
+    return updated
+  }
+  function apply(next: URLSearchParams) { setQuery(intended(next)) }
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const value = String(new FormData(event.currentTarget).get('q') ?? '')
-    setQuery(changeFilter(params, 'q', value))
+    apply(changeFilter(params, 'q', value))
+  }
+  function pick(topic: string) {
+    if (selectedTopic === topic) return
+    setHover(null)
+    setSettled(null)
+    const next = changeFilter(params, 'topic', topic)
+    next.set('mode', explore ? 'explore' : 'research')
+    setQuery(next, { preventScrollReset: true })
+  }
+  function close() {
+    if (!active) return
+    const index = topicOptions.indexOf(active)
+    setHover(null)
+    setSettled(null)
+    focusTarget.current = { selector: `.atlas-room [data-volume="${index}"]` }
+    apply(changeFilter(params, 'topic', ''))
   }
 
+  function changeMode(nextExplore: boolean) {
+    if (explore === nextExplore) return
+    const next = new URLSearchParams(query)
+    next.set('mode', nextExplore ? 'explore' : 'research')
+    setQuery(next, { preventScrollReset: true })
+  }
+  function selectRecord(id: string | null, focusReader = false) {
+    const next = new URLSearchParams(query)
+    if (id) next.set('record', id)
+    else next.delete('record')
+    if (focusReader) {
+      const previous = record ? `[data-atlas-record="${CSS.escape(record)}"]` : '.atlas-index button'
+      focusTarget.current = { selector: id ? '.atlas-desk-body .atlas-action' : previous, reading: Boolean(id) }
+    }
+    setQuery(next, { preventScrollReset: true })
+  }
+
+  useLayoutEffect(() => {
+    const target = focusTarget.current
+    if (!target) return
+    const node = document.querySelector<HTMLButtonElement>(target.selector)
+    if (!node) return
+    if (target.reading) {
+      const desk = document.querySelector('.atlas-desk-panel')
+      if (desk) desk.scrollTop = 0
+    }
+    node.focus({ preventScroll: true })
+    if (target.reading !== undefined) node.scrollIntoView({ block: 'nearest', behavior: 'instant' })
+    focusTarget.current = null
+  }, [active, record, visiblePage])
+
+  function detail(id: string) {
+    const next = new URLSearchParams(query)
+    next.set('record', id)
+    next.set('mode', explore ? 'explore' : 'research')
+    return withQuery(`/documents/${encodeURIComponent(id)}`, next)
+  }
+
+  const reset = withQuery('/documents', intended(new URLSearchParams()))
+  const loadState = <>
+    {(documents.status === 'loading' || outOfBounds) && <div className="empty-results"><LoadingBlock /></div>}
+    {documents.status === 'error' && <div className="empty-results"><StateBlock title="暂时无法读取文献" detail={documents.message} retry={documents.code === 400 ? undefined : documents.retry}>
+      {documents.code === 400 && <Link className="button button--outline" to={reset}>清除筛选</Link>}
+    </StateBlock></div>}
+  </>
+  const paging = intended(params)
+  if (record) paging.set('record', record)
+  const fold = <Suspense fallback={null}><Foldout /></Suspense>
+
+  const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !active || document.querySelector('dialog[open], [role="dialog"]')) return
+    event.preventDefault()
+    if (record) selectRecord(null, true)
+    else close()
+  })
+  useEffect(() => {
+    const keydown = (event: KeyboardEvent) => handleEscape(event)
+    window.addEventListener('keydown', keydown)
+    return () => window.removeEventListener('keydown', keydown)
+  }, [])
+
   return (
-    <div className="container route-space library-workbench">
+    <div className="container route-space library-workbench atlas-library">
       <header className="library-toolbar">
-        <div className="archive-tab-title"><FolderOpen aria-hidden size={28} strokeWidth={1.5} /><h1>合规文献库</h1></div>
+        <div className="atlas-heading">
+          <div><p>ZIJIN FIELD ARCHIVE / 紫金矿业</p><h1>合规文献库</h1></div>
+          <AtlasMode explore={explore} change={changeMode} />
+        </div>
         <form className="library-search" onSubmit={search}>
           <Search size={20} aria-hidden />
           <input ref={searchInput} aria-label="检索文献关键词" name="q" type="search" maxLength={120} defaultValue={submittedSearch} placeholder="搜索标题、摘要或文本摘录" />
           <button type="submit" className="button button--primary">检索</button>
         </form>
-        <FilterSheet params={params} facets={facets} onApply={setQuery} />
-        <Link className="text-link library-analysis" to={withQuery('/analytics', params)}>分析当前范围 <ArrowUpRight size={16} aria-hidden /></Link>
+        <div className="atlas-tools">
+          <FilterSheet params={params} facets={facets} onApply={apply} />
+          <Link className="text-link library-analysis" to={withQuery('/analytics', params)}>分析当前范围 <ArrowUpRight size={16} aria-hidden /></Link>
+        </div>
       </header>
-      <ActiveFilters params={params} />
-      <div className="library-layout">
+      <ActiveFilters params={params} href={next => withQuery('/documents', intended(next))} />
+      {explore && <AtlasRoom active={active} tallies={tallies} total={analytics.status === 'ready' ? analytics.data.total : undefined}
+        pick={pick} close={close} hover={hover} setHover={value => { if (!focusTarget.current || !value) setHover(value) }} allowCanvas={allowCanvas} onReady={setSettled}
+        sourceNote={hover && <ShelfSource topic={hover} scope={scope} />}>
+        {record ? <DeskRecord id={record} back={() => selectRecord(null, true)} detail={detail(record)} /> :
+          <div className="atlas-desk-body" data-book-open={settled === active || !allowCanvas}
+            key={active}>
+            <header><h2 id="library-results-heading" tabIndex={-1}>图鉴目录</h2>
+              {results && !outOfBounds && <span>{results.total} 条文献</span>}
+            </header>
+            {loadState}
+            {results && !outOfBounds && <div className={settled === active ? 'atlas-catalog-transition' : undefined}>
+              {results.items.length ? <ol className="atlas-index">
+                {results.items.map(doc => <li key={doc.id}><button type="button" data-atlas-record={doc.id} onClick={() => selectRecord(doc.id, true)}>
+                  <strong>{doc.title}</strong><small>{doc.sourceName || '来源机构未记录'}{doc.publishDate ? ' · ' + displayDate(doc.publishDate) : ''}</small><ArrowRight size={17} aria-hidden />
+                </button></li>)}
+              </ol> : <p>此册在当前筛选范围内没有已发布文献。</p>}
+              <PageJump data={results} label="跳到文献页码" onPage={target => {
+                const next = new URLSearchParams(paging)
+                if (target > 1) next.set('page', String(target))
+                setQuery(next)
+              }} />
+              <PageControls data={results} label="文献分页" href={target => pageUrl(paging, target)} />
+            </div>}
+            {active === mapVolume && fold}
+          </div>}
+      </AtlasRoom>}
+      {!explore && <div className="atlas-research-volumes"><AtlasVolumes active={selectedTopic} tallies={tallies} onPick={pick} />{selectedTopic === mapVolume && fold}</div>}
+      {!active && <div className="library-layout">
         <aside className="library-filters panel" aria-label="文献筛选">
           <div className="panel-title"><Filter size={17} aria-hidden /><h2>筛选</h2></div>
-          <DocumentFilters key={params.toString()} params={params} facets={facets} onApply={setQuery} />
+          <DocumentFilters key={params.toString()} params={params} facets={facets} onApply={apply} />
         </aside>
-        {(documents.status === 'loading' || outOfBounds) && <div className="empty-results"><LoadingBlock /></div>}
-        {documents.status === 'error' && <div className="empty-results"><StateBlock title="暂时无法读取文献" detail={documents.message} retry={documents.code === 400 ? undefined : documents.retry}>
-          {documents.code === 400 && <Link className="button button--outline" to="/documents">清除筛选</Link>}
-        </StateBlock></div>}
-        {results && !outOfBounds && <DocumentResults key={apiQuery.toString()} data={results} params={params} from={location.pathname + location.search} />}
-      </div>
+        {loadState}
+        {results && !outOfBounds && <DocumentResults key={apiQuery.toString()} data={results} params={paging}
+          from={location.pathname + location.search} selected={record} setSelected={id => selectRecord(id)} detail={detail} reset={reset} />}
+      </div>}
     </div>
   )
 }
@@ -315,7 +467,7 @@ export function DocumentPage() {
   const { id = '' } = useParams()
   const location = useLocation()
   const from = location.state?.from
-  const libraryUrl = typeof from === 'string' && (from === '/documents' || from.startsWith('/documents?')) ? from : '/documents'
+  const libraryUrl = location.search ? `/documents${location.search}` : typeof from === 'string' && (from === '/documents' || from.startsWith('/documents?')) ? from : '/documents'
   const document = useApi<ComplianceDocument>(`/documents/${encodeURIComponent(id)}`)
 
   return (
@@ -342,13 +494,17 @@ function EvidenceLocator({ doc }: { doc: ComplianceDocument }) {
     : doc.evidenceLocator}</p>
 }
 
-function DocumentDetail({ doc }: { doc: ComplianceDocument }) {
+function DocumentDetail({ doc, inline = false }: { doc: ComplianceDocument; inline?: boolean }) {
+  const Title = inline ? 'h2' : 'h1'
+  const Heading = inline ? 'h3' : 'h2'
+  const topicQuery = new URLSearchParams(doc.topic ? { topic: doc.topic } : {})
+  if (inline) topicQuery.set('mode', 'explore')
   return (
     <article className="evidence-record">
       <header className="record-heading">
         <div className="record-title">
           <div className="result-classification">{doc.sourceType && <span>{doc.sourceType}</span>}{doc.region && <span>{doc.region}</span>}</div>
-          <h1>{doc.title}</h1>
+          <Title>{doc.title}</Title>
         </div>
         <div className="record-provenance">
           <div><strong>{doc.sourceName || '来源机构未记录'}</strong><span>发布日期 {displayDate(doc.publishDate)}</span></div>
@@ -357,18 +513,18 @@ function DocumentDetail({ doc }: { doc: ComplianceDocument }) {
       </header>
       <div className="record-columns">
         <div className="record-body">
-          {doc.summary && <section className="record-summary"><h2>资料摘要</h2><p>{doc.summary}</p>{!doc.excerpt && <EvidenceLocator doc={doc} />}</section>}
+          {doc.summary && <section className="record-summary"><Heading>资料摘要</Heading><p>{doc.summary}</p>{!doc.excerpt && <EvidenceLocator doc={doc} />}</section>}
           <section className="record-excerpt">
-            <h2>正文摘录</h2>
+            <Heading>正文摘录</Heading>
             {doc.excerpt ? <><blockquote>{doc.excerpt}</blockquote><EvidenceLocator doc={doc} /></> : <p className="muted">暂未提供可核实的正文摘录。</p>}
           </section>
-          <section className="record-analysis"><h2>课程分析</h2>{doc.analysis ? <p>{doc.analysis}</p> : <p className="muted">待补充课程分析。</p>}</section>
+          <section className="record-analysis"><Heading>课程分析</Heading>{doc.analysis ? <p>{doc.analysis}</p> : <p className="muted">待补充课程分析。</p>}</section>
         </div>
         <aside className="record-catalog" aria-label="编目记录">
-          <h2>编目记录</h2>
+          <Heading>编目记录</Heading>
           <dl className="source-facts">
             <div><dt>主题</dt><dd>{doc.topic
-              ? <Link className="text-link" to={withQuery('/documents', new URLSearchParams({ topic: doc.topic }))}>{doc.topic}</Link>
+              ? <Link className="text-link" to={withQuery('/documents', topicQuery)}>{doc.topic}</Link>
               : '未分类'}</dd></div>
             <div><dt>采集日期</dt><dd>{displayDate(doc.collectedAt)}</dd></div>
           </dl>

@@ -1,0 +1,142 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Locator } from '@playwright/test'
+import { PerspectiveCamera, Vector3 } from 'three'
+import { topicOptions } from '../backend/src/topics'
+
+test.use({ launchOptions: { args: ['--enable-webgl', '--enable-unsafe-swiftshader'] } })
+
+const fund = topicOptions[0]
+const mining = topicOptions[2]
+const data = topicOptions[4]
+
+function volume(room: Locator, topic: string) {
+  return room.getByRole('navigation', { name: '一级主题分册' }).getByRole('button', { name: new RegExp(topic) })
+}
+
+async function shelfHit(canvas: Locator, index: number) {
+  const bounds = await canvas.boundingBox()
+  if (!bounds) throw new Error('The WebGL canvas is missing')
+  const aspect = bounds.width / bounds.height
+  const camera = new PerspectiveCamera(aspect < 1.14 ? 41 : 32, aspect, .22, 55)
+  camera.position.set(aspect < 1.14 ? -.42 : .64, 3.35, aspect < .95 ? 9.1 : 9.6)
+  camera.lookAt(-.15, 2.47, -.20)
+  camera.updateMatrixWorld(true)
+  const top = index < 4
+  const center = new Vector3(-.86 + (index - (top ? 1.5 : 5)) * 1.03 + .11, top ? 3.42 : 1.81, -.32)
+  center.project(camera)
+  return { x: bounds.x + (center.x + 1) * bounds.width / 2, y: bounds.y + (1 - center.y) * bounds.height / 2 }
+}
+
+test('WebGL 书脊命中、实册取阅、来源详情、快速切册与合书', async ({ page }) => {
+  test.setTimeout(80000)
+  await page.setViewportSize({ width: 1280, height: 840 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const response = await page.request.get('/api/v1/documents?' + new URLSearchParams({ topic: fund }))
+  expect(response.ok()).toBeTruthy()
+  const { total, items } = await response.json()
+  const first = items[0]
+  await page.goto('/documents')
+  const room = page.getByRole('region', { name: '文献图鉴收藏室' })
+  const canvas = room.locator('canvas[data-atlas-webgl=ready]')
+  await expect(canvas).toBeVisible({ timeout: 30000 })
+  const hit = await shelfHit(canvas, 0)
+  await page.mouse.move(hit.x, hit.y)
+  const label = room.getByRole('complementary', { name: '馆藏读签' })
+  await expect(label).toContainText(fund, { timeout: 15000 })
+  await expect(label).toContainText(`馆藏 ${total} 条文献`)
+  await expect(label).toContainText(first.sourceName)
+  await page.mouse.click(hit.x, hit.y)
+  const desk = room.getByRole('region', { name: '图鉴阅读台' })
+  await expect(desk.locator('[data-book-open]')).toHaveAttribute('data-book-open', 'true', { timeout: 20000 })
+  await expect(desk).toContainText(`${total} 条文献`)
+  await desk.getByRole('button', { name: new RegExp(first.title.slice(0, 8)) }).click()
+  await expect(desk.getByRole('heading', { name: first.title, exact: true })).toBeVisible()
+  await expect(desk.getByRole('link', { name: '打开原始出处' })).toHaveAttribute('href', first.sourceUrl)
+  await expect(desk.getByRole('heading', { name: '正文摘录' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(desk.getByRole('heading', { name: '图鉴目录' })).toBeVisible()
+  await expect(desk.locator('[data-atlas-record]').first()).toBeFocused()
+  await volume(room, mining).click()
+  await volume(room, data).click()
+  await expect(desk.locator('[data-book-open]')).toHaveAttribute('data-book-open', 'true', { timeout: 20000 })
+  await expect(page).toHaveURL(url => url.searchParams.get('topic') === data)
+  await expect(desk.getByRole('button', { name: '合书归架' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(desk).toHaveCount(0)
+  await expect(volume(room, data)).toBeFocused()
+  await expect(page).toHaveURL(url => !url.searchParams.has('topic'))
+})
+
+test('键盘取书、减动效、模式同步、浏览器历史和独立深链', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/documents?' + new URLSearchParams({ mode: 'explore', q: '跨境' }))
+  const room = page.getByRole('region', { name: '文献图鉴收藏室' })
+  await volume(room, fund).focus()
+  await page.keyboard.press('Enter')
+  const desk = room.getByRole('region', { name: '图鉴阅读台' })
+  const row = desk.locator('[data-atlas-record]').first()
+  await expect(row).toBeVisible()
+  const id = (await row.getAttribute('data-atlas-record'))!
+  await row.press('Enter')
+  await expect(page).toHaveURL(url => url.searchParams.get('record') === id)
+  await page.getByRole('button', { name: '高效研究' }).click()
+  await expect(room).toHaveCount(0)
+  await expect(page).toHaveURL(url => url.searchParams.get('record') === id && url.searchParams.get('q') === '跨境')
+  const preview = page.getByRole('complementary', { name: '文献预览' })
+  await expect(preview.getByRole('link', { name: '阅读完整记录' })).toHaveAttribute('href', new RegExp('/documents/' + id))
+  await page.goBack()
+  await expect(desk.getByRole('heading', { name: '正文摘录' })).toBeVisible()
+  await page.reload()
+  await expect(desk.getByRole('heading', { name: '正文摘录' })).toBeVisible()
+  await desk.getByRole('link', { name: '打开独立文献页' }).click()
+  await expect(page).toHaveURL(url => url.pathname === '/documents/' + id)
+  await page.reload()
+  await page.getByRole('link', { name: '返回文献库' }).click()
+  await expect(page).toHaveURL(url => url.pathname === '/documents' && url.searchParams.get('record') === id)
+  await expect(desk.getByRole('button', { name: '返回目录' })).toBeVisible()
+})
+
+test('390px 触屏取书、USGS 折页、键盘关闭和焦点恢复', async ({ browser, baseURL }) => {
+  test.setTimeout(65000)
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce' })
+  try {
+    const page = await context.newPage()
+    await page.goto('/documents')
+    const room = page.getByRole('region', { name: '文献图鉴收藏室' })
+    const canvas = room.locator('canvas[data-atlas-webgl=ready]')
+    await expect(canvas).toBeVisible({ timeout: 25000 })
+    const hit = await shelfHit(canvas, 2)
+    await page.touchscreen.tap(hit.x, hit.y)
+    await expect(page).toHaveURL(url => url.searchParams.get('topic') === mining)
+    const fold = room.getByRole('button', { name: /南美洲地质图/ })
+    await fold.tap()
+    const diagram = page.getByRole('dialog', { name: '南美洲地质图折页' })
+    await expect(diagram.locator('.atlas-map-on')).toBeVisible()
+    expect(await diagram.locator('img').evaluate(img => img.naturalWidth)).toBe(3600)
+    await expect(diagram.getByRole('link', { name: /美国地质调查局/ })).toHaveAttribute('href', 'https://pubs.usgs.gov/publication/mf868A')
+    await page.keyboard.press('Escape')
+    await expect(diagram).toBeHidden()
+    await expect(fold).toBeFocused()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+    const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+    expect(scan.violations.map(({ id }) => id)).toEqual([])
+  } finally {
+    await context.close()
+  }
+})
+
+test('WebGL 不可用时仍可取阅文献，且复用 API 分页深链', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type: string, ...args: unknown[]) {
+      if (/webgl/.test(type)) return null
+      return Reflect.apply(getContext, this, [type, ...args])
+    } as typeof getContext
+  })
+  await page.goto('/documents?' + new URLSearchParams({ mode: 'explore', topic: fund, page: '999' }))
+  const room = page.getByRole('region', { name: '文献图鉴收藏室' })
+  await expect(room.getByText('当前图形环境无法显示三维收藏室。')).toBeVisible()
+  await expect(page).toHaveURL(url => !url.searchParams.has('page'))
+  await expect(room.getByRole('heading', { name: '图鉴目录' })).toBeVisible()
+  await expect(room.locator('[data-atlas-record]').first()).toBeVisible()
+})
