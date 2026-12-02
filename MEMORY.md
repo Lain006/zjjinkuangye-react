@@ -45,3 +45,5 @@
 - 2026-12-02 抚阳阶段性验收 `8ff8de3` 并授权持续扩展地景。现有两处可靠矿区点均已覆盖，旧 Vue 五个“矿区”散点没有具体项目来源，三亚点可作编目索引。Čukaru Peki、Buriticá、Kamoa–Kakula 使用独立报告坐标、实际栅格、独立镜头和共用引擎。文献地区、科研报告代表点、OSM 参考图斑和企业评级有各自语义。批处理与坐标、许可证、资源及性能见 [全量地景验收](docs/geological-expedition-atlas/mining-atlas-expansion.md)。
 
 - 2026-12-02 抚阳阶段性人工艺术验收 `882e41d` 后冻结五处地景，候选矿区留待主业务完成。正式 `/map` 通过 Atlas Shell、共享动效与研究文献互通。地图 URL 管理场景和证据状态，`mapReturn` 只接受本站风险地图路径，馆藏筛选不隐藏独立矿区材料。继续 Oculi Mundi 前等待[正式路线验收](docs/geological-expedition-atlas/mining-map-route.md)。
+
+- 抚阳阶段性验收正式地图 `62be44f`，首页 H1 进入人工艺术验收。实验构建 `/reference/expedition-home/` 在本地 5229，正式首页、Room、Terrain 和成熟 V1 各有冻结基线。新空间优先复用 GalleryEngine、独立研究物件与真实路由注册表；未开放的能力在聚焦读签内注明。[H1 验收与接入位置](docs/geological-expedition-atlas/home-h1.md)

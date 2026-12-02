@@ -4,7 +4,7 @@
 
 | 业务入口 | 主参考与具体场景 | 对应可复用能力 | 本站独立创作 | 真实业务源 | 艺术与交互验收 |
 |---|---|---|---|---|---|
-| `/` 首页 | Chronoscape 桌案及取物。Chartogne 低角度图景辅助开场 | Room 物件锚点和取阅。Terrain 版画 | 研究桌与七专题矿纹的语义构图 | `/api/v1/analytics`、`/api/v1/documents` | 七专题及暂停、控件焦点、统计下钻与文献口径一致 |
+| 首页及其 H1 独立入口 | Oculi Mundi 的 Gallery 与 Cluster 主导空间导航。Chartogne 提供制图与地景依据，Chronoscape 提供图版与取阅机制 | [Gallery Engine](../../frontend/src/expeditionHome/gallery/GalleryEngine.ts)、共享阻尼、紫金山印版 | 双半球序章与六种研究物件。正式 `/` 及其七专题保留 | 注册的真实业务路由，后续内容层沿用 `/api/v1/analytics`、`/api/v1/documents` | [H1 交付](home-h1.md)记录同视口、转场、键盘返回与移动测试，艺术验收待抚阳确认 |
 | `/library` 文献库 | Chronoscape 柜格、翻书、折页与 Oculi 研究入口 | Room 藏书柜、曲纸与折页。已有 Atlas 模式 | 延续冻结站点的七册、出处和馆藏生态 | React `/documents`、`/documents/:id` 与公开文献 API | 对照 `c2ec2e4` 的取册、翻页、归合、直链与键盘链路 |
 | `/keywords` 关键词 | Oculi 研究模式的索引与可筛选表单 | Gallery 模式、筛选和状态（待验） | 中文词条、词频口径和原文标注 | 旧 `Keywords.vue` 和 compliance 数据。React 结构化词条待恢复 | 可按词复核计数与出处，空结果可回到有效索引 |
 | `/about` 项目介绍 | Oculi 制作过程与措辞层级 | Gallery 图文详情（待验） | 图鉴序言、项目方法、版本和数据边界 | 项目文档、实际数据覆盖、公开 API | 署名、局限及计算口径可读可回查 |
@@ -27,6 +27,6 @@
 |---|---|---|
 | Room Engine | `frontend/src/atlas/AtlasRoom.tsx`、`RoomScene.tsx`、`PaperTurn.tsx`、`Foldout.tsx`、`chronoscape/` | 继承 `c2ec2e4` 的受保护实现及其许可。使用[第一站对照与声明](station-01-final.md)验收。 |
 | Terrain Engine | `frontend/src/atlas/terrain/index.ts`、[地理地景原型](global-mining-atlas.md)、[第一版机制](station-02-chartogne.md) | 首先服务 `/map`。地形、测绘和镜头按场景描述符组合。首页、出海向导、风险大屏与采矿展厅按各自业务复用。正式 `/map` 已沿用 Atlas Shell、共用查询与全站动效状态。独立实验入口保留对照。 |
-| Gallery Engine | Oculi Mundi 后续批次 | 空间展陈、聚焦、探索与研究同步，等待 Chartogne 人工验收后以 Oculi 运行证据校正以上映射。 |
+| Gallery Engine | [引擎](../../frontend/src/expeditionHome/gallery/GalleryEngine.ts) · [六空间注册表](../../frontend/src/expeditionHome/gallery/spaces.ts) | H1 已用于物件投影、巡览、聚焦及路由交接。其他模块的空间排布、研究模式和内容口径须在对应业务批次验证。[Oculi 运行证据](../h1-oculi-research.md) |
 
 原路线与组件可迁移性均须服从[项目总纲的 P0 约束](../../AGENTS.md#p0-全站强制艺术约束)。

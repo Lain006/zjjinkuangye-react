@@ -1,0 +1,22 @@
+:root {
+  color-scheme: light;
+  background: #eee9d8;
+  color: #253c35;
+  font-family: "Noto Serif SC", "Songti SC", SimSun, serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; }
+button, a { touch-action: manipulation; }
+.expedition-skip {
+  position: fixed;
+  inset: 8px auto auto 8px;
+  z-index: 100;
+  padding: 12px 18px;
+  color: #fff;
+  background: #234a40;
+  transform: translateY(-160%);
+}
+.expedition-skip:focus { transform: none; }

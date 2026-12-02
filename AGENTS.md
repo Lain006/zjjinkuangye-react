@@ -98,7 +98,7 @@
 | [Chronoscape](https://chronoscape.ijlalahmad.dev/) | 主导交互工程与空间转换。研究图鉴书架、取书、翻盖、折页、仪器和相机。MIT 代码复用须保留许可声明，内容及第三方素材按各自许可处理。 |
 | [Oculi Mundi](https://oculi-mundi.com/) | 主导信息组织。研究空间陈列、文献发现和探索与研究模式；本项目沿用原有可访问的读写入口和数据语义。 |
 
-- 首页为地质勘探研究桌，文献库为图鉴收藏室，风险地图为可从平面进入立体地形的全球测绘图，分析为保留主题矿脉、地层年轮、NASA 浮雕地球仪的测绘仪器台。知识图谱为证据研究手稿，出海向导为可操作的勘探路线图，采矿动画采用地图到立体矿区的交接。其余上学期模块统一进入图鉴体系，详见 [收藏室路线与业务映射](docs/geological-expedition-atlas/library-and-business.md)。
+- 首页的序章为古典全球地质舆图，六个研究空间由各自的物件导览。文献库为图鉴收藏室，风险地图为可从平面进入立体地形的全球测绘图，分析为保留主题矿脉、地层年轮、NASA 浮雕地球仪的测绘仪器台。知识图谱为证据研究手稿，出海向导为可操作的勘探路线图，采矿动画采用地图到立体矿区的交接。其余上学期模块统一进入图鉴体系，详见 [收藏室路线与业务映射](docs/geological-expedition-atlas/library-and-business.md)。
 - A/B 样板保存在 `experiment/react-art-directions@e70c02a`，THE LIVING EARTH 保存在 `experiment/living-earth@dcd8890`，《蚀脉》《错层》《晶界》保存在 `experiment/geological-genesis@8240105`。这些存档及下列 ASSAY ATLAS 实验均供回看，现行全站基线为地质勘探图鉴。
 - 第一站文献收藏室和高效研究冻结于 `c2ec2e4`。Room Engine 继续从该实现继承。其他共享能力与实测入口见 [参考实现映射](docs/geological-expedition-atlas/reference-implementation-map.md) 和 [参考作品技术拆解](docs/geological-expedition-atlas/README.md)。
 
@@ -115,6 +115,8 @@
 - **悬停语义表**（详见 `DESIGN.md`）：文献=切开露层；导航=地层沉积定位；地球图钉=垂线落点+读数；图表=扫描游标+格值；按钮=压印/推进；标签=吸附对齐。
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
+
+- 抚阳阶段性人工验收正式地图 `62be44f`。第三站 H1 完成 [Oculi Mundi 实测](docs/h1-oculi-research.md)和[首页独立样板](docs/geological-expedition-atlas/home-h1.md)，可从双半球序章进入六空间，或从物件打开实际收藏室、风险地图、分析、编目和采矿展厅。
 
 - 2026-12-02 抚阳阶段性人工艺术验收 `882e41d` 的五处实地地景，冻结本批所用资产、艺术设色和镜头配置。3Q、Manono 东北部、Lakkor Tso 留待主要业务模块推进后再核。
 - 正式 `/map` 接入 React Router 懒加载、Expedition Atlas Shell 与图鉴总索引，支持馆藏双向下钻和浏览器历史。保留独立预览。真实业务、浏览器录屏及回归见[正式地图验收](docs/geological-expedition-atlas/mining-map-route.md)。
@@ -157,8 +159,8 @@
 
 ## 10. Next Action（动态）
 
-1. 等待抚阳对正式 `/map` 的本地集成统一人工验收。
-2. 下一批在明确授权后进入 Oculi Mundi 深度 REA 与 Gallery Engine。候选矿区暂留目录，生产发布按独立授权。
+1. 在独立入口等待抚阳对首页 H1 序章、空间总索引和交接节奏进行人工艺术验收。
+2. 首页真实内容层和正式接入留待后续授权。五处矿区、Terrain Engine、收藏室和成熟首页保持现行基线。
 
 ## 11. Known Issues（动态）
 
