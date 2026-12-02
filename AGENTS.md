@@ -103,6 +103,10 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-02 第一站精修保持 `58cbfd6` 的空间壳和文献链路。收藏室用羊皮纸、浅砂岩、胡桃木、黄铜和自然日光，矿物绿作为局部点缀。题名缩为馆藏铭牌。收藏柜采用拱格、雕花和铭牌，七册正面陈列并使用不同的矿物图版、装帧与蜡印。
+- 已接通实体双面曲纸翻页、左页核查手记、纸包锚点折页、真实发布年份筛选、墙图放大、实体台灯与桌面地球仪交互。Chronoscape MIT 适配、三版同视口证据和验收记录见 [收藏室精修](docs/geological-expedition-atlas/room-refinement.md)。
+- 精修复验：Playwright 30/30、PostgreSQL 4/4、类型检查与构建通过，8 个浏览器 axe A/AA 扫描为 0 条违规。
+
 - 2026-12-02 抚阳阶段确认 `6306b5c` 的三维书架、取书、开书、折页与真实文献联动，要求收藏室脱离旧模板。修订版已独立搭建 Expedition Atlas Shell，采用全视口场景、浮动图鉴总索引、研究工具和实体书页接管目录。详见 [新壳与本轮对照](docs/geological-expedition-atlas/scene-shell.md)。
 - 新壳验收记录：Playwright 29/29，PostgreSQL 4/4，桌面和模拟移动端共 10 个 axe A/AA 扫描为 0 条违规。
 
@@ -124,7 +128,7 @@
 
 ## 10. Next Action（动态）
 
-1. 停在文献图鉴收藏室，等待抚阳以 [独立预览与实际对照证据](docs/geological-expedition-atlas/scene-shell.md) 人工验收新版 Atlas Shell 与收藏室。
+1. 停在文献图鉴收藏室，等待抚阳以 [精修预览、三版对照和完整录屏](docs/geological-expedition-atlas/room-refinement.md) 人工验收收藏室精修。
 2. 首页、风险地图、采矿动画、其余业务模块及生产发布分别等待后续明确授权。
 
 

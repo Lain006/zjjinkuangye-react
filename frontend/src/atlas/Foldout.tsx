@@ -10,7 +10,7 @@ const columns = [0, 1, 2, 3]
 
 /* Chronoscape ui/Flight.tsx, © 2026 Ijlal Ahmad, MIT.
  * Its 4 × 2 accordion is retained, with reversible progress and a static image after the last fold. */
-export default function Foldout() {
+export default function Foldout({ inBook = false }: { inBook?: boolean }) {
   const trigger = useRef<HTMLButtonElement>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
@@ -38,7 +38,7 @@ export default function Foldout() {
     const hinges = Array.from(node.querySelectorAll<HTMLElement>('[data-fold-col]'))
     const lower = node.querySelector<HTMLElement>('[data-fold-row]')!
     let stage = node.parentElement!.getBoundingClientRect()
-    const start = trigger.current?.getBoundingClientRect()
+    const start = (trigger.current?.querySelector('.atlas-paper-packet') ?? trigger.current)?.getBoundingClientRect()
     function draw(now: number) {
       if (!node) return
       const target = unfolded ? 1 : 0
@@ -59,7 +59,7 @@ export default function Foldout() {
       const sy = start ? start.y + start.height / 2 - stage.top : stage.height / 2
       const x = sx + (stage.width / 2 - sx) * fly
       const y = sy + (stage.height / 2 - sy) * fly
-      const scale = (start ? Math.max(.17, Math.min(.65, start.width * 3 / stage.width)) : .4) * (1 - fly) + fly
+      const scale = (start ? Math.max(.17, Math.min(.82, start.width * 4 / stage.width)) : .4) * (1 - fly) + fly
       const openW = (1 + col.reduce((total, v) => total + v, 0)) * stage.width / 4
       const openH = (1 + row) * stage.height / 2
       node.style.transform = `translate3d(${x - openW * scale / 2}px,${y - openH * scale / 2}px,0) scale(${scale}) rotateZ(${-5 * (1 - fly)}deg)`
@@ -102,9 +102,9 @@ export default function Foldout() {
 
   return <>
     <button className="atlas-foldout-trigger" type="button" ref={trigger} onClick={open}>
-      <Map size={20} aria-hidden /><span><strong>南美洲地质图</strong><small>展开 USGS 地质图版</small></span><span aria-hidden>↗</span>
+      {inBook ? <i className="atlas-paper-packet" aria-hidden /> : <Map size={20} aria-hidden />}<span><strong>南美洲地质图</strong><small>展开 USGS 地质图版</small></span><span aria-hidden>↗</span>
     </button>
-    <dialog ref={dialog} className="atlas-foldout" aria-label="南美洲地质图折页" onClose={() => { if (!dialog.current?.open) trigger.current?.focus() }} onCancel={event => { event.preventDefault(); close() }}>
+    <dialog ref={dialog} className={inBook ? `atlas-foldout atlas-plate-flight${flat ? ' is-fully-open' : ''}` : 'atlas-foldout'} aria-label="南美洲地质图折页" onClose={() => { if (!dialog.current?.open) trigger.current?.focus() }} onCancel={event => { event.preventDefault(); close() }}>
       {viewing && <>
         <header>
           <div><h2>南美洲地质图</h2><a href={source} target="_blank" rel="noreferrer">美国地质调查局 · MF-868-A <ArrowUpRight size={14} aria-hidden /></a></div>

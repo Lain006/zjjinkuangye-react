@@ -1,6 +1,7 @@
 import { CanvasTexture, SRGBColorSpace } from 'three'
 
 import { numerals, volumes } from './edition'
+import { mineralArt } from './mineralArt'
 
 export function randomSequence(seed: number) {
   return () => {
@@ -34,14 +35,14 @@ export function bookTexture(index: number, topic: string, side: 'cover' | 'spine
   const volume = volumes[index]
   return imprint(w, h, c => {
     const paper = side === 'paper'
-    const ink = paper ? '#574634' : volume.foil
-    c.fillStyle = paper ? '#eadbbb' : volume.dye
+    const ink = side === 'spine' ? volume.foil : '#514031'
+    c.fillStyle = side === 'spine' ? volume.dye : '#e7cf9e'
     c.fillRect(0, 0, w, h)
     fibers(c, w, h, Math.round(19000 * w / 768), 122 + index)
     const wash = c.createLinearGradient(0, 0, w, h)
     wash.addColorStop(0, '#fff8d32a')
     wash.addColorStop(.48, '#00000000')
-    wash.addColorStop(1, '#150f0c65')
+    wash.addColorStop(1, side === 'spine' ? '#150f0c65' : '#70432144')
     c.fillStyle = wash
     c.fillRect(0, 0, w, h)
     c.strokeStyle = ink
@@ -63,13 +64,24 @@ export function bookTexture(index: number, topic: string, side: 'cover' | 'spine
       c.fillText('ZIJIN', w / 2, 838)
       return
     }
+    if (!paper) {
+      c.strokeStyle = volume.dye
+      c.lineWidth = 28
+      c.strokeRect(19,19,w-38,h-38)
+      c.strokeStyle = '#927347'
+      c.lineWidth = 2
+      c.strokeRect(58,52,w-116,h-104)
+    }
     c.font = '27px Georgia'
     c.fillText('Z I J I N   ·   F I E L D   A R C H I V E', w / 2, 123)
     c.font = 'bold 54px SimSun, serif'
-    c.fillText(topic, w / 2, 222, w * .78)
+    c.fillText(volume.title, w / 2, 215, w * .78)
+    c.font = '28px SimSun, serif'
+    c.fillText(topic, w / 2, 265, w * .78)
     c.font = '24px Georgia'
-    c.fillText(volume.english, w / 2, 274)
-    etching(c, w, h, index)
+    c.fillText(volume.english, w / 2, 309)
+    if (paper) etching(c, w, h, index)
+    else mineralArt(c, w, h, index)
     c.font = '52px Georgia'
     c.fillText(numerals[index], w / 2, 840)
     c.font = '24px Georgia'
@@ -146,7 +158,7 @@ export function endpaperTexture(index: number) {
 
 export function materialTexture(kind: 'wood' | 'plaster' | 'leaves' | 'stone') {
   return imprint(640, 640, c => {
-    const colors = { wood: '#70422b', plaster: '#b4a78a', leaves: '#d5c194', stone: '#696151' }
+    const colors = { wood: '#875637', plaster: '#dac39b', leaves: '#d5c194', stone: '#a78a64' }
     c.fillStyle = colors[kind]
     c.fillRect(0, 0, 640, 640)
     const random = randomSequence(518)
@@ -163,6 +175,19 @@ export function materialTexture(kind: 'wood' | 'plaster' | 'leaves' | 'stone') {
           else c.lineTo(x, value)
         }
         c.stroke()
+      }
+    }
+    if (kind === 'plaster') {
+      const wash = c.createLinearGradient(0,0,640,640)
+      wash.addColorStop(0,'#fff1c46e');wash.addColorStop(.52,'#fff1c400');wash.addColorStop(1,'#70421e30')
+      c.fillStyle=wash;c.fillRect(0,0,640,640)
+      for(let j=0;j<19;j++){
+        const x=j*34
+        c.fillStyle=j%2===0?'#9a7a4833':'#fff3ce28';c.fillRect(x,0,17,640)
+        c.fillStyle='#735d2a36';c.fillRect(x,0,1.1,640)
+        for(let y=20;y<640;y+=44){
+          c.strokeStyle='#997e4b30';c.beginPath();c.ellipse(x+9,y,3.4,8,0,0,Math.PI*2);c.stroke()
+        }
       }
     }
     if (kind === 'leaves') {

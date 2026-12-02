@@ -155,8 +155,8 @@ test('Atlas 壳覆盖视口，纸页接管目录，浮动索引和检索共用�
   await expect(paper).toBeVisible()
   await expect(paper).toHaveAttribute('data-leaf-ready', 'true')
   const projected = await paper.evaluate(node => ({
-    x: node.style.getPropertyValue('--leaf-x'),
-    h: node.style.getPropertyValue('--leaf-h'),
+    x: getComputedStyle(node).getPropertyValue('--leaf-x'),
+    h: getComputedStyle(node).getPropertyValue('--leaf-h'),
   }))
   expect(parseFloat(projected.x)).toBeGreaterThan(40)
   expect(parseFloat(projected.h)).toBeGreaterThan(40)
@@ -176,4 +176,53 @@ test('Atlas 壳覆盖视口，纸页接管目录，浮动索引和检索共用�
   await expect(page.getByRole('heading', { name: '检索结果' })).toBeVisible()
   await page.getByRole('button', { name: '沉浸勘探' }).click()
   await expect(page).toHaveURL(url => url.searchParams.get('q') === '跨境' && url.searchParams.get('mode') === 'explore')
+})
+
+test('年代索引沿用真实日期，墙图命中与台灯有效，右页翻动后左页保留核查线索', async ({ page }) => {
+  test.setTimeout(65000)
+  await page.setViewportSize({ width: 1440, height: 960 })
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const stats = await (await page.request.get('/api/v1/analytics')).json()
+  const year = stats.months.at(-1).label.slice(0, 4)
+  const dateRange = { dateFrom: year + '-01-01', dateTo: year + '-12-31' }
+  const yearStats = await (await page.request.get('/api/v1/analytics?' + new URLSearchParams(dateRange))).json()
+  await page.goto('/documents')
+  const room = page.getByRole('region', { name: '文献图鉴收藏室' })
+  const canvas = room.locator('canvas[data-atlas-webgl=ready]')
+  await expect(canvas).toBeVisible({ timeout: 30000 })
+  const ruler = room.getByRole('combobox', { name: '按发布年份筛选' })
+  await expect(ruler.getByRole('option', { name: year + ' 年' })).toHaveCount(1)
+  await ruler.selectOption(year)
+  await expect(page).toHaveURL(url => url.searchParams.get('dateFrom') === dateRange.dateFrom && url.searchParams.get('dateTo') === dateRange.dateTo)
+  await expect(room.getByRole('complementary', { name: '馆藏读签' })).toContainText(yearStats.total + ' 条文献')
+  await ruler.selectOption('')
+  await expect(page).toHaveURL(url => !url.searchParams.has('dateFrom') && !url.searchParams.has('dateTo'))
+
+  const bounds = (await canvas.boundingBox())!
+  const camera = new PerspectiveCamera(32, 1, .22, 55)
+  setRoomCamera(camera, bounds.width, bounds.height)
+  const wall = new Vector3(2.64, 3.38, -2.411).project(camera)
+  await page.mouse.click(bounds.x + (wall.x + 1) * bounds.width / 2, bounds.y + (1 - wall.y) * bounds.height / 2)
+  const inspection = page.getByRole('dialog', { name: '墙面地质图版' })
+  await expect(inspection).toBeVisible()
+  await expect(inspection.getByRole('img')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(inspection).toBeHidden()
+  await expect(room.getByRole('button', { name: '墙面地质图' })).toBeFocused()
+  const lamp = room.getByRole('button', { name: '台灯' })
+  await lamp.click()
+  await expect(lamp).toHaveAttribute('aria-pressed', 'true')
+  await lamp.click()
+
+  await volume(room, fund).click()
+  const desk = room.getByRole('region', { name: '图鉴阅读台' })
+  const entry = desk.locator('[data-atlas-record]').first()
+  await expect(entry).toBeVisible()
+  await Promise.all([
+    page.waitForFunction(() => document.querySelector<HTMLElement>('.atlas-room')?.dataset.pageTurning === 'true'),
+    entry.click(),
+  ])
+  await expect(room).toHaveAttribute('data-page-turning', 'false')
+  await expect(desk.getByRole('heading', { name: '正文摘录' })).toBeVisible()
+  await expect(room.getByRole('complementary', { name: '图鉴左页' }).getByRole('heading', { name: '核查笔记' })).toBeVisible()
 })

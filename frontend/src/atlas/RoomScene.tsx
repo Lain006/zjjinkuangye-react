@@ -1,14 +1,17 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ACESFilmicToneMapping, BoxGeometry, BufferGeometry, Euler, Group, PCFShadowMap, PerspectiveCamera,
-  Quaternion, Vector3, type Texture,
+  Quaternion, Vector3, type DirectionalLight, type HemisphereLight, type Texture,
 } from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { makeHeldPose, bookHeight, bookWidth, setRoomCamera } from './motion'
-import { bookTexture, endpaperTexture, imprint, materialTexture } from './textures'
+import { bookTexture, endpaperTexture, materialTexture } from './textures'
 import { damp } from './easing'
 import { volumes } from './edition'
+import { CabinetCarving } from './CabinetCarving'
+import RoomObjects, { WallSurvey } from './RoomObjects'
+import PaperTurn from './PaperTurn'
 
 type At = [number, number, number]
 export type RoomProps = {
@@ -22,10 +25,13 @@ export type RoomProps = {
   onReady: (topic: string | null) => void
   onLeaf: (x: number, y: number, width: number, height: number) => void
   onLamp: () => void
+  onMap: () => void
+  record: string | null
+  onTurn: (turning: boolean) => void
 }
 
 const hoverTravel = new Vector3(0, .05, .34)
-const homeTurn = new Euler(0, Math.PI / 2, 0)
+const homeTurn = new Euler(-.075, .050, 0)
 const cabinetX = -.86
 const brass = '#a78352'
 const lip = '#44271d'
@@ -112,12 +118,12 @@ function cabinetParts() {
 const cabinet = cabinetParts()
 
 const furnishings: Part[] = [
-  { at: [1.1, -.107, 0], size: [19, .21, 17], color: '#7b7062', map: 'stone' },
-  { at: [0, 3.3, -2.77], size: [20, 8, .18], color: '#677e75', map: 'plaster' },
+  { at: [1.1, -.107, 0], size: [19, .21, 17], color: '#b28b62', map: 'stone' },
+  { at: [0, 3.3, -2.77], size: [20, 8, .18], color: '#f0d7ae', map: 'plaster' },
   { at: [-5.26, 3.28, -2.61], size: [1.71, 2.69, .14], color: '#795336', map: 'wood' },
   { at: [-5.26, 3.28, -2.53], size: [1.51, 2.49, .065], color: '#6d6850' },
   ...[-5.63, -4.89].flatMap(x => [2.66, 3.9].map(y => ({
-    at: [x, y, -2.485] as At, size: [.69, 1.15, .021] as At, color: '#babc98',
+    at: [x, y, -2.485] as At, size: [.69, 1.15, .021] as At, color: '#f6dbad',
   }))),
   { at: [-5.26, 2.02, -2.42], size: [1.83, .10, .29], color: '#a88358', map: 'wood' },
   { at: [0, .54, -2.62], size: [20, 1.08, .13], color: '#554331', map: 'wood' },
@@ -141,39 +147,6 @@ const furnishings: Part[] = [
   })),
 ]
 
-function WallPlate() {
-  const plate = useMemo(() => imprint(1024, 1024, c => {
-    c.fillStyle = '#d9c6a0'
-    c.fillRect(0, 0, 1024, 1024)
-    c.strokeStyle = '#5c5a46'
-    c.lineWidth = 2
-    for (let i = 0; i < 44; i++) {
-      c.beginPath()
-      for (let x = 100; x <= 924; x += 4) {
-        const wave = Math.sin(x * .008 + i * .064) * 75 + Math.sin(x * .023 + i * .038) * 31
-        const y = 272 + i * 11 + wave + Math.sin(x * .004) * i * 2.9
-        if (x === 100) c.moveTo(x, y)
-        else c.lineTo(x, y)
-      }
-      c.stroke()
-    }
-    c.strokeRect(62, 62, 900, 900)
-    c.strokeRect(75, 75, 874, 874)
-    c.fillStyle = '#4c4131'
-    c.font = 'bold 46px SimSun, serif'
-    c.textAlign = 'center'
-    c.fillText('紫金山 · 岩层图式', 512, 164)
-    c.font = '24px Georgia'
-    c.fillText('Z I J I N S H A N   /   S T R A T A', 512, 207)
-    c.fillText('ILLUSTRATIVE SECTION', 512, 908)
-  }), [])
-  useEffect(() => () => plate.dispose(), [plate])
-  return <mesh position={[2.64, 3.38, -2.443]}>
-    <planeGeometry args={[1.58, 1.74]} />
-    <meshStandardMaterial map={plate} roughness={.93} />
-  </mesh>
-}
-
 function Instrument({ night, onLamp }: Pick<RoomProps, 'night' | 'onLamp'>) {
   return <>
     <group position={[3.61, 1.39, .03]} onClick={event => { event.stopPropagation(); onLamp() }}>
@@ -184,7 +157,7 @@ function Instrument({ night, onLamp }: Pick<RoomProps, 'night' | 'onLamp'>) {
       <mesh position={[0, .72, 0]}><cylinderGeometry args={[.44, .44, .65, 14]} /><meshBasicMaterial visible={false} /></mesh>
       <pointLight color="#ffbd70" intensity={night ? 8.8 : 2.4} position={[0, .49, 0]} distance={4.1} decay={2} />
     </group>
-    <group position={[2.33, 1.58, .45]} rotation={[0, -.4, 0]}>
+    <group position={[3.15, 1.53, .26]} rotation={[0, -.4, 0]}>
       <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
         <torusGeometry args={[.24, .024, 12, 32]} /><meshStandardMaterial color={brass} metalness={.6} roughness={.33} />
       </mesh>
@@ -196,8 +169,7 @@ function Instrument({ night, onLamp }: Pick<RoomProps, 'night' | 'onLamp'>) {
       </mesh>
       <mesh position={[0, -.18, 0]}><cylinderGeometry args={[.13, .19, .08, 18]} /><meshStandardMaterial color={brass} metalness={.6} roughness={.33} /></mesh>
     </group>
-    <Box at={[2.76, 1.39, .66]} size={[.66, .036, .41]} color="#c5af83" />
-    <Box at={[2.77, 1.421, .68]} size={[.64, .022, .39]} color="#e0d1ac" />
+
     <group position={[-3.98, 1.57, -1.92]}>
       <Box at={[0, -.068, 0]} size={[.61, .08, .41]} color="#4e3930" />
       {([[-.18, .10, .02], [.02, .17, -.06], [.19, .07, .04]] as At[]).map((at, i) => (
@@ -210,7 +182,7 @@ function Instrument({ night, onLamp }: Pick<RoomProps, 'night' | 'onLamp'>) {
   </>
 }
 
-function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick, onReady, onLeaf }: RoomProps & {
+function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick, onReady, onLeaf, record, onTurn }: RoomProps & {
   index: number; topic: string; leaves: Texture
 }) {
   const out = useRef<Group>(null)
@@ -263,7 +235,7 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
     root.position.z += Math.sin(Math.PI * s.transport) * .62
     root.position.y += Math.sin(Math.PI * s.transport) * .22
     root.quaternion.copy(temp.rot).slerp(pose.q, s.transport)
-    root.scale.setScalar(1 + (pose.scale - 1) * s.transport)
+    root.scale.setScalar(.91 + (pose.scale - .91) * s.transport)
     cover.rotation.y = -2.80 * s.cover
     if (isOpen && s.cover > .65) {
       root.updateMatrixWorld(true)
@@ -314,19 +286,51 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
           <planeGeometry args={[bookWidth, bookHeight]} />
           <meshStandardMaterial map={textures.cover} roughness={.72} />
         </mesh>
+        <mesh position={[hw, -.426, .04]} rotation={[Math.PI/2,0,0]}>
+          <cylinderGeometry args={[.064,.067,.024,20]} /><meshStandardMaterial color={index % 2 ? '#875044' : '#a0523b'} roughness={.48} />
+        </mesh>
+        <mesh position={[hw, -.426, .054]}><torusGeometry args={[.043,.004,7,22]} /><meshStandardMaterial color="#c18459" roughness={.59} /></mesh>
+        <mesh position={[hw, -.426, .031]}><boxGeometry args={[bookWidth,.031,.01]} /><meshStandardMaterial color={color} roughness={.82} /></mesh>
         <mesh position={[hw, 0, -coverDepth / 2 - .001]} rotation={[0, Math.PI, 0]}>
           <planeGeometry args={[bookWidth * .96, bookHeight * .968]} />
           <meshStandardMaterial key={inside ? 'printed' : 'paper'} map={inside?.lining} color={inside ? '#ffffff' : '#b7a57c'} roughness={.86} />
         </mesh>
       </group>
+      {isOpen && <PaperTurn page={record} still={still} visible={Boolean(inside)} ink={inside?.paper} onTurn={onTurn} />}
     </group>
     <mesh position={[at[0] + .11, at[1], at[2] + .49]}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); if (!active && e.pointerType !== 'touch') onHover(topic) }}
       onPointerOut={(e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); onHover(null) }}
       onClick={(e: ThreeEvent<MouseEvent>) => { e.stopPropagation(); if (!active) onPick(topic) }}>
-      <boxGeometry args={[.57, bookHeight + .11, .30]} />
+      <boxGeometry args={[.91, bookHeight + .11, .30]} />
       <meshBasicMaterial visible={false} />
     </mesh>
+  </>
+}
+
+function Daylight({ night, still }: Pick<RoomProps, 'night' | 'still'>) {
+  const sun = useRef<DirectionalLight>(null)
+  const fill = useRef<HemisphereLight>(null)
+  const invalidate = useThree(s => s.invalidate)
+  useEffect(()=>{invalidate()}, [night, still, invalidate])
+  useFrame((_, delta) => {
+    const lights = [sun.current, fill.current]
+    let moving = false
+    const targets = night ? [.65, 1.34] : [3.36, 2.2]
+    targets.forEach((target, i) => {
+      const light = lights[i]
+      if (!light) return
+      light.intensity = still ? target : damp(light.intensity,target,7,Math.min(delta,.12))
+      moving ||= Math.abs(light.intensity - target) > .01
+    })
+    if(moving) invalidate()
+  })
+  return <>
+    <hemisphereLight ref={fill} args={['#ffedcf', '#867568', 2.2]} />
+    <directionalLight ref={sun} color="#ffe5bb" intensity={3.36} position={[-4.8, 8, 4.8]} castShadow
+      shadow-mapSize={[2048, 2048]} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7}
+      shadow-normalBias={.028} shadow-bias={-.00022} />
+    <directionalLight color="#e3dfcd" intensity={.83} position={[4.6, 3.5, 3.5]} />
   </>
 }
 
@@ -343,15 +347,13 @@ function Room(props: RoomProps) {
     invalidate()
   }, [camera, size, invalidate, gl])
   return <>
-    <color attach="background" args={['#17241f']} />
-    <hemisphereLight args={['#d8dacf', '#515966', props.night ? .88 : 1.8]} />
-    <directionalLight color="#ffdbac" intensity={props.night ? .65 : 3.5} position={[-4.8, 8, 4.8]} castShadow
-      shadow-mapSize={[2048, 2048]} shadow-camera-left={-7} shadow-camera-right={7} shadow-camera-top={7} shadow-camera-bottom={-7}
-      shadow-normalBias={.035} shadow-bias={-.00022} />
-    <directionalLight color="#a6c9c4" intensity={props.night ? .65 : 1.0} position={[4.6, 3.5, 3.5]} />
+    <color attach="background" args={['#d5b991']} />
+    <Daylight night={props.night} still={props.still} />
     <Batch parts={furnishings} textures={textures} />
-    <WallPlate />
+    <Suspense fallback={null}><WallSurvey onMap={props.onMap} /></Suspense>
     <Batch parts={cabinet} textures={textures} />
+    <CabinetCarving />
+    <RoomObjects still={props.still} />
     <Instrument night={props.night} onLamp={props.onLamp} />
     {props.topics.map((topic, index) => <RoomBook key={topic} topic={topic} index={index} leaves={textures.leaves} {...props} />)}
   </>

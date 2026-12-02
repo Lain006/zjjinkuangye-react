@@ -38,10 +38,10 @@ export function setRoomCamera(camera: PerspectiveCamera, width: number, height: 
   const compact = width < 740
   camera.fov = compact ? 45 : aspect < 1.1 ? 43 : 40
   camera.aspect = aspect
-  const distance = compact ? Math.max(9, 5.3 / (2 * Math.tan(Math.PI / 8) * aspect)) : 9.8
-  const target = compact ? -.88 : -1.4
+  const distance = compact ? Math.max(9, 5.3 / (2 * Math.tan(Math.PI / 8) * aspect)) : 10
+  const target = compact ? -.88 : -1.15
   camera.position.set(target + (compact ? .16 : .75), compact ? 3.2 : 3.35, distance)
-  camera.lookAt(target, compact ? 2.42 : 2.45, -.20)
+  camera.lookAt(target, compact ? 2.58 : 2.66, -.20)
   camera.updateProjectionMatrix()
   camera.updateMatrixWorld(true)
 }

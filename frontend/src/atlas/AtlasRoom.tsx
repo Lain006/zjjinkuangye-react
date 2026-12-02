@@ -1,10 +1,13 @@
 import { Component, lazy, Suspense, useRef, useState, type ReactNode } from 'react'
-import { BookOpen, Lightbulb, RotateCcw } from 'lucide-react'
+import { BookOpen, Lightbulb, Map, RotateCcw } from 'lucide-react'
 import { topicOptions } from '../../../backend/src/topics'
 import type { Tally } from '../api'
 import { useStageMotion } from '../stageMotion'
 import { numerals, volumes } from './edition'
+import AtlasChronology from './AtlasChronology'
+import WallMapInspection from './WallMapInspection'
 import './atlas.css'
+import './room-refinement.css'
 
 const Scene = lazy(() => import('./RoomScene'))
 
@@ -39,27 +42,35 @@ export function AtlasVolumes({ active, tallies, onPick, onHover }: {
   </nav>
 }
 
-export default function AtlasRoom({ active, tallies, total, children, pick, close, hover, setHover, sourceNote, allowCanvas, onReady, ready }: {
+export default function AtlasRoom({ active, tallies, total, children, pick, close, hover, setHover, sourceNote, allowCanvas, onReady, ready, record, notes, scope, from, to, onYear }: {
   active: string | null; tallies?: Tally[]; total?: number; children: ReactNode
   pick: (topic: string) => void; close: () => void; hover: string | null; setHover: (topic: string | null) => void
-  sourceNote: ReactNode; allowCanvas: boolean; ready: boolean; onReady: (topic: string | null) => void
+  sourceNote: ReactNode; notes: ReactNode; record: string | null; scope: string; from: string; to: string; onYear: (year: string) => void
+  allowCanvas: boolean; ready: boolean; onReady: (topic: string | null) => void
 }) {
   const [night, setNight] = useState(false)
   const leaf = useRef<HTMLDivElement>(null)
+  const leftPage = useRef<HTMLElement>(null)
+  const room = useRef<HTMLElement>(null)
+  const wallTrigger = useRef<HTMLButtonElement>(null)
+  const [inspectWall, setInspectWall] = useState(false)
+
   const [projectedTopic, setProjectedTopic] = useState<string | null>(null)
   const motion = useStageMotion()
+  const showPaper = !allowCanvas || (ready && projectedTopic === active)
   const focus = active ?? hover
   const i = topicOptions.findIndex(topic => topic === focus)
   const count = tallies && focus ? tallies.find(tally => tally.label === focus)?.count ?? 0 : undefined
   const fallback = <div className="atlas-no-webgl" data-scene-unavailable=""><strong>可从分册索引取书</strong><span>当前图形环境无法显示三维收藏室。</span></div>
   const lamp = () => setNight(value => !value)
 
-  return <section className="atlas-room" aria-label="文献图鉴收藏室" data-active={active ? 'true' : 'false'}>
+  return <section ref={room} className="atlas-room" aria-label="文献图鉴收藏室" data-active={active ? 'true' : 'false'}>
     <div className="atlas-scene" data-hover={hover !== null && !active} onPointerLeave={() => setHover(null)}>
       {allowCanvas ? <SceneBoundary fallback={fallback}>
         <Suspense fallback={<div className="atlas-no-webgl">正在照亮收藏室</div>}>
           <Scene topics={topicOptions} active={active} hover={hover} still={motion !== 'running'}
-            onPick={pick} onHover={setHover} onReady={topic => { setProjectedTopic(topic); onReady(topic) }} night={night} onLamp={lamp}
+            onPick={pick} onHover={setHover} onReady={topic => { setProjectedTopic(topic); if (room.current) room.current.dataset.pageTurning = 'false'; onReady(topic) }} night={night} onLamp={lamp} onMap={() => setInspectWall(true)} record={record}
+            onTurn={turning => { if (room.current) room.current.dataset.pageTurning = String(turning) }}
             onLeaf={(x, y, width, height) => {
               const style = leaf.current?.style
               if (!style) return
@@ -75,21 +86,33 @@ export default function AtlasRoom({ active, tallies, total, children, pick, clos
     <div className="atlas-room-inscription" data-reading={Boolean(active)}>
       <div className="atlas-room-platen" aria-hidden><span /><i /><span /></div>
       <p className="atlas-room-subtitle">The Archive Room</p>
-      <h1 aria-label="文献图鉴收藏室，合规文献库">文献图鉴<br className="atlas-title-break" />收藏室</h1>
+      <h1 aria-label="文献图鉴收藏室，合规文献库">文献图鉴收藏室</h1>
       {!active && <aside className="atlas-label" aria-label="馆藏读签">
         {focus ? <><p className="atlas-label-overline">图鉴 {numerals[i]}</p><h2>{focus}</h2>
           <p>{count === undefined ? '正在读取馆藏' : `馆藏 ${count} 条文献`}{sourceNote}</p></> :
           <p>{total === undefined ? '' : `${topicOptions.length} 册 · ${total} 条文献`}<span>从书架取册，或选择下方分册。</span></p>}
       </aside>}
     </div>
-    {!active && <button type="button" className="atlas-lamp" onClick={lamp} aria-pressed={night}><Lightbulb size={17} aria-hidden /> 台灯</button>}
-    {active && <div ref={leaf} className="atlas-desk-panel" role="region" aria-label="图鉴阅读台" data-leaf-ready={!allowCanvas || (ready && projectedTopic === active)}>
-      <div className="atlas-desk-bar">
-        <span><BookOpen size={17} aria-hidden />{active}</span>
-        <button type="button" className="atlas-action" onClick={close}>合书归架 <RotateCcw size={15} aria-hidden /></button>
-      </div>
-      {children}
+    {!active && <div className="atlas-object-controls">
+      <button ref={wallTrigger} type="button" className="atlas-object-action" onClick={()=>setInspectWall(true)}><Map size={16} aria-hidden /> 墙面地质图</button>
+      <button type="button" className="atlas-object-action" onClick={lamp} aria-pressed={night}><Lightbulb size={17} aria-hidden /> 台灯</button>
     </div>}
+    <WallMapInspection open={inspectWall} close={() => { setInspectWall(false); requestAnimationFrame(() => wallTrigger.current?.focus()) }} />
+    {active && <div ref={leaf} className="atlas-spread" data-leaf-ready={showPaper}>
+      <aside ref={leftPage} tabIndex={-1} className="atlas-left-panel" aria-label="图鉴左页">{notes}</aside>
+      <div className="atlas-desk-panel" role="region" aria-label="图鉴阅读台" data-leaf-ready={showPaper}>
+        <div className="atlas-desk-bar">
+          <span><BookOpen size={17} aria-hidden />{active}</span>
+          <button type="button" className="atlas-action atlas-note-jump" onClick={() => {
+            leftPage.current?.focus({ preventScroll: true })
+            leftPage.current?.scrollIntoView({ block: 'start', behavior: 'instant' })
+          }}>手记</button>
+          <button type="button" className="atlas-action" onClick={close}>合书归架 <RotateCcw size={15} aria-hidden /></button>
+        </div>
+        {children}
+      </div>
+    </div>}
+    <AtlasChronology topics={topicOptions} scope={scope} focus={focus} from={from} to={to} onYear={onYear} onHover={setHover} onPick={pick} />
     <AtlasVolumes active={active} tallies={tallies} onPick={pick} onHover={setHover} />
   </section>
 }

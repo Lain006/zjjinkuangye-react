@@ -33,3 +33,5 @@
 - 2026-12-02 地质勘探图鉴第一站从成熟 React V1 `c45f338` 创建 `feat/geological-expedition-atlas`，实际采用 React Three Fiber + Three.js 移植 Chronoscape 的相机反投影、取书姿态和合批，使用项目原创三维图室，真实 DOM 共用 `mode/topic/page/record` 与原 API。USGS 图版来源、MIT 声明、独立 PostgreSQL 预览和复验方式见 `docs/geological-expedition-atlas/station-01.md`。第一站交付后等待人工验收。
 
 - 2026-12-02 抚阳确认 `6306b5c` 的收藏室交互工程，要求按 Scene as Interface 重做界面。Atlas Shell 仅接管收藏室与文献详情路由，独立全视口、索引和导航，桌面 DOM 目录投影贴合实体右页，手机为独立构图。原地层背景和其他模块作为原版成果保留。交付与验收见 `docs/geological-expedition-atlas/scene-shell.md`。
+
+- 2026-12-02 第一站美术精修沿用 `58cbfd6` 的空间壳。全屏主色以羊皮纸、砂岩和日光为主，矿物绿限于局部。MIT 改作的拱形柜格、正面装帧、曲纸翻页、折页、发布年代索引和可操作藏品均集中在旧收藏室路由，出处和实际验证见 `docs/geological-expedition-atlas/room-refinement.md`。

@@ -295,6 +295,9 @@ export function LibraryPage() {
   const visiblePage = outOfBounds ? undefined : results?.page
   const scope = new URLSearchParams(params)
   scope.delete('topic')
+  const chronologyScope = new URLSearchParams(scope)
+  chronologyScope.delete('dateFrom')
+  chronologyScope.delete('dateTo')
   const analytics = useApi<Analytics>(withQuery('/analytics', scope))
   const tallies = analytics.status === 'ready' ? analytics.data.topics : undefined
 
@@ -377,6 +380,8 @@ export function LibraryPage() {
     if (target.reading) {
       const desk = document.querySelector('.atlas-desk-panel')
       if (desk) desk.scrollTop = 0
+      const spread = document.querySelector('.atlas-spread')
+      if (spread) spread.scrollTop = 0
     }
     node.focus({ preventScroll: true })
     if (target.reading !== undefined) node.scrollIntoView({ block: 'nearest', behavior: 'instant' })
@@ -403,6 +408,14 @@ export function LibraryPage() {
   const paging = intended(params)
   if (record) paging.set('record', record)
   const fold = <Suspense fallback={null}><Foldout /></Suspense>
+  const currentDocument = record ? results?.items.find(doc => doc.id === record) : undefined
+
+  function filterYear(year: string) {
+    const next = changeFilter(params, 'dateFrom', year ? year + '-01-01' : '')
+    if (year) next.set('dateTo', year + '-12-31')
+    else next.delete('dateTo')
+    apply(next)
+  }
 
   const handleEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], [role="dialog"]')) return
@@ -452,6 +465,22 @@ export function LibraryPage() {
       {explore && !active && documents.status === 'error' && <div className="expedition-room-error">{loadState}</div>}
       {explore && <AtlasRoom active={active} tallies={tallies} total={analytics.status === 'ready' ? analytics.data.total : undefined}
         pick={pick} close={close} hover={hover} setHover={value => { if (!focusTarget.current || !value) setHover(value) }} allowCanvas={allowCanvas} ready={settled === active || !allowCanvas} onReady={setSettled}
+        record={record} scope={chronologyScope.toString()} from={params.get('dateFrom') ?? ''} to={params.get('dateTo') ?? ''} onYear={filterYear}
+        notes={<>
+          <span className="atlas-notebook-index">Zijin Field Archive</span>
+          <h2>{currentDocument ? '核查笔记' : '分册手记'}</h2>
+          {currentDocument ? <>
+            <h3>{currentDocument.title}</h3>
+            <p>{currentDocument.sourceName} · {displayDate(currentDocument.publishDate)}</p>
+            {currentDocument.evidenceLocator && <p className="atlas-note-locator">{currentDocument.evidenceLocator}</p>}
+            {currentDocument.summary && <p>{currentDocument.summary}</p>}
+          </> : <>
+            <h3>{active}</h3>
+            <p>{results && !outOfBounds ? `本册当前范围共 ${results.total} 条文献。` : '等待核对馆藏条目。'}</p>
+            <p>右页目录按采集顺序编排。选取条目后，左页保留文献来源与证据定位。</p>
+          </>}
+          {active === mapVolume && <Suspense fallback={null}><Foldout inBook /></Suspense>}
+        </>}
         sourceNote={hover && <ShelfSource topic={hover} scope={scope} />}>
         {record ? <DeskRecord id={record} back={() => selectRecord(null, true)} detail={detail(record)} /> :
           <div className="atlas-desk-body" data-book-open={settled === active || !allowCanvas}
@@ -473,7 +502,6 @@ export function LibraryPage() {
               }} />
               <PageControls data={results} label="文献分页" href={target => pageUrl(paging, target)} />
             </div>}
-            {active === mapVolume && fold}
           </div>}
       </AtlasRoom>}
     </ExpeditionShell>
