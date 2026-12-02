@@ -26,10 +26,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('raw', type=Path)
     parser.add_argument('out', type=Path)
+    parser.add_argument('--slug', default='zijinshan')
+    parser.add_argument('--bounds', nargs=4, type=float, metavar=('W','S','E','N'),
+                        default=[116.356,25.142,116.464,25.239])
+    parser.add_argument('--quarry', help='Only rasterise this named and reviewed OSM way')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    west, east = 116.356, 116.464
-    south, north = 25.142, 25.239
+    west,south,east,north = args.bounds
+    assert west<east and south<north
     sources = ['elevation-direct.tif', 'cover.tif', 'roads.osm', 'land.json']
     with Image.open(args.raw/sources[0]) as dem:
         heights = sample(dem, (west,east), (south,north), Image.Resampling.BILINEAR)
@@ -60,7 +64,8 @@ def main():
         if len(coordinates)<2 or None in coordinates:
             continue
         line = [((lon-west)/(east-west)*640,(north-lat)/(north-south)*640) for lon,lat in coordinates]
-        if tags.get('landuse') == 'quarry' and coordinates[0] == coordinates[-1] and len(coordinates)>3:
+        if (tags.get('landuse') == 'quarry' and coordinates[0] == coordinates[-1] and len(coordinates)>3
+                and (args.quarry is None or way.attrib['id']==args.quarry)):
             ImageDraw.Draw(footprint).polygon(line,fill=255)
             quarry_ids.append(way.attrib['id'])
         highway = tags.get('highway')
@@ -76,11 +81,11 @@ def main():
     rgba[:,:,0] = z//256
     rgba[:,:,1] = z%256
     rgba[:,:,2] = cat
-    Image.fromarray(rgba).save(args.out/'zijinshan-surface.png',optimize=True)
+    Image.fromarray(rgba).save(args.out/f'{args.slug}-surface.png',optimize=True)
     osm_grid = np.zeros((320,320,3), dtype=np.uint8)
     osm_grid[:,:,0] = np.asarray(roads.resize((320,320),Image.Resampling.LANCZOS))
     osm_grid[:,:,1] = np.asarray(footprint.resize((320,320),Image.Resampling.BOX))
-    Image.fromarray(osm_grid).save(args.out/'zijinshan-osm.png',optimize=True)
+    Image.fromarray(osm_grid).save(args.out/f'{args.slug}-osm.png',optimize=True)
 
     outline = json.loads((args.raw/sources[3]).read_text(encoding='utf-8'))
     rings = []
@@ -101,7 +106,8 @@ def main():
         'verticalKm':round((north-south)*111.195,3), 'roadWaysRead':road_count, 'quarryWayIds':quarry_ids,
         'inputSha256':{src:hashlib.file_digest((args.raw/src).open('rb'),'sha256').hexdigest() for src in sources},
     }
-    (args.out/'surface-metadata.json').write_text(json.dumps(metadata, indent=2)+'\n',encoding='utf-8')
+    metadata_name='surface-metadata.json' if args.slug=='zijinshan' else f'{args.slug}-metadata.json'
+    (args.out/metadata_name).write_text(json.dumps(metadata, indent=2)+'\n',encoding='utf-8')
     print(metadata)
 
 

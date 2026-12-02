@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { transaction } from './db.ts'
 import { completeDocument } from './model.ts'
+import { courseWeights } from './atlasCourseModel.ts'
 import { knownTopic, otherTopic, resolveTopic, topicAliases } from './topics.ts'
 import type { Document, DocumentInput, DocumentStatus, Facet, Filters, ListFilters } from './model.ts'
 
@@ -145,6 +146,43 @@ export async function getDocument(pool: Pool, id: string, publishedOnly: boolean
   const result = await pool.query<DocumentRow>(`SELECT ${columns} FROM documents
     WHERE id = $1 AND ($2::boolean = false OR status = 'published')`, [id, publishedOnly])
   return result.rows[0] ? present(mapDocument(result.rows[0])) : null
+}
+
+const courseRiskJoin = `r.document_id = d.id AND r.legacy_id = d.legacy_id AND
+  r.matched_source_url = d.source_url AND r.matched_publish_date IS NOT DISTINCT FROM d.publish_date`
+
+export async function getAtlasRisk(pool: Pool, filters: Filters) {
+  const { values, topicColumn, where, dimensions } = baseFilter(filters, 'published')
+  const { region, category, topic, source_type: sourceType } = dimensions
+  const result = await pool.query(`WITH base AS (
+    SELECT *, ${topicColumn} AS resolved_topic FROM documents WHERE ${where}
+  ), filtered AS (
+    SELECT * FROM base WHERE ${region} AND ${category} AND ${topic} AND ${sourceType}
+  ), groups AS (
+    SELECT CASE WHEN grouping(d.region)=1 THEN NULL ELSE d.region END AS label,
+      count(d.id)::int AS total, count(r.document_id)::int AS tagged,
+      count(*) FILTER (WHERE r.level='高')::int AS high,
+      count(*) FILTER (WHERE r.level='中')::int AS medium,
+      count(*) FILTER (WHERE r.level='低')::int AS low,
+      (count(d.id)-count(r.document_id))::int AS unassessed,
+      round(avg(CASE r.level WHEN '高' THEN 3 WHEN '中' THEN 2 WHEN '低' THEN 1 END)*33)::int AS "mapIndex",
+      round(avg(r.score))::int AS "courseScore"
+    FROM filtered d LEFT JOIN atlas_course_risk r ON ${courseRiskJoin}
+    GROUP BY GROUPING SETS ((d.region), ())
+  ) SELECT
+    (SELECT to_jsonb(groups)-'label' FROM groups WHERE label IS NULL) AS overall,
+    COALESCE((SELECT jsonb_agg(groups ORDER BY total DESC,label) FROM groups WHERE label IS NOT NULL),'[]') AS regions`,values)
+  return {model:'legacy-course-vue-06e241c',weights:courseWeights,...result.rows[0]}
+}
+
+export async function getAtlasRiskRecord(pool:Pool,id:string) {
+  const result=await pool.query(`SELECT r.legacy_id AS "legacyId", r.source_revision AS "sourceRevision",
+    r.original_region AS "originalRegion", r.original_country AS "originalCountry",
+    r.original_source_url AS "originalSourceUrl", r.original_publish_date::text AS "originalPublishDate",
+    r.level,r.rationale,r.legal,r.financial,r.operational,r.reputation,r.score
+    FROM documents d JOIN atlas_course_risk r ON ${courseRiskJoin}
+    WHERE d.id=$1 AND d.status='published'`,[id])
+  return result.rows[0]??null
 }
 
 const documentValues = (doc: Document) => [

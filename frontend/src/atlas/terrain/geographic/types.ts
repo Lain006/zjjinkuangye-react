@@ -8,6 +8,7 @@ export type AtlasSite = {
   id:string; label:string; region:string; areaLabel:string; point:GeoPoint
   raster:string; geography:string; bounds:readonly [number,number,number,number]
   sizeKm:readonly [number,number]; minElevation:number
+  quarryNote?:string
   viewpoints: readonly Viewpoint[]
   evidence: readonly SiteEvidence[]
 }

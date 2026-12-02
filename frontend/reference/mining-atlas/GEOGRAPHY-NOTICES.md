@@ -19,3 +19,9 @@ ESA WorldCover 10 m 2021 v200, [DOI 10.5281/zenodo.7254221](https://doi.org/10.5
 ## World outlines
 
 Made with [Natural Earth](https://www.naturalearthdata.com/about/terms-of-use/), v5.1.2, 1:110m physical land, public domain. The simplified graphic excludes the Antarctic area south of its viewport and draws coastlines without national boundary claims.
+
+The selection layer uses the same release's 1:110m Admin 0 Countries reference outlines. The administrative outline layer is separate from the document catalogue.
+
+## Veliki Krivelj
+
+The second scene uses the same licenses and derivation as the Zijinshan scene. It crops Copernicus tile N44_00_E022_00 and WorldCover v200 tile N42E021. The separate `krivelj-osm.png` derivative contains roads and [OSM way 209984061](https://www.openstreetmap.org/way/209984061), © OpenStreetMap contributors, ODbL 1.0. The outline is a public map reference. See the [RESEERVE mineral register table](https://reseerve.eu/upload/content/87/d-6-1_reseerve-website-version_final_mr.pdf#page=136) for the representative site point.

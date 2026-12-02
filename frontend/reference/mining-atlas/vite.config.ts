@@ -18,7 +18,7 @@ export default defineConfig({
   },
   server:{
     proxy:{
-      '/api':{target:process.env.VITE_API_PROXY_TARGET??'http://127.0.0.1:3049',changeOrigin:true},
+      '/api':{target:process.env.VITE_API_PROXY_TARGET??'http://127.0.0.1:3051',changeOrigin:true},
     },
   },
 })

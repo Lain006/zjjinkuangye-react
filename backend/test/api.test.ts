@@ -42,7 +42,8 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
 
   try {
     await controlPool.query(`CREATE SCHEMA ${schema}`)
-    assert.deepEqual(await migrate(pool), ['001_initial.sql', '002_document_editorial.sql', '003_evidence_source_url.sql'])
+    assert.deepEqual(await migrate(pool), ['001_initial.sql', '002_document_editorial.sql',
+      '003_evidence_source_url.sql', '004_atlas_course_risk.sql'])
     assert.deepEqual(await migrate(pool), [])
     const seeds = [{ ...sample, legacyId: 1, status: 'published' },
       { ...sample, sourceUrl: 'https://example.com/legacy', legacyId: 2 }]
@@ -75,6 +76,21 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     assert.equal((await request('/documents?page=-1')).status, 400)
     assert.equal((await request('/documents?pageSize=51')).status, 400)
     assert.equal((await (await request('/documents')).json()).pageSize, 20)
+    const noRisk = await (await request('/atlas/risk')).json()
+    assert.equal(noRisk.overall.unassessed, 1)
+    assert.equal(noRisk.overall.mapIndex, null)
+    await pool.query(`INSERT INTO atlas_course_risk (document_id,legacy_id,source_revision,
+      matched_source_url,matched_publish_date,original_region,original_country,original_source_url,
+      level,rationale,legal,financial,operational,reputation,score)
+      VALUES ('legacy-1',1,'fixture',$1,'2026-07-01','海南自贸港','中国',$1,'高','课程理由',90,40,58,20,56)`, [sample.sourceUrl])
+    const riskScoped = await (await request('/atlas/risk?dateFrom=2026-07-01&dateTo=2026-07-31')).json()
+    assert.equal(riskScoped.overall.total, 1)
+    assert.equal(riskScoped.overall.high, 1)
+    assert.equal(riskScoped.overall.mapIndex, 99)
+    assert.equal((await (await request('/atlas/risk/legacy-1')).json()).record.rationale, '课程理由')
+    assert.equal((await request('/atlas/risk/legacy-2')).status, 404)
+    await pool.query("UPDATE atlas_course_risk SET matched_source_url='https://example.com/previous' WHERE legacy_id=1")
+    assert.equal((await (await request('/atlas/risk/legacy-1')).json()).record, null)
     assert.equal((await request('/admin/documents')).status, 401)
     assert.equal((await request('/admin/session', 'POST', { password: credentials }, { origin: 'https://unrelated.invalid' })).status, 403)
     const login = await request('/admin/session', 'POST', { password: credentials })

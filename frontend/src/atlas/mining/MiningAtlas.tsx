@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointer } from 'react'
-import { type Analytics, useApi, withQuery } from '../../api'
+import { type Analytics, type DocumentList, useApi, withQuery } from '../../api'
 import { useStageMotion } from '../../stageMotion'
 import { createAtlasScene, type AtlasScene } from '../terrain/geographic/atlasScene'
 import { atlasPoint, sites, type AtlasSite, type AtlasView, type GeoPoint } from './catalogue'
 import { EvidenceDesk, evidenceParams, type EvidenceFilter } from './EvidenceDesk'
 import { loadGround } from '../terrain/geographic/ground'
 import { WorldPlate } from './WorldPlate'
+import { atlasRelations, type AtlasRelation } from './relations'
+import type { AtlasRisk } from './risk'
 import geographicNotices from '../../../reference/mining-atlas/GEOGRAPHY-NOTICES.md?url'
 
 const views:Record<AtlasView,string>={world:'全球总图',survey:'区域测绘',field:'地景踏勘'}
@@ -14,7 +16,13 @@ const firstSite=sites[0]
 function readFilters():EvidenceFilter{
   const query=new URLSearchParams(window.location.search)
   const year=query.get('year')??''
-  return {q:(query.get('q')??'').slice(0,160),region:(query.get('region')??'').slice(0,80),year:/^[1-9]\d{3}$/.test(year)?year:''}
+  const formerYear=/^[1-9]\d{3}$/.test(year)?year:''
+  return {
+    q:(query.get('q')??'').slice(0,160),region:(query.get('region')??'').slice(0,80),
+    topic:(query.get('topic')??'').slice(0,80),sourceType:(query.get('sourceType')??'').slice(0,80),
+    dateFrom:query.get('dateFrom')??(formerYear?formerYear+'-01-01':''),
+    dateTo:query.get('dateTo')??(formerYear?formerYear+'-12-31':''),
+  }
 }
 
 export function MiningAtlas(){
@@ -26,6 +34,7 @@ export function MiningAtlas(){
   const [angle,setAngle]=useState(0)
   const [tour,setTour]=useState(0)
   const [index,setIndex]=useState(false)
+  const [relation,setRelation]=useState<AtlasRelation|null>(null)
   const [filter,setFilter]=useState<EvidenceFilter>(readFilters)
   const [page,setPage]=useState(1)
   const [selected,setSelected]=useState('')
@@ -41,20 +50,20 @@ export function MiningAtlas(){
   const drag=useRef<{x:number;y:number;distance:number}|null>(null)
   const canExplore=ready==='ready'
   const all=useApi<Analytics>('/analytics')
+  const sources=useApi<DocumentList>('/documents?pageSize=1')
   const geography=useApi<Analytics>(withQuery('/analytics',evidenceParams({...filter,region:''})))
-  const filtered=useApi<Analytics>(withQuery('/analytics',evidenceParams(filter)))
-  const regions=geography.status==='ready'?geography.data.regions:[]
-  const total=filtered.status==='ready'?filtered.data.total:null
+  const mapRisk=useApi<AtlasRisk>(withQuery('/atlas/risk',evidenceParams({...filter,region:''})))
+  const deskRisk=useApi<AtlasRisk>(withQuery('/atlas/risk',evidenceParams(filter)))
+  const displayed=geography.status==='ready'?geography.data.regions:[]
+  const total=geography.status==='ready'?(filter.region?displayed.find(item=>item.label===filter.region)?.count??0:geography.data.total):null
   const allRegions=all.status==='ready'?all.data.regions:[]
+  const regions=allRegions.map(item=>({...item,count:displayed.find(row=>row.label===item.label)?.count??0}))
   const yearSummary=all.status==='ready'?all.data:undefined
   const knownRegion=site.region===filter.region||!filter.region
 
   useEffect(()=>{
-    const query=new URLSearchParams()
-    if(filter.q)query.set('q',filter.q)
-    if(filter.region)query.set('region',filter.region)
-    if(filter.year)query.set('year',filter.year)
-    history.replaceState(null,'',location.pathname+(query.size?'?'+query.toString():'')+location.hash)
+    const query=evidenceParams(filter)
+    history.replaceState(history.state,'',location.pathname+(query.size?'?'+query.toString():'')+location.hash)
   },[filter])
 
   useEffect(()=>{
@@ -131,6 +140,7 @@ export function MiningAtlas(){
     if(next==='world'){setPaint(false);setAngle(0);setPin(null);scene.current?.mark(null)}
   }
   function openSite(next:AtlasSite){
+    setRelation(null)
     if(next.id!==site.id){setReady('loading');setSite(next);setPin(null)}
     updateFilter({region:next.region})
     moveTo('survey')
@@ -147,12 +157,17 @@ export function MiningAtlas(){
     setTour(1)
   }
   function pickRegion(region:string){
+    setRelation(null)
     updateFilter({region})
     setIndex(true)
   }
   function closeIndex(){
     setIndex(false)
     indexButton.current?.focus()
+  }
+  function openRelation(value:AtlasRelation){
+    setRelation(value)
+    setIndex(true)
   }
   function pointerMove(event:ReactPointer<HTMLCanvasElement>){
     if(drag.current&&view==='field'){
@@ -226,7 +241,9 @@ export function MiningAtlas(){
         }}/>
       <div className="atlas-world-wrap" inert={regionShown} aria-hidden={regionShown}
         style={{'--loupe-x':loupe.x/1296*100+'%','--loupe-y':loupe.y/540*100+'%'} as React.CSSProperties}>
-        <WorldPlate regions={regions} sites={sites} selected={filter.region} onSite={openSite} onRegion={pickRegion}/>
+        <WorldPlate regions={geography.status==='ready'?regions:[]} sites={sites} selected={filter.region}
+          risk={mapRisk.status==='ready'?mapRisk.data:undefined} motion={!reduced}
+          relations={atlasRelations} onRelation={openRelation} onSite={openSite} onRegion={pickRegion}/>
       </div>
       <div className="atlas-engraved-frame" aria-hidden="true"/>
       {regionShown&&<div className="atlas-survey-grid" aria-hidden="true"/>}
@@ -242,21 +259,27 @@ export function MiningAtlas(){
       {regionShown&&<>
         {hover&&view==='survey'&&<span className="atlas-survey-hover" aria-hidden="true" style={{left:hover.x,top:hover.y}}/>}
         <button className="atlas-ground-mark" ref={mark} type="button" data-visible="false"
-          aria-label={pin?'恢复'+site.label.replace(/金铜矿$/,'')+'主测点':'查看'+site.label+'原始来源'} onClick={()=>{
+          aria-label={pin?'恢复矿区主测点':'查看'+site.label+'原始来源'} onClick={()=>{
             if(pin){setPin(null);scene.current?.mark(null)}else {updateFilter({region:site.region});setIndex(true)}
           }}><i aria-hidden="true"/><span>{pin?.quarry?'OSM 采掘图斑':pin?'地表读数':site.label}
-            <b>{pin?(pin.quarry?'待补绘 · ':'')+Math.round(pin.meters)+' m':'矿区原始来源 ↗'}</b></span></button>
+            <b>{pin?(pin.quarry?(site.quarryNote??'待补绘')+' · ':'')+Math.round(pin.meters)+' m':'矿区原始来源 ↗'}</b></span></button>
         <div className="atlas-compass" aria-hidden="true"><b>N</b><i ref={heading}>↑</i></div>
         <div className="atlas-scale" ref={scale} hidden aria-label="区域比例尺一公里"><span>0</span><span>1 km</span></div>
         <div className="atlas-coordinate">WGS84 · {pin||hover?'':'约 '}{scaleLabel.lat.toFixed(4)}°N{'  '}{scaleLabel.lon.toFixed(4)}°E</div>
       </>}
-      {view==='world'&&<div className="atlas-map-legend"><span><i/>已发布馆藏地区</span><span><b>◇</b>可踏勘矿区</span></div>}
+      {view==='world'&&<div className="atlas-map-legend">
+        <span><b>◇</b>可踏勘矿区</span><button onClick={()=>openRelation(atlasRelations[0])}>⋯ 股权投资关系</button>
+        <details><summary>课程风险图例</summary><div className="atlas-risk-legend">
+          <span data-risk="high">≥80</span><span data-risk="higher">60–79</span><span data-risk="medium">40–59</span>
+          <span data-risk="lower">20–39</span><span data-risk="lowest">＜20</span><span data-risk="unassessed">未评估</span>
+        </div></details>
+      </div>}
       {field&&paint&&<div className="atlas-field-palette"><span>地表设色</span><i className="forest"/>林地 <i className="clay"/>裸地 <i className="river"/>水面</div>}
     </section>
     <footer className="atlas-controls">
       <div className="atlas-flight-tools">
         <button className="atlas-primary" type="button" onClick={()=>view==='world'?openSite(site):moveTo(view==='survey'?'field':'world')}
-          disabled={view==='survey'&&!canExplore}>{view==='world'?'勘探紫金山 ↗':view==='survey'?'进入地景 ↓':'返回总图 ↑'}</button>
+          disabled={view==='survey'&&!canExplore}>{view==='world'?(site.id==='zijinshan'?'勘探紫金山 ↗':'勘探 '+site.label+' ↗'):view==='survey'?'进入地景 ↓':'返回总图 ↑'}</button>
         {field&&<button type="button" aria-pressed={paint} onClick={()=>{setTour(0);setPaint(!paint)}}>{paint?'回到版画':'铺开彩色地景'}</button>}
         <button type="button" aria-pressed={Boolean(tour)} onClick={handleStartTour} disabled={ready==='failed'}>{tour?'手动接管':'引导踏勘'}</button>
       </div>
@@ -264,7 +287,7 @@ export function MiningAtlas(){
         {site.viewpoints.map((point,i)=><button type="button" key={point.name} aria-pressed={angle===i} onClick={()=>changeAngle(i)}>{point.name}</button>)}
       </div>}
       {view==='world'&&<div className="atlas-unmapped">
-        {all.status==='error'?<span role="alert">馆藏服务暂不可用。 <button onClick={()=>{all.retry();geography.retry();filtered.retry()}}>重试</button></span>:
+        {all.status==='error'?<span role="alert">馆藏服务暂不可用。 <button onClick={()=>{all.retry();geography.retry();mapRisk.retry();deskRisk.retry()}}>重试</button></span>:
           <button onClick={()=>{updateFilter({region:''});setIndex(true)}}>地区索引{allRegions.length>0?' · '+allRegions.length+' 个入档地区':''} ↗</button>}
       </div>}
       <div className="atlas-provenance">{view==='world'?'Natural Earth · 地区点为文献索引':<>
@@ -272,7 +295,10 @@ export function MiningAtlas(){
       </>} <a href={geographicNotices} download="GEOGRAPHY-NOTICES.md">地理来源 ↧</a>
       {regionShown&&<small>垂直夸张 1.65× · 林地符号与艺术设色</small>}</div>
     </footer>
-    {index&&<EvidenceDesk filter={filter} summary={yearSummary} regions={allRegions} site={readableSite} page={page} selected={selected}
+    {index&&<EvidenceDesk filter={filter} summary={yearSummary} regions={allRegions}
+      sourceTypes={sources.status==='ready'?sources.data.facets.sourceTypes:[]}
+      risk={deskRisk.status==='ready'?deskRisk.data:undefined} relation={relation}
+      site={readableSite} page={page} selected={selected}
       onFilter={updateFilter} onPage={value=>{setSelected('');setPage(value)}} onSelected={setSelected} onClose={closeIndex}/>}
   </main>
 }

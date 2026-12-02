@@ -6,7 +6,7 @@ import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'exp
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import { createRateLimit, sessions } from './auth.ts'
-import { IncompletePublication, createDocument, getAnalytics, getDocument, importDocuments, listAudit, listDocuments, reviseDocument } from './documents.ts'
+import { IncompletePublication, createDocument, getAnalytics, getAtlasRisk, getAtlasRiskRecord, getDocument, importDocuments, listAudit, listDocuments, reviseDocument } from './documents.ts'
 import { collectDraft, sources } from './intake.ts'
 import { adminListQuery, auditQuery, analyticsQuery, documentId, documentInput, documentPatch, listQuery } from './model.ts'
 import { resolveTopic, topicOptions } from './topics.ts'
@@ -98,6 +98,14 @@ export function createApp(options: AppOptions) {
   })
   api.get('/analytics', async (request, response) => {
     response.json(await getAnalytics(pool, analyticsQuery.parse(request.query)))
+  })
+  api.get('/atlas/risk', async (request, response) => {
+    response.json(await getAtlasRisk(pool, analyticsQuery.parse(request.query)))
+  })
+  api.get('/atlas/risk/:id', async (request, response) => {
+    const id = documentId.parse(request.params.id)
+    if (!await getDocument(pool,id,true)) throw notFound()
+    response.json({record:await getAtlasRiskRecord(pool,id)})
   })
 
   const unsafeMethods = new Set(['POST', 'PATCH', 'PUT', 'DELETE'])
