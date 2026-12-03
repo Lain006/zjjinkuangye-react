@@ -5,7 +5,7 @@ import { toggleStageMotion, useStageMotion } from '../stageMotion'
 import '@fontsource-variable/newsreader'
 import './expedition.css'
 
-export type ExpeditionSurface = 'room' | 'record' | 'map'
+export type ExpeditionSurface = 'room' | 'record' | 'map' | 'survey'
 
 const locations = [
   { to: '/', name: '首页', description: '紫金矿业跨境合规证据工作台' },

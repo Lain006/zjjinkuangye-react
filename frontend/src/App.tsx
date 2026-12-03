@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { ArrowUpRight, ChartNoAxesColumnIncreasing, Compass, Database, FolderOpen, House, NotebookPen } from 'lucide-react'
 import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { HomePage } from './HomePage'
 import { DocumentPage, LibraryPage } from './Documents'
 import { LoadingBlock, StateBlock } from './components'
 import { StageMotionControl, StageSpotlight } from './Stage'
@@ -18,7 +17,7 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export default function App() {
   const { pathname } = useLocation()
-  const journalHome = import.meta.env.VITE_JOURNAL_HOME === 'true' && pathname === '/'
+  const journalHome = pathname === '/'
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef<string | null>(null)
 
@@ -41,15 +40,16 @@ export default function App() {
 
   if (journalHome) return <Suspense fallback={<div data-design="atlas"><LoadingBlock label="正在展开紫金勘探手记" /></div>}><Journal /></Suspense>
 
-  const expeditionRoute = /^\/map\/?$/i.test(pathname) || /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
+  const expeditionRoute = /^\/(?:map|analytics)\/?$/i.test(pathname) || /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
 
   return <>
     {expeditionRoute ? <div data-design="atlas">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <main id="main-content" tabIndex={-1} ref={main}>
-        <Suspense fallback={<LoadingBlock label="正在打开勘探图" />}>
+        <Suspense fallback={<LoadingBlock label={/^\/analytics\/?$/i.test(pathname) ? '正在打开测绘图版' : '正在打开勘探图'} />}>
         <Routes>
           <Route path="/map" element={<MiningMapPage />} />
+          <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/documents" element={<LibraryPage />} />
           <Route path="/documents/:id" element={<DocumentPage />} />
         </Routes>
@@ -82,8 +82,6 @@ export default function App() {
         <main id="main-content" tabIndex={-1} ref={main}>
           <Suspense fallback={<div className="container route-space"><LoadingBlock label="正在打开页面" /></div>}>
             <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/analytics" element={<AnalyticsPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="*" element={
                 <div className="container route-space">

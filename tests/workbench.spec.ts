@@ -1,18 +1,20 @@
 import { randomUUID } from 'node:crypto'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
-import { topicOptions } from '../backend/src/topics'
 
 const admin = '/api/v1/admin'
 const base = 'http://127.0.0.1:3101'
 
-test('首页搜索、专题深链接与来源详情', async ({ page }) => {
-  await page.goto('/')
-  const search = page.getByRole('searchbox', { name: '搜索合规文献' })
-  await search.fill('紫金')
-  await search.press('Enter')
-  await expect(page).toHaveURL(/\/documents\?.*q=/)
+test('正式手记连接收藏室，专题深链接可核对原始出处', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/?view=gallery&object=library')
+  await page.locator('.journal-destination').getByRole('link', { name: '进入文献收藏室' }).click()
+  await expect(page).toHaveURL('/documents')
   await expect(page.getByRole('heading', { name: '文献图鉴收藏室，合规文献库' })).toBeVisible()
+  await page.getByRole('button', { name: '检索', exact: true }).click()
+  await page.getByRole('searchbox', { name: '检索文献关键词' }).fill('紫金')
+  await page.getByRole('searchbox', { name: '检索文献关键词' }).press('Enter')
+  await expect(page).toHaveURL(url => url.pathname === '/documents' && url.searchParams.get('q') === '紫金')
   await page.goto('/documents?category=' + encodeURIComponent('跨境资金') + '&page=999999')
   await expect(page).toHaveURL((url) => url.searchParams.get('category') === '跨境资金' && !url.searchParams.has('page'))
   const response = await page.request.get('/api/v1/documents?category=' + encodeURIComponent('跨境资金'))
@@ -23,97 +25,35 @@ test('首页搜索、专题深链接与来源详情', async ({ page }) => {
   await expect(page.getByRole('link', { name: '打开原始出处' })).toHaveAttribute('href', items[0].sourceUrl)
 })
 
-test('首页专题可逐一切换、刷新换题，并打开对应的文献结果', async ({ page }) => {
+test('320px 手记保留六空间及转译后的正式分析入口', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 320, height: 844 })
   await page.goto('/')
-  const carousel = page.getByRole('region', { name: '首页专题' })
-  const current = carousel.getByRole('heading', { level: 2 })
-  const initialTitle = await current.textContent()
-  const initial = topicOptions.findIndex(topic => topic + '专题' === initialTitle)
-  expect(initial).toBeGreaterThanOrEqual(0)
-  const next = carousel.getByRole('button', { name: '下一个专题' })
-  const previous = carousel.getByRole('button', { name: '上一个专题' })
-  const last = topicOptions[(initial + topicOptions.length - 1) % topicOptions.length]
-  await previous.click()
-  await expect(current).toHaveText(last + '专题')
-  await next.click()
-  for (let step = 0; step < topicOptions.length; step++) {
-    const topic = topicOptions[(initial + step) % topicOptions.length]
-    await expect(current).toHaveText(topic + '专题')
-    const url = new URL(await carousel.getByRole('link', { name: /^打开专题/ }).getAttribute('href') ?? '', page.url())
-    expect(url.searchParams.get('topic')).toBe(topic)
-    const response = await page.request.get('/api/v1/documents?' + url.searchParams)
-    const { items } = await response.json()
-    if (items.length) {
-      const preview = carousel.getByRole('heading', { level: 3 }).getByRole('link')
-      await expect(preview).toHaveAttribute('href', /\/documents\/.+/)
-      const previewUrl = await preview.getAttribute('href')
-      expect(items.some((item: { id: string }) => '/documents/' + encodeURIComponent(item.id) === previewUrl)).toBeTruthy()
-    } else {
-      await expect(carousel.getByText('这个专题暂未收录公开文献。')).toBeVisible()
-    }
-    await next.click()
-  }
+  const index = page.getByRole('navigation', { name: '选择研究空间' })
+  await expect(index.getByRole('button')).toHaveCount(6)
+  await index.getByRole('button', { name: '测绘仪器台' }).click()
+  await expect(index.getByRole('button', { name: '测绘仪器台' })).toHaveAttribute('aria-current', 'step')
+  await expect(page.locator('[data-orbit-item="instruments"]')).toHaveAttribute('data-front', 'true')
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
-  await page.reload()
-  const following = topicOptions[(initial + 1) % topicOptions.length]
-  await expect(current).toHaveText(following + '专题')
-  await carousel.getByRole('link', { name: /^打开专题/ }).click()
-  await expect(page).toHaveURL(url => url.pathname === '/documents' && url.searchParams.get('topic') === following)
+  await page.getByRole('button', { name: '聚焦测绘仪器台' }).click()
+  await page.locator('.journal-destination').getByRole('link', { name: '查看数据分析' }).click()
+  await expect(page).toHaveURL('/analytics')
+  await expect(page.getByRole('heading', { name: '证据矿脉剖面' })).toBeVisible()
 })
 
-test('专题自动换题和刷新时轻摆，悬停或暂停时保留当前专题', async ({ page }) => {
-  await page.clock.install()
-  await page.addInitScript(() => {
-    document.addEventListener('animationstart', event => {
-      if (event.animationName === 'paper-sway' && event.target instanceof HTMLElement && event.target.matches('.index-topic')) {
-        const root = document.documentElement
-        root.dataset.topicSways = String(Number(root.dataset.topicSways ?? 0) + 1)
-      }
-    })
-  })
-  const sways = () => page.evaluate(() => Number(document.documentElement.dataset.topicSways ?? 0))
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  await page.goto('/')
-  const carousel = page.getByRole('region', { name: '首页专题' })
-  const current = carousel.getByRole('heading', { level: 2 })
-  await carousel.scrollIntoViewIfNeeded()
-  await page.mouse.move(0, 0)
-  const initial = await current.textContent()
-  await page.clock.runFor(200)
-  await expect.poll(sways).toBe(1)
-  await page.clock.fastForward(5100)
-  await expect(current).not.toHaveText(initial!)
-  await expect.poll(sways).toBe(2)
-  const playingTopic = await current.textContent()
-  await carousel.hover()
-  await page.clock.fastForward(9000)
-  await expect(current).toHaveText(playingTopic!)
-  await carousel.getByRole('button', { name: '暂停专题轮播' }).click()
-  await page.getByRole('main').focus()
-  await page.mouse.move(0, 0)
-  await page.clock.fastForward(9000)
-  await expect(current).toHaveText(playingTopic!)
-  await carousel.getByRole('button', { name: '播放专题轮播' }).click()
-  await page.getByRole('button', { name: '暂停全站动效' }).click()
-  await page.clock.fastForward(9000)
-  await expect(current).toHaveText(playingTopic!)
-  const beforePaused = await sways()
-  const next = carousel.getByRole('button', { name: '下一个专题' })
-  await next.press('Enter')
-  await expect(current).not.toHaveText(playingTopic!)
-  expect(await sways()).toBe(beforePaused)
-  await page.getByRole('button', { name: '播放全站动效' }).click()
-  await next.press('Enter')
-  await expect.poll(sways).toBe(beforePaused + 1)
-  await page.reload()
-  await carousel.scrollIntoViewIfNeeded()
-  await expect.poll(sways).toBe(1)
+test('正式手记保留全幅图版和轨道聚焦的浏览器历史', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await next.press('Enter')
-  await expect(carousel).not.toHaveClass(/index-topic--sway/)
-  expect(await sways()).toBe(1)
+  await page.goto('/?view=gallery')
+  await page.getByRole('link', { name: '全幅图版' }).click()
+  await expect(page.locator('.journal')).toHaveAttribute('data-chapter', 'plate')
+  await expect(page.locator('.jm-geographic svg').first()).toBeVisible()
+  await page.getByRole('link', { name: '返回手记' }).click()
+  await expect(page.locator('.journal')).toHaveAttribute('data-chapter', 'gallery')
+  await page.getByRole('button', { name: '聚焦图鉴收藏室' }).click()
+  await expect(page).toHaveURL(url => url.searchParams.get('object') === 'library')
+  await page.goBack()
+  await expect(page.locator('.journal')).toHaveAttribute('data-focused', 'false')
+  await expect(page.getByRole('navigation', { name: '选择研究空间' })).toBeVisible()
 })
 
 test('测试资料保存、发布、独立会话可查与归档', async ({ page, browser, playwright }) => {
@@ -145,13 +85,14 @@ test('测试资料保存、发布、独立会话可查与归档', async ({ page,
     expect((await visitor.get('/api/v1/documents/' + id)).status()).toBe(404)
     const openAnalytics = await page.context().newPage()
     await openAnalytics.goto('/analytics?q=' + encodeURIComponent(title))
-    await expect(openAnalytics.getByText('当前范围暂无数据')).toBeVisible()
+    await expect(openAnalytics.getByText('当前范围无文献')).toBeVisible()
     await page.goto('/admin')
     await page.getByRole('button', { name: '发布《' + title + '》' }).click()
     await page.getByRole('button', { name: '确认发布' }).click()
     await expect.poll(async () => (await visitor.get('/api/v1/documents/' + id)).status()).toBe(200)
-    await expect(openAnalytics.getByRole('heading', { name: '主题分布' })).toBeVisible()
-    await expect(openAnalytics.locator('.theme-legend')).toContainText('跨境资金与金融合规')
+    await expect(openAnalytics.getByRole('heading', { name: '证据矿脉剖面' })).toBeVisible()
+    await expect(openAnalytics.locator('.survey-legend').getByRole('button', { name: /^跨境资金与金融合规/ })
+      .locator('.theme-count')).toHaveText('1')
     await openAnalytics.close()
 
     const clean = await browser.newContext({ baseURL: base })

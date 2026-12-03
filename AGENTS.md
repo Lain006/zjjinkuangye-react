@@ -121,6 +121,9 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-03 抚阳阶段性验收手记、收藏室、风险地图与全局一致性，冻结 `59cc70f`。标准构建 `/` 已直接运行同一个 Explorer’s Journal，与 5233 保留同一展开、轨道与背景。
+- 第四站 D0–D1 完成 [地质测绘与证据观测](docs/geological-expedition-atlas/survey-observatory.md)。`/analytics` 使用 Atlas Shell，三图版可切换。主题矿脉剖面复用 V1 比例、流光和下钻，年代与 NASA 浮雕地球仪继续运行原展品。
+
 - 全局艺术一致性清理完成本地浏览器核查。共享 Tokens 接入手记、收藏室、文献详情和风险地图。全馆 31 条，五处地景可进入并切换水彩。旧模块范围和证据见 [一致性验收](docs/geological-expedition-atlas/style-consistency.md)。
 
 - 2026-12-03 首页完成主题精修。5233 接入《紫金勘探手记》，同源 Vite 经 Express 3051 接通 55461 的 `atlas_shared`。31 条正式馆藏与 PostgreSQL 逐条核对，14 个发布年份为 1989 至 2026 年。
@@ -173,11 +176,12 @@
 
 ## 10. Next Action（动态）
 
-1. 5233 保留为《紫金勘探手记》和统一文献收藏室的本地验收入口。按 [手记记录](docs/geological-expedition-atlas/journal.md) 启动并检查首页、馆藏和地图联动。
-2. 本轮完成人工验收前暂停后续模块。后续模块按实际研究流程决定交互及回退方案，生产发布另行确认。
+1. 在标准构建的 `http://127.0.0.1:3051/analytics` 验收 D0–D1。5233 供 [手记](docs/geological-expedition-atlas/journal.md) 对照。
+2. 等待抚阳人工验收第四站图版空间和证据矿脉剖面。图版 II、III 的精修和后续模块按下一批授权启动，生产发布另行确认。
 
 ## 11. Known Issues（动态）
 
+- 第四站桌面和手机布局采用浏览器与模拟触屏验证。Playwright 全量中原收藏室墙图有一次超时，单项复跑两次通过。实体手机的操作、帧率及美术现场验收仍待复核。
 - 收藏室和 5 处地图地景均已通过浏览器触屏模拟，低端实体手机的 WebGL 性能和跨设备验收待人工复核。
 - 旧示意矿点、未经证实的矿企归属及实际运输记录按[清册](docs/geological-expedition-atlas/geographic-object-register.md)保留待核。
 - 下列事项保留为 ASSAY ATLAS 历史记录。

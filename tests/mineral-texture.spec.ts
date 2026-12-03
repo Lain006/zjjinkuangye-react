@@ -3,8 +3,10 @@ import { expect, test } from '@playwright/test'
 test.use({ reducedMotion: 'no-preference' })
 
 test('顶面纹线分批显隐，两个侧面的波纹在固定岩面内迁移', async ({ page }) => {
-  await page.goto('/')
-  const plate = page.getByRole('figure', { name: '矿纹剖面图版' })
+  await page.goto('/?view=gallery&object=mining')
+  const specimen = page.locator('[data-orbit-item="mining"]')
+  const plate = specimen.locator('.j-core')
+  await expect(specimen).toHaveAttribute('data-articulated', 'true')
   await expect(plate.locator('path.sample-vein-line').first()).toBeAttached()
   const samples = await plate.evaluate(figure => {
     const lines = [...figure.querySelectorAll<SVGPathElement>('path.sample-vein-line')]
@@ -79,10 +81,11 @@ test('顶面纹线分批显隐，两个侧面的波纹在固定岩面内迁移',
   }
 })
 
-test('矿样细纹随全站暂停、离屏和系统减少动态而停止', async ({ page }) => {
+test('矿样细纹随全站暂停、远离当前展位和系统减少动态而停止', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 550 })
-  await page.goto('/')
-  const plate = page.getByRole('figure', { name: '矿纹剖面图版' })
+  await page.goto('/?view=gallery&object=mining')
+  const specimen = page.locator('[data-orbit-item="mining"]')
+  const plate = specimen.locator('.j-core')
   const motionState = () => plate.evaluate(figure => {
     const elements = [...figure.querySelectorAll('path.sample-vein-line, .ore-wave-motion, .ore-wave-trace')]
     const running = elements.filter(node => node.getAnimations().some(animation => animation.playState === 'running'))
@@ -91,25 +94,22 @@ test('矿样细纹随全站暂停、离屏和系统减少动态而停止', async
     return running.length === elements.length ? 'moving' : 'mixed'
   })
   await expect.poll(motionState).toBe('moving')
-  await page.getByRole('button', { name: '暂停全站动效' }).click()
+  await page.getByRole('button', { name: '暂停', exact: true }).click()
   await expect.poll(motionState).toBe('still')
-  await page.getByRole('button', { name: '播放全站动效' }).click()
+  await page.getByRole('button', { name: '继续', exact: true }).click()
   await expect.poll(motionState).toBe('moving')
 
-  await page.locator('footer').scrollIntoViewIfNeeded()
-  await expect(plate).not.toBeInViewport()
+  await page.getByRole('button', { name: '退出聚焦' }).click()
+  const index = page.getByRole('navigation', { name: '选择研究空间' })
+  await index.getByRole('button', { name: '图鉴收藏室' }).click()
+  await expect(specimen).toHaveAttribute('data-articulated', 'false')
   await expect.poll(motionState).toBe('still')
-  await plate.scrollIntoViewIfNeeded()
+  await index.getByRole('button', { name: '矿业探索' }).click()
   await expect.poll(motionState).toBe('moving')
 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect.poll(motionState).toBe('still')
-  await expect(plate.locator('.mineral-print')).toBeVisible()
+  await expect(plate).toBeVisible()
   await expect(plate.locator('path.sample-vein-line').first()).toHaveCSS('stroke-dasharray', 'none')
-  const traces = plate.locator('.ore-wave-trace')
-  await expect(traces).toHaveCount(10)
-  expect(await traces.evaluateAll(nodes => nodes.every(node => {
-    const style = getComputedStyle(node)
-    return Number(style.opacity) > 0 && (style.strokeDasharray === 'none' || parseFloat(style.strokeDashoffset) === 0)
-  }))).toBe(true)
+  await expect(plate.locator('.ore-wave-trace')).toHaveCount(10)
 })

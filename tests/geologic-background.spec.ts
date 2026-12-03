@@ -13,7 +13,7 @@ function sedimentFrame(backdrop: Locator) {
 }
 
 test('流线沿层推进、薄透镜错时生长，层界的位置和形状稳定', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/admin')
   const backdrop = page.locator('.strata-backdrop')
   await expect(backdrop.locator('.strata-current').first()).toBeVisible()
   await expect(backdrop.locator('.strata-deposit').first()).toBeVisible()
@@ -51,9 +51,9 @@ test('流线沿层推进、薄透镜错时生长，层界的位置和形状稳�
   for (const frame of shapeFrames.slice(1)) expect(frame).toEqual(shapeFrames[0])
 })
 
-test('手机检索跨页保留暂停画面，隐藏标签和减少动态都能停住沉积纹', async ({ page }) => {
+test('手机在编目区和收藏室间保留暂停，隐藏标签和减少动态都能停住沉积纹', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/admin')
   const backdrop = page.locator('.strata-backdrop')
   const running = () => backdrop.evaluate(node => node.getAnimations({ subtree: true }).some(a => a.playState === 'running'))
   await expect.poll(running).toBe(true)
@@ -64,15 +64,14 @@ test('手机检索跨页保留暂停画面，隐藏标签和减少动态都能�
     await Promise.all(node.getAnimations({ subtree: true }).map(animation => animation.ready))
   })
   const stopped = await sedimentFrame(backdrop)
-  await page.getByRole('searchbox', { name: '搜索合规文献' }).fill('矿业')
-  await page.getByRole('button', { name: '搜索', exact: true }).click()
-  await expect(page).toHaveURL(url => url.pathname === '/documents' && url.searchParams.get('q') === '矿业')
+  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '文献库' }).click()
+  await expect(page).toHaveURL('/documents')
   await expect(backdrop).toHaveCount(0)
   await expect(page.getByRole('button', { name: '播放全站动效' })).toBeVisible()
   await page.getByRole('button', { name: '播放全站动效' }).click()
   await page.getByRole('button', { name: '图鉴总索引' }).click()
-  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '首页' }).click()
-  await expect(page.getByRole('searchbox', { name: '搜索合规文献' })).toBeVisible()
+  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: /采集管理/ }).click()
+  await expect(page).toHaveURL('/admin')
   await expect.poll(() => sedimentFrame(backdrop)).not.toEqual(stopped)
 
   // Switching headless tabs does not reliably change document visibility in Chromium.
@@ -93,8 +92,7 @@ test('手机检索跨页保留暂停画面，隐藏标签和减少动态都能�
   await expect(page.getByRole('button', { name: '已减少动效' })).toBeDisabled()
   await expect.poll(running).toBe(false)
   const still = await sedimentFrame(backdrop)
-  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '首页' }).click()
-  await expect(page.getByRole('searchbox', { name: '搜索合规文献' })).toBeVisible()
+  await page.reload()
   expect(await sedimentFrame(backdrop)).toEqual(still)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })

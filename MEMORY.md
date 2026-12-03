@@ -55,3 +55,5 @@
 - 2026-12-03 抚阳基本通过 Explorer’s Journal 人工艺术验收。5233 预览首页采用《紫金勘探手记》并保留已确认的构图与轨道。收藏室是统一文献入口，旧 `mode=research` 保留查询与记录状态，其他模块由实际需求决定展示形式。年代轴以 `atlas_shared` 的发布日期为依据。5233 的 API 代理目标为 Express 3051，数据库端口为 55461；一体启动脚本与现场排障见 [手记记录](docs/geological-expedition-atlas/journal.md)。
 
 - 2026-12-03 抚阳确认地质勘探图鉴是唯一长期艺术体系。已迁移的首页、收藏室、文献详情和正式风险地图共享 `frontend/src/atlas/tokens.css`。真实场景、矿物、书籍与科学图版继续独立维护素材色。已批准本轮只清理界面，数据分析、采集管理与历史首页分批迁移。证据见 [全局一致性验收](docs/geological-expedition-atlas/style-consistency.md)。
+
+- 2026-12-03 抚阳阶段性通过首页、收藏室、风险地图和全局一致性。检查点 `59cc70f` 保留原状，标准构建 `/` 直接承接同一 Explorer’s Journal。第四站仅批准 D0–D1。图版 I 沿用后端主题清单，`vein` 随浏览器历史恢复主题，`view` 切换图版，业务筛选仍发送原查询参数。图版 II、III 的机制沿用冻结 V1，等待下一批明确授权。参见 [第四站及验收证据](docs/geological-expedition-atlas/survey-observatory.md)。
