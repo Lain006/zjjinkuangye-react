@@ -1,6 +1,9 @@
+import type { RegistryMeta } from '../admin/api'
+
 export interface RegistryRecord {
   id: string
   title: string
+  originalTitle?: string
   sourceName: string
   sourceUrl: string
   sourceType: string
@@ -15,6 +18,7 @@ export interface RegistryRecord {
   sourceState: 'original-unconfirmed' | 'verified-release' | 'located-excerpt'
   aiState: 'pending' | 'excerpt-only' | 'ineligible'
   keywords: string[]
+  catalogue?: RegistryMeta
 }
 export interface Exercise {
   id: 'registry-a1-proof'
@@ -24,7 +28,7 @@ export interface Exercise {
 }
 export interface Dossiers {
   records: RegistryRecord[]
-  exercise: Exercise
+  exercise: Exercise | null
 }
 export type ExerciseAction = 'archive' | 'restore' | 'edit'
 const base = '/api/registry-a1'

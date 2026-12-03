@@ -18,6 +18,7 @@ const collectedAt = z.union([z.iso.date(), z.iso.datetime({ offset: true })])
 
 export const documentInput = z.strictObject({
   title: shortText(200),
+  originalTitle: optionalText(300),
   sourceName: shortText(120),
   sourceUrl: httpsUrl,
   sourceType: shortText(80),
@@ -72,6 +73,7 @@ export type ListFilters = Filters & { page?: number; pageSize?: number; sort?: '
 export type DocumentInput = z.infer<typeof documentInput>
 export type Document = Required<DocumentInput> & {
   id: string
+  revision?: number
   status: DocumentStatus
   legacyId: number | null
 }
@@ -85,6 +87,7 @@ export function completeDocument(
   return {
     ...input,
     id,
+    originalTitle: input.originalTitle ?? '',
     status,
     legacyId,
     publishDate: input.publishDate ?? null,

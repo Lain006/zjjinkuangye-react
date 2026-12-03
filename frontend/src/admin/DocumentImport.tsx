@@ -16,7 +16,7 @@ function toDraft(value: unknown, index: number): DraftInput {
     return ''
   }
   const draft = {
-    title: field('title', '标题'), sourceName: field('sourceName', '来源名称'),
+    title: field('title', '标题'), originalTitle: field('originalTitle', '原始题名'), sourceName: field('sourceName', '来源名称'),
     sourceUrl: field('sourceUrl', '来源链接'), sourceType: field('sourceType', '来源类型'),
     category: field('category', '主题') || field('topic', '一级主题'),
     topic: field('topic', '一级主题') || undefined, region: field('region', '地区', 'country', '国家'),
@@ -61,9 +61,10 @@ type Props = {
   restoreFocus: () => void
   onImported: (created: number, skipped: number) => void
   onError: (error: unknown) => string
+  inline?: boolean
 }
 
-export default function DocumentImport({ onClose, restoreFocus, onImported, onError }: Props) {
+export default function DocumentImport({ onClose, restoreFocus, onImported, onError, inline }: Props) {
   const [drafts, setDrafts] = useState<DraftInput[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -95,9 +96,7 @@ export default function DocumentImport({ onClose, restoreFocus, onImported, onEr
     }
   }
 
-  return (
-    <AdminModal title="批量导入资料" description="支持 Excel、UTF-8 CSV 和 JSON。导入生成草稿，重复来源跳过。"
-      busy={busy} onClose={onClose} restoreFocus={restoreFocus}>
+  const fields = <>
       <label className="admin-field">
         <span>选择导入文件</span>
         <input type="file" accept=".xlsx,.xls,.csv,.json" disabled={busy} onChange={(event) => void select(event.target.files?.[0])} />
@@ -116,6 +115,7 @@ export default function DocumentImport({ onClose, restoreFocus, onImported, onEr
           {busy ? '正在处理…' : '导入为草稿'}
         </button>
       </div>
-    </AdminModal>
-  )
+  </>
+  return inline ? fields : <AdminModal title="批量导入资料" description="支持 Excel、UTF-8 CSV 和 JSON。导入生成草稿，重复来源跳过。"
+    busy={busy} onClose={onClose} restoreFocus={restoreFocus}>{fields}</AdminModal>
 }

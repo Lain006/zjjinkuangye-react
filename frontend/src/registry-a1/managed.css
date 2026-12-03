@@ -1,0 +1,21 @@
+.rg-managed-sheet h2,.rg-admission h2{font:600 clamp(23px,3vw,40px)/1.2 var(--atlas-song);overflow-wrap:anywhere;margin:16px 0}
+.rg-admission{max-width:640px;margin:26px auto}
+.rg-fields fieldset{min-inline-size:0;border:0;border-top:1px solid var(--atlas-frame);padding:12px 0;margin:0 0 15px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 20px}
+.rg-fields legend,.rg-fields summary{font:600 16px/1.4 var(--atlas-song);padding:7px}
+.rg-fields details{border-top:1px solid var(--atlas-frame);margin:8px 0}
+.rg-fields summary{cursor:pointer;min-height:44px;display:list-item}
+.rg-fields label,.rg-filters label{display:grid;gap:4px;min-width:0;color:var(--atlas-muted);font:600 13px/1.4 var(--atlas-body)}
+.rg-fields :is(input,select,textarea),.rg-filters select{box-sizing:border-box;width:100%;min-height:44px;border:1px solid var(--atlas-hairline);background:var(--atlas-sheet);color:var(--atlas-ink);font:400 15px/1.45 var(--atlas-body);padding:7px 10px}
+.rg-fields :is(button,a),.rg-filters button,.rg-managed-sheet button{min-height:44px;white-space:normal}
+.rg-fields a{display:inline-flex;align-items:center;color:var(--atlas-link)}
+.rg-fields .rg-full{grid-column:1/-1}
+.rg-fields .admin-header__actions,.rg-filters{display:flex;gap:8px;flex-wrap:wrap;margin-block:8px}
+.rg-filters label{flex:1 1 110px}
+.rg-conflict,.rg-receipt{border-top:1px solid var(--atlas-rule);border-bottom:1px solid var(--atlas-rule);padding:10px;color:var(--atlas-ink);overflow-wrap:anywhere}
+.rg-conflict dd{margin:0}
+.rg-fields button:not(.rg-dark-btn){border:1px solid var(--atlas-hairline);background:var(--atlas-sheet);padding-inline:12px;color:var(--atlas-link)}
+.rg-fields button:disabled{opacity:.58;cursor:default}
+[data-managed] .rg-index-list button{grid-template-columns:minmax(0,1fr) 18px}
+.rg-index-list button span{min-width:0;overflow-wrap:anywhere}
+.rg-reading .rg-verdict{flex-wrap:wrap}
+@media(max-width:680px){.rg-fields fieldset{grid-template-columns:minmax(0,1fr);padding-inline:1px}.rg-fields .rg-ex-actions{flex-wrap:wrap}}

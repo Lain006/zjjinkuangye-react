@@ -364,7 +364,7 @@ function AdminWorkspace({ expired, signedOut }: { expired: () => void; signedOut
           setNotice({ kind: 'success', text: '没有需要保存的修改。', documentId: editor.document.id })
           return
         }
-        await adminApi.update(editor.document.id, changes)
+        await adminApi.update(editor.document.id, changes, editor.document.revision)
         if (editor.document.status === 'published') notifyPublishedChange()
         setNotice({ kind: 'success', text: '已保存资料修改。', documentId: editor.document.id })
       } else {
@@ -390,7 +390,7 @@ function AdminWorkspace({ expired, signedOut }: { expired: () => void; signedOut
     setSaving(true)
     setActionError('')
     try {
-      await adminApi.setStatus(confirm.document.id, confirm.action)
+      await adminApi.setStatus(confirm.document.id, confirm.action, confirm.document.revision)
       notifyPublishedChange()
       setNotice({ kind: 'success', text: confirm.action === 'publish' ? '资料已发布，访客现在可以查看。' : '资料已归档。', documentId: confirm.document.id })
       setConfirm(null)

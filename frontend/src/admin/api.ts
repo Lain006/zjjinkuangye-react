@@ -1,7 +1,10 @@
+import { z } from 'zod'
+
 export type DocumentStatus = 'draft' | 'published' | 'archived'
 
 export type DraftInput = {
   title: string
+  originalTitle?: string
   sourceName: string
   sourceUrl: string
   sourceType: string
@@ -22,6 +25,7 @@ export type AdminDocument = DraftInput & {
   collectedAt: string
   status: DocumentStatus
   topicConfirmed: boolean
+  revision?: number
 }
 
 export type Source = { id: string; label: string; url: string }
@@ -79,6 +83,7 @@ function decodeDraft(value: unknown): DraftInput {
   const item = record(value)
   return {
     title: field(item.title),
+    originalTitle: typeof item.originalTitle === 'string' ? item.originalTitle : '',
     sourceName: field(item.sourceName),
     sourceUrl: field(item.sourceUrl),
     sourceType: field(item.sourceType),
@@ -105,7 +110,36 @@ function decodeDocument(value: unknown): AdminDocument {
     collectedAt: field(item.collectedAt),
     status,
     topicConfirmed: item.topicConfirmed === true,
+    revision: typeof item.revision === 'number' ? count(item.revision) : undefined,
   }
+}
+
+export const sourceStates = {
+  unchecked: '尚未核验', 'link-dead': '来源链接失效', 'original-missing': '原件未找到',
+  'metadata-pending': '题名或日期待确认', 'excerpt-verified': '已核对指定摘录及出处',
+} as const
+const checkState = z.enum(['unchecked','link-dead','original-missing','metadata-pending','excerpt-verified'])
+const keywordEvidence = z.object({
+  term:z.string(), basis:z.string(), locator:z.string(), sourceUrl:z.string(),
+  kind:z.enum(['legacy-index','source-index']),
+})
+const registryDetails = z.object({
+  revision:z.number(),sourceRevision:z.number(),sourceState:checkState,
+  aiState:z.enum(['pending','excerpt-only','ineligible']),
+  check:z.object({state:checkState,basis:z.string(),checkedAt:z.string(),sourceRevision:z.number()}).nullable(),
+  keywords:z.array(keywordEvidence),
+})
+export type SourceState = keyof typeof sourceStates
+export type KeywordEvidence = z.infer<typeof keywordEvidence>
+export type RegistryMeta = z.infer<typeof registryDetails>
+export type RegistryDocument = AdminDocument & { registry: RegistryMeta }
+export type RegistryChange = { revision:number; fields:Partial<DraftInput>;
+  check?:{state:SourceState;basis:string}; keywords?:KeywordEvidence[] }
+
+function decodeRegistry(value: unknown): RegistryDocument {
+  const details = registryDetails.safeParse(record(value).registry)
+  if (!details.success) return badResponse()
+  return {...decodeDocument(value), registry:details.data}
 }
 
 function decodeSource(value: unknown): Source {
@@ -142,6 +176,7 @@ async function request<T>(path: string, decode: (data: unknown) => T, options: R
     headers: {
       Accept: 'application/json',
       ...(options.body ? { 'Content-Type': 'application/json' } : {}),
+      ...options.headers,
     },
   })
   if (response.status === 204) return decode(undefined)
@@ -158,6 +193,10 @@ async function request<T>(path: string, decode: (data: unknown) => T, options: R
 function sessionResponse(value: unknown): boolean {
   const { authenticated } = record(value)
   return typeof authenticated === 'boolean' ? authenticated : badResponse()
+}
+
+function revisionHeader(revision?: number): HeadersInit | undefined {
+  return revision === undefined ? undefined : { 'If-Match': '"' + revision + '"' }
 }
 
 export const adminApi = {
@@ -189,15 +228,22 @@ export const adminApi = {
     method: 'POST',
     body: JSON.stringify(draft),
   }),
-  update: (id: string, changes: Partial<DraftInput>) => request(`/documents/${encodeURIComponent(id)}`, decodeDocument, {
+  update: (id: string, changes: Partial<DraftInput>, revision?: number) => request(`/documents/${encodeURIComponent(id)}`, decodeDocument, {
     method: 'PATCH',
+    headers: revisionHeader(revision),
     body: JSON.stringify(changes),
   }),
-  setStatus: (id: string, action: 'publish' | 'archive') => request(
+  setStatus: (id: string, action: 'publish' | 'archive', revision?: number) => request(
     `/documents/${encodeURIComponent(id)}/${action}`,
     decodeDocument,
-    { method: 'POST' },
+    { method: 'POST', headers: revisionHeader(revision) },
   ),
+  registryPage: (page: number, signal: AbortSignal) => request('/documents?registry=1&pageSize=50&page='+page,
+    data => decodePage(data, decodeRegistry), { signal }),
+  registryDocument: (id: string, signal?: AbortSignal) => request(
+    '/documents/'+encodeURIComponent(id)+'?registry=1',decodeRegistry,{signal}),
+  saveRegistry: (id: string, change: RegistryChange) => request('/documents/'+encodeURIComponent(id)+'?registry=1',
+    decodeRegistry,{method:'PATCH',body:JSON.stringify(change)}),
   audit: (page: number, signal: AbortSignal) => request(`/audit?page=${page}&pageSize=10`, data => decodePage(data, decodeAudit), { signal }),
 }
 

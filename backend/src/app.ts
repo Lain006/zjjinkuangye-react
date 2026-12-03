@@ -9,6 +9,7 @@ import type { Pool } from 'pg'
 import { z } from 'zod'
 import { createRateLimit, sessions } from './auth.ts'
 import { IncompletePublication, createDocument, getAnalytics, getAtlasRisk, getAtlasRiskRecord, getDocument, importDocuments, listAudit, listDocuments, reviseDocument } from './documents.ts'
+import { registryChange, registryMetadata, RegistryValidation, VersionConflict } from './registry.ts'
 import { collectDraft, sources } from './intake.ts'
 import { adminListQuery, auditQuery, analyticsQuery, documentId, documentInput, documentPatch, listQuery } from './model.ts'
 import { resolveTopic, topicOptions } from './topics.ts'
@@ -38,6 +39,11 @@ class ApiError extends Error {
 const notFound = () => new ApiError(404, 'NOT_FOUND', '未找到该资源。')
 const unauthenticated = () => new ApiError(401, 'UNAUTHENTICATED', '请先登录管理员。')
 const loginInput = z.strictObject({ password: z.string().min(1).max(256) })
+function expectedRevision(request: Request) {
+  const match = request.get('If-Match')
+  return match === undefined ? undefined : z.string().regex(/^"[1-9][0-9]{0,9}"$/)
+    .transform(value => Number(value.slice(1,-1))).parse(match)
+}
 const intakeInput = z.strictObject({ sourceId: z.string().min(1).max(100) })
 
 function sameOrigin(request: Request, configuredOrigin: string | undefined, secure: boolean) {
@@ -114,7 +120,9 @@ export function createApp(options: AppOptions) {
     res.once('close',()=>controller.abort())
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])
     const data=scopeEvidence(await research(pool,question,signal),scope)
-    const result=await generate(data,req.ip??'unknown',signal)
+    const meta = await registryMetadata(pool,data.documents.map(doc => doc.id))
+    const eligible = new Set(meta.filter(row => row.aiState === 'excerpt-only').map(row => row.id))
+    const result=await generate({...data,documents:data.documents.filter(doc => eligible.has(doc.id))},req.ip??'unknown',signal)
     if(!res.destroyed) res.json(result)
   })
   api.get('/research', async (_request, response) => {
@@ -181,13 +189,22 @@ export function createApp(options: AppOptions) {
     }
   })
   admin.get('/documents', async (request, response) => {
-    const query = adminListQuery.parse(request.query)
-    response.json(await listDocuments(pool, query, query.status))
+    const { registry, ...filters } = request.query
+    const query = adminListQuery.parse(filters)
+    const result = await listDocuments(pool, query, query.status)
+    if (registry === '1') {
+      const meta = new Map((await registryMetadata(pool,result.items.map(doc => doc.id))).map(row => [row.id,row]))
+      response.json({ ...result, items:result.items.map(doc => ({...doc,registry:meta.get(doc.id)})) })
+    } else response.json(result)
   })
   admin.get('/documents/:id', async (request, response) => {
     const document = await getDocument(pool, documentId.parse(request.params.id), false)
     if (!document) throw notFound()
-    response.json(document)
+    if (request.query.registry === '1') {
+      const [registry] = await registryMetadata(pool,[document.id],true)
+      if (registry?.revision !== document.revision) throw new VersionConflict()
+      response.json({...document,registry})
+    } else response.json(document)
   })
   admin.post('/documents/import', express.json({ limit: '2mb' }), async (request, response) => {
     const input = z.strictObject({ documents: z.array(documentInput).min(1).max(100) }).safeParse(request.body)
@@ -205,15 +222,18 @@ export function createApp(options: AppOptions) {
   })
   admin.patch('/documents/:id', parseJson, async (request, response) => {
     const id = documentId.parse(request.params.id)
-    const fields = documentPatch.parse(request.body)
-    const document = await reviseDocument(pool, id, { action: 'update', fields })
+    const registry = request.query.registry === '1' ? registryChange.parse(request.body) : undefined
+    const fields = registry ? registry.fields : documentPatch.parse(request.body)
+    const revision = registry?.revision ?? expectedRevision(request)
+    if (revision === undefined) throw new ApiError(428,'VERSION_REQUIRED','请重新读取文献版次后提交。')
+    const document = await reviseDocument(pool, id, { action: 'update', fields, registry }, revision)
     if (!document) throw notFound()
     response.json(document)
   })
 
   for (const action of ['publish', 'archive'] as const) {
     admin.post(`/documents/:id/${action}`, async (request, response) => {
-      const document = await reviseDocument(pool, documentId.parse(request.params.id), { action })
+      const document = await reviseDocument(pool, documentId.parse(request.params.id), { action }, expectedRevision(request))
       if (!document) throw notFound()
       response.json(document)
     })
@@ -234,6 +254,7 @@ export function createApp(options: AppOptions) {
       for(const key of ['q','term','pair','doc'])if(typeof req.query[key]==='string')params.set(key,req.query[key])
       res.redirect(302,(process.env.LENS_RESEARCH_ACCEPTED!=='0'?'/reference/evidence-lens/':'/research')+'?'+params)
     })
+    app.get(['/registry','/reference/registry/'], (_req,res)=>res.sendFile(join(staticDirectory,'reference/registry/index.html')))
     app.get('/reference/evidence-lens/', (_req,res)=>res.sendFile(join(staticDirectory,'reference/evidence-lens/index.html')))
     app.get('/{*path}', (request, response, next) => {
       if (!request.accepts('html') || request.path.split('/').pop()?.includes('.')) return next()
@@ -253,6 +274,8 @@ function reply(response: Response, error: ApiError) {
 
 const apiErrors: ErrorRequestHandler = (error: unknown, _request, response, next) => {
   if (response.headersSent) return next(error)
+  if (error instanceof VersionConflict) return reply(response, new ApiError(409, 'VERSION_CONFLICT', '文献已有新版。请读取新版并核对差异。'))
+  if (error instanceof RegistryValidation) return reply(response, new ApiError(400, 'INVALID_INPUT', error.message))
   if (error instanceof IncompletePublication) return reply(response, new ApiError(409, 'INCOMPLETE_PUBLICATION', error.message))
   if (error instanceof ApiError) return reply(response, error)
   if (error instanceof z.ZodError) {

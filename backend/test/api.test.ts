@@ -43,7 +43,7 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
   try {
     await controlPool.query(`CREATE SCHEMA ${schema}`)
     assert.deepEqual(await migrate(pool), ['001_initial.sql', '002_document_editorial.sql',
-      '003_evidence_source_url.sql', '004_atlas_course_risk.sql', '005_research_index.sql'])
+      '003_evidence_source_url.sql', '004_atlas_course_risk.sql', '005_research_index.sql', '006_registry.sql'])
     assert.deepEqual(await migrate(pool), [])
     const seeds = [{ ...sample, legacyId: 1, status: 'published' },
       { ...sample, sourceUrl: 'https://example.com/legacy', legacyId: 2 }]
@@ -60,7 +60,11 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     server = first.server
     let base = first.url
     let cookie = ''
-    const request = (path: string, method = 'GET', data?: unknown, headers: Record<string, string> = {}) => {
+    const request = async (path: string, method = 'GET', data?: unknown, headers: Record<string, string> = {}) => {
+      if (method === 'PATCH' && cookie && !headers['If-Match']) {
+        const observed = await fetch(base+path,{headers:{cookie}})
+        if (observed.ok) headers = {...headers,'If-Match':'"'+(await observed.json()).revision+'"'}
+      }
       return fetch(`${base}${path}`, { method, headers: {
         ...(cookie ? { cookie } : {}), ...(data === undefined ? {} : { 'content-type': 'application/json' }), ...headers,
       }, body: data === undefined ? undefined : JSON.stringify(data) })

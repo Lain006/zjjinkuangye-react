@@ -1,3 +1,4 @@
+import { sourceStates } from '../admin/api'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, ChevronDown, CornerUpLeft } from 'lucide-react'
 import { authorizationLabel, publicationLabel, sourceLabel, sourceLink, type RegistryRecord } from './api'
@@ -12,25 +13,27 @@ interface Props {
   onMove: (delta: number) => void
   onClose: () => void
   onPlate: () => void
+  onEdit?: () => void
 }
-export function RecordSheet({ current: record, records, group, onRecord, onMove, onClose, onPlate }: Props) {
+export function RecordSheet({ current: record, records, group, onRecord, onMove, onClose, onPlate, onEdit }: Props) {
   const [unfolded, setUnfolded] = useState(false)
   const link = sourceLink(record.sourceUrl)
   const evidenceLink = sourceLink(record.evidenceSourceUrl)
-  const isRoadmap = record.sourceState === 'original-unconfirmed'
+  const isRoadmap = record.id === 'legacy-31' && (!record.catalogue || record.catalogue.sourceState === 'link-dead')
   return <article className="rg-reading" data-testid="registry-sheet" aria-labelledby="rg-read-title">
     <div className="rg-paperband"><span>{group.english}</span><button onClick={onClose} data-testid="registry-close"><CornerUpLeft size={14}/> 合卷归位</button></div>
     <div className="rg-reading-body">
       <div className="rg-sheet-main">
         <span className="rg-eyebrow"><i/>编目核对单 · {record.id}</span>
         <h2 id="rg-read-title" tabIndex={-1}>{record.title}</h2>
-        <div className="rg-verdict"><b>{sourceLabel[record.sourceState]}</b><span>{publicationLabel[record.status]}</span></div>
+        <div className="rg-verdict"><b>{record.catalogue ? sourceStates[record.catalogue.sourceState] : sourceLabel[record.sourceState]}</b><span>{publicationLabel[record.status]}</span></div>
         <dl className="rg-biblio">
           <dt>来源机构</dt><dd>{record.sourceName || '未登记'}</dd>
           <dt>资料日期</dt><dd>{record.publishDate?.slice(0,10) || '原件日期未确认'}</dd>
           <dt>地区／主题</dt><dd>{[record.region, record.topic].filter(Boolean).join(' ／ ') || '未登记'}</dd>
           <dt>AI 使用</dt><dd>{authorizationLabel[record.aiState]}</dd>
         </dl>
+        {onEdit && <button className="rg-dark-btn" onClick={onEdit}>编辑核验表</button>}
         {link && <a className="rg-source-link" href={link} target="_blank" rel="noreferrer">{isRoadmap ? '查看原登记链接（已失效）' : '打开登记来源'} <ArrowUpRight size={15}/></a>}
       </div>
       <aside className="rg-evidence-card">

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
+import { applyRegistryChange, registryMetadata, VersionConflict, type RegistryChange } from './registry.ts'
 import { transaction } from './db.ts'
 import { completeDocument } from './model.ts'
 import { courseWeights } from './atlasCourseModel.ts'
@@ -9,6 +10,8 @@ import type { Document, DocumentInput, DocumentStatus, Facet, Filters, ListFilte
 type DocumentRow = {
   id: string
   title: string
+  original_title: string
+  revision: number
   source_name: string
   source_url: string
   source_type: string
@@ -35,12 +38,14 @@ type Analytics = Omit<Facets, 'sourceTypes'> & {
 }
 
 const columns = `id, title, source_name, source_url, source_type, region, category,
-  to_char(publish_date, 'YYYY-MM-DD') AS publish_date, collected_at, summary, excerpt, analysis, status, legacy_id, topic, evidence_locator, evidence_source_url`
+  original_title, revision, to_char(publish_date, 'YYYY-MM-DD') AS publish_date, collected_at, summary, excerpt, analysis, status, legacy_id, topic, evidence_locator, evidence_source_url`
 
 function mapDocument(row: DocumentRow): Document {
   return {
     id: row.id,
     title: row.title,
+    originalTitle: row.original_title,
+    revision: row.revision ?? undefined,
     sourceName: row.source_name,
     sourceUrl: row.source_url,
     sourceType: row.source_type,
@@ -80,7 +85,7 @@ function baseFilter(filters: Filters, status?: DocumentStatus) {
   if (filters.q) {
     const terms = param(filters.q.toLowerCase().split(/\s+/))
     where.push(`NOT EXISTS (SELECT 1 FROM unnest(${terms}::text[]) term
-      WHERE strpos(lower(concat_ws(' ', title, summary, excerpt, analysis, source_name, region, category, ${topicColumn})), term) = 0)`)
+      WHERE strpos(lower(concat_ws(' ', title, original_title, summary, excerpt, analysis, source_name, region, category, ${topicColumn})), term) = 0)`)
   }
   const dimensions = {
     topic: filters.topic ? `resolved_topic = ${param(filters.topic)}` : 'TRUE',
@@ -156,7 +161,10 @@ export async function getAnalytics(pool: Pool, filters: Filters): Promise<Analyt
 }
 
 export async function getDocument(pool: Pool, id: string, publishedOnly: boolean): Promise<Document | null> {
-  const result = await pool.query<DocumentRow>(`SELECT ${columns} FROM documents
+  // A1 still reads its frozen catalogue before the registry migration.
+  const readable = columns.replace('original_title, revision,',
+    "COALESCE(to_jsonb(documents)->>'original_title','') AS original_title, (to_jsonb(documents)->>'revision')::int AS revision,")
+  const result = await pool.query<DocumentRow>(`SELECT ${readable} FROM documents
     WHERE id = $1 AND ($2::boolean = false OR status = 'published')`, [id, publishedOnly])
   return result.rows[0] ? present(mapDocument(result.rows[0])) : null
 }
@@ -200,21 +208,21 @@ export async function getAtlasRiskRecord(pool:Pool,id:string) {
 
 const documentValues = (doc: Document) => [
   doc.id, doc.title, doc.sourceName, doc.sourceUrl, doc.sourceType, doc.region, doc.category,
-  doc.publishDate, doc.collectedAt, doc.summary, doc.excerpt, doc.analysis, doc.status, doc.legacyId, doc.topic, doc.evidenceLocator, doc.evidenceSourceUrl,
+  doc.publishDate, doc.collectedAt, doc.summary, doc.excerpt, doc.analysis, doc.status, doc.legacyId, doc.topic, doc.evidenceLocator, doc.evidenceSourceUrl, doc.originalTitle,
 ]
 
 export async function insertDocument(client: PoolClient, doc: Document, skipExisting = false) {
   const result = await client.query<DocumentRow>(`INSERT INTO documents (
       id, title, source_name, source_url, source_type, region, category, publish_date,
-      collected_at, summary, excerpt, analysis, status, legacy_id, topic, evidence_locator, evidence_source_url
-    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+      collected_at, summary, excerpt, analysis, status, legacy_id, topic, evidence_locator, evidence_source_url, original_title
+    ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
     ${skipExisting ? 'ON CONFLICT DO NOTHING' : ''} RETURNING ${columns}`, documentValues(doc))
   return result.rows[0] ? mapDocument(result.rows[0]) : null
 }
 
 type AuditAction = 'create' | 'update' | 'publish' | 'archive'
 
-async function audit(client: PoolClient, action: AuditAction, before: Document | null, after: Document) {
+async function audit(client: PoolClient, action: AuditAction, before: (Document & { registry?: unknown }) | null, after: Document & { registry?: unknown }) {
   await client.query(`INSERT INTO document_audit(document_id, action, before_document, after_document)
     VALUES ($1,$2,$3,$4)`, [after.id, action, before, after])
 }
@@ -222,9 +230,9 @@ async function audit(client: PoolClient, action: AuditAction, before: Document |
 export async function createDocument(pool: Pool, input: DocumentInput) {
   return transaction(pool, async (client) => {
     const document = completeDocument(input, randomUUID(), 'draft', null)
-    await insertDocument(client, document)
-    await audit(client, 'create', null, document)
-    return present(document)
+    const saved = (await insertDocument(client, document))!
+    await audit(client, 'create', null, saved)
+    return present(saved)
   })
 }
 
@@ -245,12 +253,16 @@ export async function importDocuments(pool: Pool, inputs: DocumentInput[]) {
 export async function reviseDocument(
   pool: Pool,
   id: string,
-  change: { action: 'update'; fields: Partial<DocumentInput> } | { action: 'publish' | 'archive' },
+  change: { action: 'update'; fields: Partial<DocumentInput>; registry?: RegistryChange } | { action: 'publish' | 'archive' },
+  expectedRevision?: number,
 ) {
   return transaction(pool, async (client) => {
     const current = await client.query<DocumentRow>(`SELECT ${columns} FROM documents WHERE id = $1 FOR UPDATE`, [id])
     if (!current.rows[0]) return null
     const before = mapDocument(current.rows[0])
+    if (expectedRevision !== undefined && before.revision !== expectedRevision) throw new VersionConflict()
+    const registry = change.action === 'update' ? change.registry : undefined
+    const previous = registry ? (await registryMetadata(client,[id],true))[0] : undefined
 
     const status = change.action === 'publish' ? 'published' : change.action === 'archive' ? 'archived' : before.status
     if (change.action !== 'update' && before.status === status) return present(before)
@@ -265,11 +277,20 @@ export async function reviseDocument(
       if (missing.length) throw new IncompletePublication(`发布前请补齐：${missing.join('、')}。`)
     }
 
-    await client.query(`UPDATE documents SET title=$2, source_name=$3, source_url=$4, source_type=$5,
+    const written = await client.query<DocumentRow & {source_revision:number}>(`UPDATE documents SET title=$2, source_name=$3, source_url=$4, source_type=$5,
       region=$6, category=$7, publish_date=$8, collected_at=$9, summary=$10, excerpt=$11,
-      analysis=$12, status=$13, legacy_id=$14, topic=$15, evidence_locator=$16, evidence_source_url=$17, updated_at=now() WHERE id=$1`, documentValues(after))
-    await audit(client, change.action, before, after)
-    return present(after)
+      analysis=$12, status=$13, legacy_id=$14, topic=$15, evidence_locator=$16, evidence_source_url=$17, original_title=$18, updated_at=now() WHERE id=$1
+      RETURNING ${columns}, source_revision`, documentValues(after))
+    let saved = mapDocument(written.rows[0])
+    if (registry && previous) {
+      await applyRegistryChange(client, saved, written.rows[0].source_revision, registry, previous.keywords)
+      const next = (await registryMetadata(client,[id],true))[0]
+      saved = { ...saved, revision: next.revision }
+      await audit(client, change.action, { ...before, registry: previous }, { ...saved, registry: next })
+      return { ...present(saved), registry: next }
+    }
+    await audit(client, change.action, before, saved)
+    return present(saved)
   })
 }
 
