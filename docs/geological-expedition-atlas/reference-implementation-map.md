@@ -6,13 +6,13 @@
 |---|---|---|---|---|---|
 | 正式首页 `/` | Explorer’s Journal 的折页、海岸版画和实体物件 | [连续轨道与输入](h1-r1.md)、[手记图版](journal.md) | 五空间 I–V，第三件用既有岩层剖切标本进入证据矿脉剖面 | [正式五空间注册表](../../frontend/src/expeditionJournal/spaces.ts) | [连续巡览、端点、输入与旧链接](five-spaces.md) |
 | `/library` 文献库 | Chronoscape 柜格、翻书、折页与 Oculi 研究入口 | Room 藏书柜、曲纸与折页。已有 Atlas 模式 | 延续冻结站点的七册、出处和馆藏生态 | React `/documents`、`/documents/:id` 与公开文献 API | 对照 `c2ec2e4` 的取册、翻页、归合、直链与键盘链路 |
-| `/keywords` 关键词 | Oculi 研究模式的索引与可筛选表单 | Gallery 模式、筛选和状态（待验） | 中文词条、词频口径和原文标注 | 旧 `Keywords.vue` 和 compliance 数据。React 结构化词条待恢复 | 可按词复核计数与出处，空结果可回到有效索引 |
+| 第四站 `/research` · 兼容 `/keywords` | [Collection Cluster 的独立位姿与近层聚焦](e1-references.md)、Humboldt 科学图版 | D3 布局、碰撞、节点拖动和镜头缩放，手记全站动效与直接取阅 | 同一幅动态证据手稿内选词、查看原始编目依据并阅读原文 | [旧 Vue 与正式文献、关键词来源及独立文献计数](e1-data.md) | 实际关键词→文献证据→直达正文与返回，可重开原有筛选和选中条目 |
 | `/about` 项目介绍 | Oculi 制作过程与措辞层级 | Gallery 图文详情（待验） | 图鉴序言、项目方法、版本和数据边界 | 项目文档、实际数据覆盖、公开 API | 署名、局限及计算口径可读可回查 |
 | `/analytics` 数据分析 | Berghaus、Aspen 与 USGS 的科学剖面图版 | Atlas Shell、Terrain 刻线、V1 矿脉比例、显影与流光 | 单一证据矿脉剖面，折叠完整图例，保留所选主题下钻 | `/api/v1/analytics` 与同条件文献目录 | [D1 图版来源](survey-observatory.md)；[旧时间入口归收藏室、地区入口归风险地图](five-spaces.md) |
 | `/dashboard` 风险大屏 | Chartogne 的俯视测绘总图 | Terrain 数据层及读数 | 广角风险分布、时间和环节读数 | 旧 `/analysis?view=screen` 和 `Dashboard.vue`。React 等价风险字段待恢复 | 旧地址到正确视图，断言 KPI 与同条件列表一致 |
 | `/guide` 出海向导 | Chartogne 地图及标记。Chronoscape 折叠资料辅助 | Terrain 测绘投影、Room 折页 | 八个真实环节、核查单与出海路径 | 旧 `Guide.vue` 与 compliance 数据，正式环节关系待对齐 | 各站可从地图与列表到达，证据不足如实显示 |
 | `/search` 智能检索 | Oculi Research 筛选及详情 | Gallery URL、筛选、焦点返回（待验） | 中文查询语义、出处摘录、相关性提示 | 发布文献 API 与现有筛选。旧 `useComplianceSearch` 作行为对照 | 深链与历史恢复筛选，键盘可查至原文 |
-| `/graph` 知识图谱 | Oculi 空间聚焦与稳定研究目录 | Gallery 空间聚焦、详情（待验） | 节点关系、来源证据、边的解释与列表 | 旧 `Graph.vue`。正式关系从稳定 ID、核验分类和业务关联派生 | 选中边能解释来源，同一关系可在列表查到 |
+| `/graph` 旧知识图谱 | [Palladio 双维关联、D3 与 Collection Cluster](e1-references.md) | 与第四站 `/research` 共享同一空间与状态 | 共现按同一已发布文献去重，按需浏览关系或选中墨线看依据 | [文献—关键词关系与验证口径](e1-data.md) | 历史入口可用，图版节点、完整关系与同条件目录逐项核对 |
 | `/map` 风险地图 | Chartogne 总图、地块显影、区域落地与完整设色 | 已通过 React Router 懒载接入 Expedition Atlas Shell。五处冻结地景共用 Terrain、测绘和镜头 | 历史课程风险、来源图版和股权关系分区显示，运输航线与正式企业评估分别报告未知状态 | [正式路由验收](mining-map-route.md)。地图和文献库读同一已发布馆藏。矿区原始材料独立登记 | 相同筛选计数同步，风险与原始资料分开，地图／文献双向下钻。深链、历史、移动、无 WebGL 和资源释放实测 |
 | `/risk-model` 风险评分 | Chronoscape 仪器读数与 Oculi 研究台 | Room 仪器位姿。Gallery 表格及读数筛选（待验） | 四维刻度、权重、热矩阵、缺项与因子说明 | 旧 `useRiskScoring.js` 四维课程模型。正式输入来自核证资料 | 分值可复算，说明缺值，保留可见的模型定义 |
 | `/intake` AI 录入 | Oculi 研究详情的图文并置 | Gallery 详情与筛选（待验） | 原文定位、草稿校验、人工核验和来源状态 | `/api/v1/admin/intake`，受保护草稿及发布流程。旧 `useLocalExtract` 供行为核对 | 错误可就地恢复，草稿、发布与出处状态明确 |

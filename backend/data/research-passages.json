@@ -1,0 +1,53 @@
+[
+  {
+    "id": "legacy-1",
+    "sourceUrl": "https://app.www.gov.cn/govdata/gov/202006/01/459230/article.html",
+    "date": "2020-06-01",
+    "passages": [
+      {"terms": ["跨境资金"], "quote": "跨境资金流动自由便利", "locator": "二、制度设计（三）小节标题"}
+    ]
+  },
+  {
+    "id": "legacy-5",
+    "sourceUrl": "https://www.gov.cn/lianbo/bumen/202503/content_7013452.htm",
+    "date": "2025-03-13",
+    "evidenceUrl": "https://www.safe.gov.cn/safe/2025/0313/25847.html",
+    "passages": [
+      {"terms": ["跨境资金"], "quote": "便利跨国公司企业跨境资金统筹使用", "locator": "同题国家外汇管理局发布页，首段"}
+    ]
+  },
+  {
+    "id": "00f2aa77-0c4e-47cc-8663-96dc95917eb2",
+    "sourceUrl": "https://syipb.sanya.gov.cn/tzcjjsite/zyswj/202607/a43b92ed87604b95ae48cc78864830fd.shtml",
+    "date": "2026-07-27",
+    "passages": [
+      {"terms": ["跨境资金", "资金集中运营"], "quote": "三亚跨境资金集中运营中心政企对接座谈会", "locator": "三亚市投资促进局转载，正文第1段会议名称"},
+      {"terms": ["跨境结算"], "quote": "跨境投融资、新型离岸贸易以及跨境结算", "locator": "三亚市副市长致辞段"}
+    ]
+  },
+  {
+    "id": "d6fc57e6-b1d8-42c2-9cd5-f2cd2e37c3a1",
+    "sourceUrl": "https://syipb.sanya.gov.cn/tzcjjsite/ywq/202610/a5a79e110983405783d2221f5a829e6a.shtml",
+    "date": "2026-10-28",
+    "passages": [
+      {"terms": ["紫金矿业", "海外运营中心", "跨境资金", "资金集中运营"], "quote": "紫金矿业将海外运营中心迁驻三亚，获批跨境资金集中运营中心", "locator": "「跳出“资金外流”误区，挖掘双向落地价值」第2段紫金案例"}
+    ]
+  },
+  {
+    "id": "86607266-c541-463d-97f1-a1f0a14d503a",
+    "sourceUrl": "https://syipb.sanya.gov.cn/tzcjjsite/zyswj/202608/a6cd984629d14f2db2d6eedf39e71475.shtml",
+    "date": "2026-08-06",
+    "passages": [
+      {"terms": ["紫金矿业"], "quote": "紫金海南国际是紫金矿业集团旗下核心运营平台", "locator": "三亚市投资促进局转载，正文第2段"},
+      {"terms": ["跨境矿产贸易", "全球资金结算"], "quote": "集团跨境矿产贸易、海外项目投资、全球资金结算等总部核心职能", "locator": "同段列出的总部职能"}
+    ]
+  },
+  {
+    "id": "7e57b9ce-eccc-42d4-9c13-5285d4238fab",
+    "sourceUrl": "https://www.safe.gov.cn/hainan/2026/0506/2372.html",
+    "date": "2026-05-06",
+    "passages": [
+      {"terms": ["跨境贸易", "投融资便利化"], "quote": "企业落实跨境贸易和投融资便利化政策情况", "locator": "国家外汇管理局海南省分局，正文第2段调研内容"}
+    ]
+  }
+]

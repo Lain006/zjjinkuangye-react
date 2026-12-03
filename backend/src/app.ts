@@ -10,6 +10,7 @@ import { IncompletePublication, createDocument, getAnalytics, getAtlasRisk, getA
 import { collectDraft, sources } from './intake.ts'
 import { adminListQuery, auditQuery, analyticsQuery, documentId, documentInput, documentPatch, listQuery } from './model.ts'
 import { resolveTopic, topicOptions } from './topics.ts'
+import { getResearchIndex } from './research.ts'
 
 type AppOptions = {
   pool: Pool
@@ -98,6 +99,9 @@ export function createApp(options: AppOptions) {
   })
   api.get('/analytics', async (request, response) => {
     response.json(await getAnalytics(pool, analyticsQuery.parse(request.query)))
+  })
+  api.get('/research', async (_request, response) => {
+    response.json(await getResearchIndex(pool))
   })
   api.get('/atlas/risk', async (request, response) => {
     response.json(await getAtlasRisk(pool, analyticsQuery.parse(request.query)))

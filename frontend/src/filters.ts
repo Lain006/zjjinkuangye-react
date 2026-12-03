@@ -1,11 +1,12 @@
 import { displayDate, type DocumentList, type Tally } from './api'
 
-export const filterKeys = ['q', 'region', 'topic', 'category', 'sourceType', 'dateFrom', 'dateTo'] as const
+export const filterKeys = ['q', 'region', 'topic', 'category', 'sourceType', 'dateFrom', 'dateTo', 'keyword'] as const
 export type FilterKey = (typeof filterKeys)[number]
 export type Facets = DocumentList['facets']
 
 export const filterLabels: Record<FilterKey, string> = {
   q: '关键词',
+  keyword: '研究词',
   region: '地区',
   topic: '主题',
   category: '旧主题',

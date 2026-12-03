@@ -73,6 +73,8 @@ function baseFilter(filters: Filters, status?: DocumentStatus) {
   const where: string[] = []
   const topicColumn = `COALESCE(topic, (${param(topicLookup)}::jsonb ->> category), ${param(otherTopic)})`
   if (status) where.push(`status = ${param(status)}`)
+  if (filters.keyword) where.push(`EXISTS (SELECT 1 FROM atlas_public_keyword_evidence e
+    WHERE e.document_id = documents.id AND e.term = ${param(filters.keyword)})`)
   if (filters.dateFrom) where.push(`publish_date >= ${param(filters.dateFrom)}::date`)
   if (filters.dateTo) where.push(`publish_date <= ${param(filters.dateTo)}::date`)
   if (filters.q) {

@@ -46,6 +46,7 @@ export const seedDocument = documentInput.extend({
 
 const filters = z.strictObject({
   q: z.string().trim().max(160).refine(noNullBytes).optional(),
+  keyword: shortText(80).optional(),
   region: shortText(80).optional(),
   category: shortText(80).optional(),
   topic: z.enum(topicOptions).optional(),

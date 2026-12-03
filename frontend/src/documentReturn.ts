@@ -1,5 +1,7 @@
-export function documentReturnAddress(query: URLSearchParams, key: 'mapReturn' | 'veinReturn') {
-  const path = key === 'mapReturn' ? '/map' : '/analytics'
+const returnPaths = { mapReturn: '/map', veinReturn: '/analytics', researchReturn: '/research' } as const
+
+export function documentReturnAddress(query: URLSearchParams, key: keyof typeof returnPaths) {
+  const path = returnPaths[key]
   const target = query.get(key)
   if (!target || (target !== path && !target.startsWith(path + '?'))) return null
   const url = new URL(target, window.location.origin)

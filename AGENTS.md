@@ -128,6 +128,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-03 抚阳验收跨模块直接查询 `4734a45`。第四站 [E1 证据研究室](docs/geological-expedition-atlas/e1.md) 已接入原五空间和图鉴总索引，正式入口 `/research`，旧 `/keywords`、`/graph` 同址兼容。
+- 第四站的二部图从隔离馆藏发布视图取数。精确研究词 `keyword` 与全文查询 `q` 各自保留语义，目录与正文通过限本站的 `researchReturn` 恢复研究现场。[数据核验](docs/geological-expedition-atlas/e1-data.md)
 - 2026-12-03 抚阳阶段性验收手记、收藏室、风险地图与全局一致性，冻结 `59cc70f`。标准构建 `/` 已直接运行同一个 Explorer’s Journal，与 5233 保留同一展开、轨道与背景。
 - 抚阳基本通过 `5247f0f` 的 [D0–D1](docs/geological-expedition-atlas/survey-observatory.md)。随后完成[五空间收敛](docs/geological-expedition-atlas/five-spaces.md)。正式分析页只展出矿脉剖面，原时间与地区入口各转至对应查询工具。D2、D3 与独立采矿展厅集成已取消。
 
@@ -183,12 +185,12 @@
 
 ## 10. Next Action（动态）
 
-1. 抚阳在[标准首页](http://127.0.0.1:3051/)复核五空间连续巡览、图版留白、收藏室年代与地区回查。[截图、录屏和回归记录](docs/geological-expedition-atlas/five-spaces.md)。
-2. 停在本轮人工验收。证据研究室保留首页展位，业务开发另候授权。
+1. 抚阳在[证据研究室](http://127.0.0.1:3051/research)人工验收图版构图、空间聚焦与逐条证据。[交付与验收材料](docs/geological-expedition-atlas/e1.md)
+2. 开发停在 E1。后续模块及生产发布另候授权。
 
 ## 11. Known Issues（动态）
 
-- 第四站桌面和手机布局采用浏览器与模拟触屏验证。Playwright 全量中原收藏室墙图有一次超时，单项复跑两次通过。实体手机的操作、帧率及美术现场验收仍待复核。
+- E1 使用 Edge 桌面与模拟触屏验证。实体手机上的触感、字体和帧率仍待复核。[E1 实测](docs/geological-expedition-atlas/e1.md)。此前五空间验收中原收藏室墙图曾超时，单项复跑两次通过。
 - 收藏室和 5 处地图地景均已通过浏览器触屏模拟，低端实体手机的 WebGL 性能和跨设备验收待人工复核。
 - 旧示意矿点、未经证实的矿企归属及实际运输记录按[清册](docs/geological-expedition-atlas/geographic-object-register.md)保留待核。
 - 下列事项保留为 ASSAY ATLAS 历史记录。

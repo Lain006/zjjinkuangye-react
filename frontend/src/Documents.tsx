@@ -46,7 +46,7 @@ function DocumentFilters({ params, facets, onApply }: { params: URLSearchParams;
     }
 
     const next = new URLSearchParams()
-    for (const key of ['q', 'category']) {
+    for (const key of ['q', 'category', 'keyword']) {
       const value = params.get(key)
       if (value) next.set(key, value)
     }
@@ -169,11 +169,12 @@ function DeskRecord({ id, back, detail }: { id: string; back: () => void; detail
 }
 
 function DocumentReturnLink({ query }: { query: URLSearchParams }) {
+  const research = documentReturnAddress(query, 'researchReturn')
   const veins = documentReturnAddress(query, 'veinReturn')
-  const target = veins ?? atlasReturn(query)
+  const target = research ?? veins ?? atlasReturn(query)
   return target && <Link className="text-link detail-back atlas-origin-link" to={target}
     state={veins ? { returnToVeins: true } : undefined}>
-    <ArrowLeft size={17} aria-hidden />{veins ? '返回证据矿脉剖面' : '返回全球勘探图'}
+    <ArrowLeft size={17} aria-hidden />{research ? '返回证据研究室' : veins ? '返回证据矿脉剖面' : '返回全球勘探图'}
   </Link>
 }
 
@@ -191,8 +192,8 @@ export function LibraryPage() {
   const knownTopic = topicOptions.find(option => option === topic)
   // A URL restores a query. Only an explicit pick in this mounted room can start book transport.
   const active = state?.fromShelf === true && knownTopic && shelfPick === knownTopic ? knownTopic : null
-  const fromOrigin = Boolean(atlasReturn(query) || documentReturnAddress(query, 'veinReturn'))
-  const direct = !active && Boolean(topic || fromOrigin) && query.get('catalog') !== '0'
+  const fromOrigin = Boolean(atlasReturn(query) || documentReturnAddress(query, 'veinReturn') || documentReturnAddress(query, 'researchReturn'))
+  const direct = !active && Boolean(topic || fromOrigin || params.has('keyword')) && query.get('catalog') !== '0'
   const sort = query.get('sort') ?? ''
   const catalogue = query.get('catalog') === '1' || query.get('mode') === 'research'
   const page = query.get('page')
@@ -245,8 +246,10 @@ export function LibraryPage() {
     const updated = new URLSearchParams(next)
     const mapReturn = atlasReturn(query)
     const veinReturn = documentReturnAddress(query, 'veinReturn')
+    const researchReturn = documentReturnAddress(query, 'researchReturn')
     if (mapReturn) updated.set('mapReturn', mapReturn)
     if (veinReturn) updated.set('veinReturn', veinReturn)
+    if (researchReturn) updated.set('researchReturn', researchReturn)
     if (sort) updated.set('sort', sort)
     return updated
   }
@@ -427,7 +430,7 @@ export function LibraryPage() {
                 <option value="published-asc">发布日期从旧到新</option>
               </select>
             </label>
-            {!atlasReturn(query) && <Link className="text-link" to={mapForLibrary(query)}>在风险地图核查 <ArrowUpRight size={15} aria-hidden /></Link>}
+            {!atlasReturn(query) && !params.has('keyword') && <Link className="text-link" to={mapForLibrary(query)}>在风险地图核查 <ArrowUpRight size={15} aria-hidden /></Link>}
             {loadState}
             {results && !outOfBounds && <div className={settled === active ? 'atlas-catalog-transition' : undefined}>
               {results.items.length ? <ol className="atlas-index">
@@ -490,7 +493,10 @@ function EvidenceLocator({ doc }: { doc: ComplianceDocument }) {
 function DocumentDetail({ doc, inline = false }: { doc: ComplianceDocument; inline?: boolean }) {
   const Title = inline ? 'h2' : 'h1'
   const Heading = inline ? 'h3' : 'h2'
+  const [query] = useSearchParams()
   const topicQuery = new URLSearchParams(doc.topic ? { topic: doc.topic } : {})
+  const researchReturn = documentReturnAddress(query, 'researchReturn')
+  if (researchReturn) topicQuery.set('researchReturn', researchReturn)
   return (
     <article className="evidence-record">
       <header className="record-heading">

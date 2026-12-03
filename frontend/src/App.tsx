@@ -13,6 +13,7 @@ import './atlas/tokens.css'
 const Journal = lazy(() => import('./expeditionJournal/Journal'))
 const MiningMapPage = lazy(() => import('./atlas/mining/MiningMapPage'))
 const AnalyticsPage = lazy(() => import('./AnalyticsPage'))
+const EvidenceChamber = lazy(() => import('./evidenceChamber/EvidenceChamber'))
 const AdminPage = lazy(() => import('./admin/AdminPage'))
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
@@ -28,6 +29,7 @@ export default function App() {
       '/documents': '文献库',
       '/map': '风险地图',
       '/analytics': '数据分析',
+      '/research': '证据研究室',
       '/admin': '采集管理',
     }
     document.title = journalHome ? '紫金勘探手记 · 紫金矿业跨境合规与地质勘探研究' : `${labels[pathname] ?? '文献详情'} · 紫金矿业跨境合规证据工作台`
@@ -46,16 +48,25 @@ export default function App() {
     if (target) return <Navigate replace to={target} />
   }
 
-  const expeditionRoute = /^\/(?:map|analytics)\/?$/i.test(pathname) || /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
+  if (/^\/(?:keywords|graph)\/?$/i.test(pathname)) {
+    const params = new URLSearchParams(search)
+    const keyword = params.get('keyword')
+    if (keyword && !params.has('term')) params.set('term', keyword)
+    params.delete('keyword')
+    return <Navigate replace to={{ pathname: '/research', search: params.toString() }} />
+  }
+
+  const expeditionRoute = /^\/(?:map|analytics|research)\/?$/i.test(pathname) || /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
 
   return <>
     {expeditionRoute ? <div data-design="atlas">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <main id="main-content" tabIndex={-1} ref={main}>
-        <Suspense fallback={<LoadingBlock label={/^\/analytics\/?$/i.test(pathname) ? '正在打开测绘图版' : '正在打开勘探图'} />}>
+        <Suspense fallback={<LoadingBlock label={/^\/research\/?$/i.test(pathname) ? '正在展开证据手稿' : /^\/analytics\/?$/i.test(pathname) ? '正在打开测绘图版' : '正在打开勘探图'} />}>
         <Routes>
           <Route path="/map" element={<MiningMapPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
+          <Route path="/research" element={<EvidenceChamber />} />
           <Route path="/documents" element={<LibraryPage />} />
           <Route path="/documents/:id" element={<DocumentPage />} />
         </Routes>

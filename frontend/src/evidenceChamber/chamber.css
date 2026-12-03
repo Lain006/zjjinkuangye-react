@@ -1,0 +1,214 @@
+.expedition-shell[data-surface=research] {
+  --ec-gutter: clamp(22px, 4.7vw, 94px);
+  min-height: 100svh;
+  padding: 94px var(--ec-gutter) 25px;
+  background: var(--atlas-parchment) url('../expeditionJournal/art/prints/rag-paper.webp') center / 950px auto;
+}
+.expedition-shell[data-surface=research] > .expedition-inscription,
+.expedition-shell[data-surface=research] > .expedition-controls { top: 21px; }
+.expedition-shell[data-surface=research] > .expedition-inscription {
+  left: var(--ec-gutter); display: flex; align-items: center; gap: 22px;
+}
+.expedition-shell[data-surface=research] > .expedition-controls { right: var(--ec-gutter); }
+.expedition-shell[data-surface=research] .expedition-brand strong { font-size: 27px; }
+.expedition-shell[data-surface=research] .expedition-location { margin: 0; padding: 0 0 0 19px; border: none; border-left: 1px solid var(--atlas-rule); }
+.ec-manuscript { color: var(--atlas-ink); font-family: var(--atlas-song); margin: auto; max-width: 2000px; }
+.ec-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ec-manuscript button, .ec-manuscript a { color: inherit; }
+.ec-manuscript button { background: transparent; border: 0; font: inherit; }
+.ec-manuscript button:disabled { opacity: .45; }
+.ec-manuscript :is(button,a):focus-visible { outline: 2px solid var(--atlas-focus); outline-offset: 3px; }
+.ec-mast {
+  display: flex; align-items: end; justify-content: space-between; gap: 18px; padding: 17px 0 15px;
+  border-top: 3px double var(--atlas-rule); border-bottom: 1px solid var(--atlas-rule);
+}
+.ec-en { display: block; color: var(--atlas-oxide); font: italic 500 clamp(23px,2.1vw,38px)/1.05 var(--atlas-display); }
+.ec-identity h1 { margin: 7px 0 0; font: 650 clamp(38px,3.8vw,72px)/1.14 var(--atlas-song); letter-spacing: .035em; }
+.ec-register { display: flex; flex-direction: column; align-items: end; gap: 11px; }
+.ec-plate-sign { color: var(--atlas-muted); font: italic clamp(19px,1.5vw,30px)/1 var(--atlas-display); }
+.ec-register button, .ec-sheet-read, .ec-read-row a {
+  display: inline-flex; gap: 9px; align-items: center; border: 1px solid var(--atlas-rule); min-height: 42px;
+  padding: 7px 14px; font: 600 13px/1.4 var(--atlas-body); color: var(--atlas-walnut); text-decoration: none;
+}
+.ec-register button:hover,.ec-sheet-read:hover { background: var(--atlas-hover); }
+.ec-termstrip { display: flex; gap: clamp(10px,2vw,35px); align-items: stretch; min-height: 50px; }
+.ec-termstrip > span { align-self: center; color: var(--atlas-muted); font: 12px var(--atlas-body); letter-spacing: .14em; }
+.ec-termstrip button { position: relative; padding: 2px 0; font: 600 clamp(14px,1.04vw,19px)/1.35 var(--atlas-song); }
+.ec-termstrip button[aria-pressed=true] { color: var(--atlas-cinnabar); }
+.ec-termstrip button[aria-pressed=true]::after { content: ''; position: absolute; height: 2px; background: currentColor; inset: auto 0 7px; }
+.ec-termstrip button:hover,.ec-caption button:hover,.ec-term-list button:hover,.ec-related-list button:hover { color: var(--atlas-cinnabar); }
+.ec-scene,.ec-unavailable {
+  position: relative; isolation: isolate; overflow: hidden; height: clamp(420px,calc(100svh - 340px),920px);
+  border-block: 1px solid var(--atlas-hairline); background: transparent;
+}
+.ec-terrain { pointer-events: none; position: absolute; z-index: -2; inset: auto -1% -1%; aspect-ratio: 3;
+  background: url('/atlas/evidence-chamber/manuscript-landscape.webp') bottom center / 100% 100% no-repeat;
+  mix-blend-mode: multiply;
+  mask-image: linear-gradient(to bottom, transparent 0%, #000 34%),linear-gradient(to right,transparent 0%,#000 4%,#000 96%,transparent 100%);
+  mask-composite: intersect; }
+.ec-axis { position: absolute; pointer-events: none; z-index: 1; top: 9px; left: 0; right: 0; height: 7px; opacity: .5;
+  background: repeating-linear-gradient(90deg,var(--atlas-rule) 0 1px,transparent 1px 38px); }
+.ec-viewport { cursor: grab; touch-action: none; position: absolute; inset: 0; overflow: hidden; }
+.ec-viewport:active,.ec-node[data-dragging=true] .ec-doc-target { cursor: grabbing; }
+.ec-viewport:focus-visible { outline: 2px solid var(--atlas-focus); outline-offset: -3px; }
+.ec-world { position: absolute; inset: 0; transform-origin: 0 0; }
+.ec-edges,.ec-node { position: absolute; inset: 0 auto auto 0; }
+.ec-edges { overflow: visible; pointer-events: none; }
+.ec-line { fill: none; stroke: var(--atlas-oxide); stroke-width: 1.25; stroke-opacity: .85; vector-effect: non-scaling-stroke; }
+.ec-edge-hit { stroke: transparent; stroke-width: 18px; fill: none; pointer-events: stroke; cursor: help; }
+.ec-edges [data-active=true] .ec-line { stroke-width: 2.4; stroke: var(--atlas-cinnabar); stroke-opacity: 1; }
+.ec-edge-hit:focus-visible { outline: 0; }
+.ec-manuscript .ec-hub {
+  position: absolute; z-index: 2; transform: translate(-50%,-50%); min-width: 134px; padding: 0 8px;
+  display: grid; place-items: center; height: 100px; text-align: center; isolation: isolate;
+}
+.ec-hub-ring { position: absolute; width: 103px; height: 103px; left: 50%; top: 50%; transform: translate(-50%,-50%) rotate(-16deg); z-index: -1; border: 1px solid var(--atlas-oxide); border-radius: 50%; opacity: .78; }
+.ec-hub-ring::before,.ec-hub-ring::after,.ec-hub-ring i { content: ''; position: absolute; inset: 4px; border: 1px dashed var(--atlas-brass); border-radius: 50%; }
+.ec-hub-ring::after { inset: -5px; border: 1px dotted var(--atlas-rule); }
+.ec-hub-ring i:first-child { inset: -10px 49% auto; width: 1px; height: 17px; background: var(--atlas-oxide); border: 0; }
+.ec-hub-ring i:last-child { inset: auto 49% -10px; height: 17px; width: 1px; border: 0; background: var(--atlas-oxide); }
+.ec-hub-paper { display: grid; padding: 4px 11px 6px; background: var(--atlas-parchment) url('../expeditionJournal/art/prints/rag-paper.webp') center / 540px; border-block: 1px solid var(--atlas-brass); box-shadow: 0 2px 5px #47312414; }
+.ec-hub-paper small { color: var(--atlas-oxide); font: 11px/1.4 var(--atlas-body); letter-spacing: .19em; }
+.ec-hub-paper strong { font: 650 clamp(24px,2.05vw,38px)/1.42 var(--atlas-song); }
+.ec-hub-paper em { color: var(--atlas-muted); font: normal 12px/1.45 var(--atlas-body); }
+.ec-hub:hover .ec-hub-paper { border-color: var(--atlas-cinnabar); }
+.ec-node { pointer-events: none; }
+.ec-node,.ec-edge-hit,.ec-line,.ec-edges g { transition-timing-function: cubic-bezier(.19,.83,.25,1); }
+.ec-node { transition-property: transform,width,opacity; transition-duration: .42s,.42s,.22s; }
+.ec-edges g { transition-property: opacity; transition-duration: .2s; }
+.ec-line { stroke-dasharray: 1 1; stroke-dashoffset: 0; transition-property: d,stroke-dashoffset; transition-duration: .42s,.6s; }
+.ec-edge-hit { transition-property: d; transition-duration: .42s; }
+@starting-style {
+  .ec-scene[data-still=false] .ec-node { opacity: 0; }
+  .ec-scene[data-still=false] .ec-line { stroke-dashoffset: 1; }
+}
+.ec-node[data-dragging=true],.ec-scene[data-dragging=true] :is(.ec-line,.ec-edge-hit),
+.ec-scene[data-still=true] :is(.ec-node,.ec-line,.ec-edge-hit,.ec-edges g) { transition: none !important; }
+.ec-scene[data-still=true] [data-present=false] { display: none; }
+.ec-leaf {
+  position: absolute; left: 0; top: 0; transform: translate(-50%,-50%); width: 100%; pointer-events: auto;
+  color: var(--atlas-ink); background: var(--atlas-parchment) url('../expeditionJournal/art/prints/rag-paper.webp') center / 640px;
+  padding: 9px 14px 11px; box-shadow: 1px 3px 5px #35261925; border-top: 1px solid var(--atlas-brass); border-bottom: 3px double var(--atlas-rule);
+}
+.ec-leaf::before { content: ''; position: absolute; pointer-events: none; z-index: -1; inset: 4px 2px -4px 3px; border-bottom: 1px solid var(--atlas-brass); }
+.ec-node:not([data-focused=true]) .ec-leaf:hover { border-color: var(--atlas-cinnabar); box-shadow: 1px 4px 9px #35261935; }
+.ec-manuscript .ec-doc-target { width: 100%; padding: 0; text-align: left; display: block; cursor: grab; }
+.ec-doc-target strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font: 650 clamp(15px,1.24vw,23px)/1.45 var(--atlas-song); letter-spacing: .015em; overflow-wrap: anywhere; }
+.ec-specimen-mark { display: flex; align-items: center; gap: 6px; margin: 0 0 4px; color: var(--atlas-oxide); font: 500 12px/1.2 var(--atlas-display); font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.ec-specimen-mark i { width: 7px; height: 7px; transform: rotate(45deg); border: 1px solid var(--atlas-oxide); }
+.ec-specimen-mark span { opacity: .6; }
+.ec-byline { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; margin-top: 5px; color: var(--atlas-muted); font: 11px/1.3 var(--atlas-body); }
+.ec-leaf[data-open=true] { padding: 20px 24px; box-shadow: 0 12px 35px #35261939; max-height: min(460px,calc(100svh - 320px)); overflow: auto; border: 1px solid var(--atlas-brass); border-block: 3px double var(--atlas-brass); }
+.ec-leaf[data-open=true] .ec-doc-target { padding-right: 26px; cursor: pointer; }
+.ec-leaf[data-open=true] .ec-doc-target strong { display: block; font-size: clamp(20px,1.6vw,31px); line-height: 1.38; }
+.ec-leaf[data-open=true] .ec-specimen-mark { margin-bottom: 8px; }
+.ec-leaf[data-open=true] .ec-byline { white-space: normal; }
+.ec-manuscript .ec-close-leaf { position: absolute; right: 3px; top: 2px; display: grid; place-items: center; width: 44px; height: 44px; }
+.ec-focus-body { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--atlas-frame); }
+.ec-summary { font: 14px/1.74 var(--atlas-song); }
+.ec-basis-details { border-top: 1px dotted var(--atlas-rule); margin-top: 10px; padding-top: 4px; font: 12px/1.7 var(--atlas-body); }
+.ec-basis-details summary { cursor: pointer; padding: 6px 0; }
+.ec-basis-details small,.ec-basis-details a { display: block; margin: 5px 0; overflow-wrap: anywhere; }
+.ec-record-fields { display: grid; grid-template-columns: max-content 1fr; column-gap: 12px; }
+.ec-record-fields dt { color: var(--atlas-muted); }
+.ec-read-row { display: flex; justify-content: end; margin-top: 6px; }
+.ec-read-row a { color: var(--atlas-cream); background: var(--atlas-walnut); }
+.ec-read-row a:hover { background: var(--atlas-oxide); }
+.ec-caption,.ec-caption-copy,.ec-manipulate,.ec-paging,.ec-key,.ec-caption button,.ec-note-open { display: flex; align-items: center; }
+.ec-caption { justify-content: space-between; gap: 14px; border-bottom: 3px double var(--atlas-rule); padding: 4px 0 6px; min-height: 55px; }
+.ec-caption-copy { gap: 22px; }
+.ec-key,.ec-caption-copy button { gap: 8px; font: 12px var(--atlas-body); }
+.ec-key i { width: 22px; height: 1px; background: var(--atlas-oxide); position: relative; }
+.ec-key i::after { content: ''; position: absolute; right: -2px; top: -2px; width: 5px; height: 5px; border: 1px solid var(--atlas-oxide); background: var(--atlas-parchment); transform: rotate(45deg); }
+.ec-caption button { min-height: 42px; justify-content: center; }
+.ec-caption-copy button { color: var(--atlas-oxide); }
+.ec-manipulate button { min-width: 39px; padding: 0; }
+.ec-paging { gap: 4px; border-right: 1px solid var(--atlas-frame); margin-right: 4px; }
+.ec-paging small { white-space: nowrap; font: 14px/1 var(--atlas-display); }
+.ec-relation-note { position: absolute; z-index: 15; left: 50%; bottom: 7px; transform: translateX(-50%); width: max-content; max-width: min(600px,94%); max-height: 39%; overflow: auto;
+  padding: 10px 38px 10px 16px; background: var(--atlas-sheet); border-left: 2px solid var(--atlas-oxide); box-shadow: var(--atlas-shadow); font: 13px/1.55 var(--atlas-song); }
+.ec-relation-note small { color: var(--atlas-oxide); }
+.ec-relation-note > button:first-child { position: absolute; right: 2px; top: 2px; width: 34px; height: 34px; }
+.ec-relation-note .ec-note-open { gap: 6px; padding: 5px 0; color: var(--atlas-oxide); }
+.ec-unavailable { display: grid; place-items: center; min-height: 340px; }
+.ec-unavailable section,.ec-empty { padding: 20px; text-align: center; background: var(--atlas-parchment); }
+.ec-unavailable button,.ec-empty button { min-height: 40px; display: inline-flex; align-items: center; gap: 7px; text-decoration: underline; text-underline-offset: 3px; }
+.ec-sheet {
+  position: fixed; padding: clamp(18px,3vw,38px); color: var(--atlas-ink); background: var(--atlas-parchment) url('../expeditionJournal/art/prints/rag-paper.webp') center / 780px;
+  border: 1px solid var(--atlas-rule); border-block: 3px double var(--atlas-rule); box-shadow: var(--atlas-shadow);
+  inset: 0; margin: auto; width: min(620px,calc(100vw - 32px)); max-height: 84svh; overscroll-behavior: contain;
+}
+.ec-sheet::backdrop { background: #34251c80; }
+.ec-sheet header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--atlas-rule); padding-bottom: 12px; margin-bottom: 15px; }
+.ec-sheet header span { font: 12px var(--atlas-display); letter-spacing: .12em; color: var(--atlas-oxide); }
+.ec-sheet h2 { font: 600 clamp(23px,2.2vw,35px)/1.4 var(--atlas-song); }
+.ec-sheet h3 { font: 600 19px/1.4 var(--atlas-song); margin: 20px 0 8px; }
+.ec-sheet h3 span { font: 13px var(--atlas-body); color: var(--atlas-muted); }
+.ec-sheet header button,.ec-search button { min-height: 40px; min-width: 40px; display: grid; place-items: center; }
+.ec-search { border: 1px solid var(--atlas-rule); background: var(--atlas-sheet); padding-left: 12px; display: flex; gap: 8px; align-items: center; }
+.ec-search input { width: 100%; min-width: 0; min-height: 44px; border: 0; font: 14px var(--atlas-body); color: var(--atlas-ink); background: transparent; }
+.ec-desk-note { font: 13px/1.65 var(--atlas-body); margin: 8px 0; color: var(--atlas-muted); }
+.ec-term-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 16px; }
+.ec-term-list button,.ec-related-list button { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 5px; text-align: left; min-height: 46px; padding: 4px 0; }
+.ec-term-list li,.ec-related-list li { border-bottom: 1px dotted var(--atlas-rule); }
+.ec-term-list button[aria-current=true] { color: var(--atlas-cinnabar); }
+.ec-term-list strong { font: 600 16px var(--atlas-song); }
+.ec-term-list button span,.ec-related-list small { display: inline-flex; align-items: center; gap: 4px; color: var(--atlas-muted); font: 12px var(--atlas-body); }
+.ec-related-list li { padding: 4px 0 9px; }
+.ec-related-list button { font: 600 16px/1.45 var(--atlas-song); min-height: 34px; }
+.ec-sheet-read { margin: 10px 0; }
+
+@media (max-width: 739px) {
+  .expedition-shell[data-surface=research] { padding: 75px 18px 16px; }
+  .expedition-shell[data-surface=research] > .expedition-inscription { left: 17px; gap: 0; }
+  .expedition-shell[data-surface=research] > .expedition-controls { right: 17px; }
+  .expedition-shell[data-surface=research] > .expedition-inscription,.expedition-shell[data-surface=research] > .expedition-controls { top: 16px; }
+  .expedition-shell[data-surface=research] .expedition-brand strong { font-size: 23px; }
+  .expedition-shell[data-surface=research] .expedition-location { display: none; }
+  .ec-mast { padding: 12px 0; }
+  .ec-identity h1 { font-size: 35px; }
+  .ec-en { font-size: 21px; }
+  .ec-plate-sign { font-size: 19px; }
+  .ec-register { gap: 4px; }
+  .ec-register button { font-size: 12px; min-height: 44px; padding: 5px 9px; gap: 5px; }
+  .ec-termstrip { gap: 12px; align-items: center; overflow-x: auto; min-height: 44px; scrollbar-width: thin; }
+  .ec-termstrip > * { flex: none; }
+  .ec-termstrip > span { display: none; }
+  .ec-termstrip button { font-size: 14px; min-height: 44px; }
+  .ec-termstrip button[aria-pressed=true]::after { bottom: 4px; }
+  .ec-scene,.ec-unavailable { height: clamp(400px,calc(100svh - 285px),900px); }
+  .ec-terrain { aspect-ratio: auto; inset: 27% -3% -1%; background-size: auto 100%; background-position: 22% bottom; mask-image: linear-gradient(transparent 1%,#000 31%); }
+  .ec-hub-ring { width: 87px; height: 87px; }
+  .ec-hub-paper { padding: 2px 9px 4px; }
+  .ec-hub-paper strong { font-size: 24px; }
+  .ec-leaf { padding: 7px 10px 8px; }
+  .ec-byline { font-size: 11px; }
+  .ec-leaf[data-open=true] { padding: 14px 16px; max-height: min(510px,65svh); }
+  .ec-caption { gap: 3px; flex-wrap: wrap; }
+  .ec-caption-copy { flex: 1; gap: 9px; }
+  .ec-key { gap: 4px; font-size: 11px; }
+  .ec-key i { width: 12px; }
+  .ec-caption-copy button { font-size: 12px; padding: 0; gap: 2px; }
+  .ec-manipulate button { min-width: 44px; }
+  .ec-manuscript :is(.ec-sheet header button,.ec-search button,.ec-register button,.ec-read-row a,.ec-related-list button,.ec-basis-details summary,.ec-caption button,.ec-sheet-read,.ec-note-open) { min-height: 44px; }
+  .ec-caption { flex-wrap: wrap; }
+  .ec-caption-copy { flex: 1 1 115px; }
+  .ec-key { display: none; }
+  .ec-paging { gap: 0; margin-right: 1px; }
+  .ec-term-list { grid-template-columns: 1fr; }
+}
+@media (max-width: 380px) {
+  .ec-key { display: none; }
+  .ec-mast { gap: 6px; }
+  .ec-identity h1 { font-size: clamp(25px,8.6vw,32px); white-space: nowrap; }
+  .ec-en { font-size: clamp(15px,5vw,18px); white-space: nowrap; }
+  .ec-register button { font-size: 11px; white-space: nowrap; padding-inline: 7px; }
+}
+@media (max-height: 670px) and (min-width: 740px) {
+  .expedition-shell[data-surface=research] { padding-top: 76px; }
+  .ec-mast { padding-block: 9px; }
+  .ec-identity h1 { font-size: 33px; }
+  .ec-en { font-size: 21px; }
+  .ec-leaf[data-open=true] { max-height: 350px; }
+}

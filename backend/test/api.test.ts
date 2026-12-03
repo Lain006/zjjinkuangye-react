@@ -43,7 +43,7 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
   try {
     await controlPool.query(`CREATE SCHEMA ${schema}`)
     assert.deepEqual(await migrate(pool), ['001_initial.sql', '002_document_editorial.sql',
-      '003_evidence_source_url.sql', '004_atlas_course_risk.sql'])
+      '003_evidence_source_url.sql', '004_atlas_course_risk.sql', '005_research_index.sql'])
     assert.deepEqual(await migrate(pool), [])
     const seeds = [{ ...sample, legacyId: 1, status: 'published' },
       { ...sample, sourceUrl: 'https://example.com/legacy', legacyId: 2 }]
@@ -76,6 +76,26 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     assert.equal((await request('/documents?page=-1')).status, 400)
     assert.equal((await request('/documents?pageSize=51')).status, 400)
     assert.equal((await (await request('/documents')).json()).pageSize, 20)
+    assert.deepEqual(await (await request('/research')).json(), { keywords: [], documents: [] })
+    await pool.query(`INSERT INTO atlas_research_records
+      (document_id,matched_legacy_id,matched_source_url,matched_publish_date)
+      SELECT id,legacy_id,source_url,publish_date FROM documents`)
+    const evidenceInsert = `INSERT INTO atlas_keyword_evidence (document_id,term,kind,basis,source_url,locator)
+      SELECT id,'验证词','legacy-index','测试来源中的词条',source_url,'测试记录' FROM documents`
+    await pool.query(evidenceInsert)
+    await assert.rejects(pool.query(evidenceInsert), { code: '23505' })
+    assert.deepEqual((await (await request('/research')).json()).keywords, [{ term: '验证词', count: 1 }])
+    const scoped = '?keyword=' + encodeURIComponent('验证词')
+    assert.equal((await (await request('/documents' + scoped)).json()).total, 1)
+    assert.equal((await (await request('/analytics' + scoped)).json()).total, 1)
+    // Changing catalogue identity or withdrawing a publication must invalidate both views.
+    await pool.query("UPDATE documents SET publish_date='2026-07-02' WHERE id='legacy-1'")
+    assert.equal((await (await request('/documents' + scoped)).json()).total, 0)
+    assert.deepEqual((await (await request('/research')).json()).keywords, [])
+    await pool.query("UPDATE documents SET publish_date='2026-07-01',status='archived' WHERE id='legacy-1'")
+    assert.deepEqual((await (await request('/research')).json()).documents, [])
+    await pool.query("UPDATE documents SET status='published' WHERE id='legacy-1'")
+    assert.equal((await (await request('/research')).json()).documents.length, 1)
     const noRisk = await (await request('/atlas/risk')).json()
     assert.equal(noRisk.overall.unassessed, 1)
     assert.equal(noRisk.overall.mapIndex, null)
