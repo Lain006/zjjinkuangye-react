@@ -128,6 +128,7 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- E2 从 `7ae9487` 分出。[矿地考证台](docs/geological-expedition-atlas/e2.md) 在独立入口使用真实紫金山地形、拖框取样和 PostgreSQL 馆藏查证。
 - 2026-12-03 抚阳阶段性验收 `f3c316c` 的证据手稿艺术。[E1-R](docs/geological-expedition-atlas/e1-r.md) 将研究词按七个馆藏主题组织，可按来源核对别名和共同文献，保留原图版及阅读回程。
 - 2026-12-03 抚阳验收跨模块直接查询 `4734a45`。第四站 [E1 证据研究室](docs/geological-expedition-atlas/e1.md) 已接入原五空间和图鉴总索引，正式入口 `/research`，旧 `/keywords`、`/graph` 同址兼容。
 - 第四站的二部图从隔离馆藏发布视图取数。精确研究词 `keyword` 与全文查询 `q` 各自保留语义，目录与正文通过限本站的 `researchReturn` 恢复研究现场。[数据核验](docs/geological-expedition-atlas/e1-data.md)
@@ -187,10 +188,11 @@
 ## 10. Next Action（动态）
 
 1. 抚阳在[证据研究室](http://127.0.0.1:3051/research)人工复核 E1-R 的分类、检索及共同文献查阅。[交付与验收材料](docs/geological-expedition-atlas/e1-r.md)
-2. 开发停在 E1-R。后续模块及生产发布另候授权。
+2. 抚阳在[独立样板](http://127.0.0.1:5263/reference/agent-e2/)验收 E2 的图版、操作及研究路径。艺术验收后再决定正式接入与免费模型调用。
 
 ## 11. Known Issues（动态）
 
+- E2 竖屏采用浏览器触屏模拟。原站调试与取帧条件、Gemini 账户额度及复用限制分列于 [E2 验收记录](docs/geological-expedition-atlas/e2.md)。
 - E1 使用 Edge 桌面与模拟触屏验证。实体手机上的触感、字体和帧率仍待复核。[E1 实测](docs/geological-expedition-atlas/e1.md)。此前五空间验收中原收藏室墙图曾超时，单项复跑两次通过。
 - 收藏室和 5 处地图地景均已通过浏览器触屏模拟，低端实体手机的 WebGL 性能和跨设备验收待人工复核。
 - 旧示意矿点、未经证实的矿企归属及实际运输记录按[清册](docs/geological-expedition-atlas/geographic-object-register.md)保留待核。

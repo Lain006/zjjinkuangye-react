@@ -18,7 +18,7 @@
 | `/intake` AI 录入 | Oculi 研究详情的图文并置 | Gallery 详情与筛选（待验） | 原文定位、草稿校验、人工核验和来源状态 | `/api/v1/admin/intake`，受保护草稿及发布流程。旧 `useLocalExtract` 供行为核对 | 错误可就地恢复，草稿、发布与出处状态明确 |
 | `/admin` 维护台 | Oculi Research 的目录密度和可追踪选择 | Gallery 表格、URL 与筛选（待验） | 登录、编目队列、导入、发布、归档、审计 | 现有 admin API、PostgreSQL 和会话鉴权 | 真实维护闭环、批次失败处理、移动端列和长文本可用 |
 | `/report` 报告中心 | Chronoscape 成册阅读与 Oculi 学术目录 | Room 翻阅。Gallery 筛选（待验） | 调查报告、范围、计算时间与导出模板 | 旧 `Report.vue` / `useReportExport`。正式基于同条件文献和统计 | 报告正文、导出与列表在同范围下口径一致 |
-| `/copilot` 合规智能体 | Oculi 研究详情与来源导航 | Gallery 稳定详情、历史状态（待验） | 调查记录、查证链、引文、撤销和错误 | 旧 `useComplianceReasoning`、`useSemanticSearch`。正式检索走发布证据 | 每条结论可回出处，证据不足与取消状态可读 |
+| 合规智能体 · 独立实验 `/reference/agent-e2/`；规划入口 `/copilot` | [Heron 图纸圈选及批注](e2-heron.md)、[Illoca 可逆镜头与描图纸](e2-illoca.md) | Animorio 站点授权的 `drag` 几何、Three Raycaster/AnimationMixer、冻结 Terrain 双遍制版与 E1 的直接阅读 | 紫金山真实图幅、三类测点、按研究动作显影并在查询中保留取样起点 | [真实馆藏查询](e2-research.md)，沿用 `/research` 和 `/documents` API 的编目词、文献、出处及共现 | [E2 同视口对照、源码复用与业务复验](e2.md)。正式五空间接入与模型调用等待艺术验收 |
 | 独立采矿展厅（归档） | 《地表之下》教学工序交互 | 既有独立展厅、单文件及源码留存 | 正式首页撤下第六站，原展位书签接到全球勘探图 | 正式地图的真实矿区与独立教学展厅各有来源 | 集成与优化任务取消；保留[原展厅](../../frontend/reference/expedition-home/exhibits/beneath-the-surface.html) |
 
 ## 共享能力入口
