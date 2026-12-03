@@ -12,9 +12,10 @@ import { FolderStack } from './FolderStack'
 import { RecordSheet } from './RecordSheet'
 import { ExerciseSheet } from './ExerciseSheet'
 import { adminApi, explainError, type DraftInput, type RegistryDocument } from '../admin/api'
-import { RegistrySession, managedDossiers } from './managed'
+import { RegistrySession, managedDossiers, entry } from './managed'
+import { notifyPublishedChange } from '../api'
 import { RegistryEditor } from './RegistryEditor'
-import { RegistryIndex, RegistryReceipts } from './RegistryTools'
+import { initialIndex, RegistryIndex, RegistryReceipts } from './RegistryTools'
 import './registry.css'
 import './managed.css'
 
@@ -38,12 +39,14 @@ function Registry({onLogout}:{onLogout?:()=>void}) {
   const [data, setData] = useState<Dossiers | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [indexState,setIndexState]=useState(initialIndex)
+  const [auditPage,setAuditPage]=useState(1)
   const [selection, setSelection] = useState(() => ({file:dataKey(), from:null as string | null, direct:true}))
   const {file} = selection
   const byKeyboard = useRef(false)
   const oldPaper = useRef<HTMLElement | null>(null)
   const layers = useRef<HTMLDivElement>(null)
-  const [panel, setPanel] = useState<Panel>(null)
+  const [panel, setPanel] = useState<Panel>(()=>managed && new URLSearchParams(location.search).get('panel')==='receipts' ? 'receipts' : null)
   const [editor,setEditor]=useState<'new'|'record'|null>(null)
   const [detail,setDetail]=useState<RegistryDocument>()
   const [candidate,setCandidate]=useState<DraftInput>()
@@ -171,6 +174,7 @@ function Registry({onLogout}:{onLogout?:()=>void}) {
     setEditor(null);setIssue('')
     if (dialog.current?.open) dialog.current.close()
     const url = new URL(location.href)
+    url.searchParams.delete('panel')
     if (id) url.searchParams.set('file', id)
     else url.searchParams.delete('file')
     if (url.href !== location.href) history.pushState(null, '', url)
@@ -181,7 +185,9 @@ function Registry({onLogout}:{onLogout?:()=>void}) {
   }
   function select(record: RegistryRecord) {navigate(record.id)}
   function openGroup(index: number) {
-    const first = inGroup(data?.records ?? [], groups[index])[0]
+    const documents=inGroup(data?.records ?? [],groups[index])
+    // The illustrated Indonesian enquiry opens its own source sheet while that case is on file.
+    const first=(index===0 ? documents.find(doc=>doc.id==='legacy-31') : undefined) ?? documents[0]
     if (first) select(first)
   }
   function close() {
@@ -217,7 +223,13 @@ function Registry({onLogout}:{onLogout?:()=>void}) {
   }
   function recordSaved(id:string) {
     setAttempt(value=>value+1)
+    notifyPublishedChange()
     if(editor==='new'){navigate(id,true);setReceipt('草稿已保存。')}
+  }
+  function updateRecord(next:RegistryDocument) {
+    setData(current=>current && {...current,records:current.records.map(row=>row.id===next.id ? entry(next) : row)})
+    setAttempt(n=>n+1)
+    notifyPublishedChange()
   }
   const matches = (data?.records ?? []).filter(r => [r.title,r.sourceName,r.id,r.region,r.topic].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
   return <main className="rg-room" data-design="atlas" data-open={opened} data-motion={motion} data-keyboard={unanimated}
@@ -232,7 +244,7 @@ function Registry({onLogout}:{onLogout?:()=>void}) {
     }}>
     <div className="rg-room-inner">
       <header className="rg-masthead">
-        <div className="rg-imprint"><img src="/mineral-mark.svg" alt=""/><span>紫金矿业勘探图鉴<small>GEOLOGICAL EXPEDITION ATLAS</small></span></div>
+        <a className="rg-imprint" href="/?object=archive" title="返回勘探手记第五站"><img src="/mineral-mark.svg" alt=""/><span>紫金矿业勘探图鉴<small>GEOLOGICAL EXPEDITION ATLAS</small></span></a>
         <nav aria-label="编目工具"><button data-testid="registry-index" onClick={() => {setSearch('');setPanel('index')}}><ListFilter size={16}/> 直接索引</button>
           {managed ? <button onClick={()=>setPanel('receipts')}><FilePenLine size={16}/> 收件</button> :
             <button data-testid="registry-test" disabled={!data} onClick={() => navigate('exercise')}><FilePenLine size={16}/> 归档试卷</button>}
@@ -247,13 +259,14 @@ function Registry({onLogout}:{onLogout?:()=>void}) {
         <figure className="rg-frontis"><img src={relief} alt=""/><figcaption>紫金山地貌图 <span>·</span> <a href="/GEOGRAPHY-NOTICES.txt" target="_blank" rel="noreferrer">图版来源</a></figcaption></figure>
       </section></div>
       <div className="rg-deskline"><span><BookMarked size={15}/> {opened ? '编目案台' : '案头卷宗'}</span><i/>
-        <small>{data ? (managed?'馆藏件目　':'本次选件　') + quantity(data.records.length) : '连接隔离资料库'}</small></div>
-      {loadError && <div className="rg-data-error" role="alert">隔离资料库连接失败。<button onClick={() => {setLoadError(false);setAttempt(a => a + 1)}}>重新读取</button></div>}
+        <small>{data ? (managed?'馆藏件目　':'本次选件　') + quantity(data.records.length) : '正在读取件目'}</small></div>
+      {loadError && <div className="rg-data-error" role="alert">未能读取卷宗。<button onClick={() => {setLoadError(false);setAttempt(a => a + 1)}}>重新读取</button></div>}
+      {data && file && !activeRecord && !exerciseOpen && !editing && !loadError && <p className="rg-receipt" role="status">本目录未找到该档号。<button onClick={()=>setPanel('index')}>查找件目</button></p>}
       <section className="rg-table" aria-label="实体卷宗与核验单" data-turn={turn} data-turn-ms={turnMillis}>
         <FolderStack records={data?.records ?? []} active={active} ready={Boolean(data)} opened={opened}
           onOpen={openGroup} onPlate={() => setPanel('map')}/>
         {!editing && data && activeRecord && active !== null && active >= 0 && <RecordSheet key={activeRecord.id} current={activeRecord}
-          records={inGroup(data.records, groups[active])} group={groups[active]} onRecord={select} onMove={advance} onClose={close} onEdit={managed?()=>openEditor('record'):undefined} onPlate={() => setPanel('map')}/>}
+          records={inGroup(data.records, groups[active])} group={groups[active]} onRecord={select} onMove={advance} onClose={close} onEdit={managed?()=>openEditor('record'):undefined} onUpdate={managed?updateRecord:undefined} onPlate={() => setPanel('map')}/>}
         {data?.exercise && exerciseOpen && <ExerciseSheet exercise={data.exercise} onUpdate={patchExercise} onReload={reloadExercise} onClose={close}/>}
         {editing&&<article className="rg-reading rg-managed-sheet" aria-labelledby="rg-edit-title">
           <h2 id="rg-edit-title" tabIndex={-1}>{editor==='new'?'新收件 · 草稿':detail?.title??activeRecord?.title}</h2>
@@ -279,10 +292,10 @@ function Registry({onLogout}:{onLogout?:()=>void}) {
       <div className="rg-dialog-head"><span className="rg-eyebrow"><i/>{panel === 'map' ? 'Geographical plate' : 'Finding aid'}</span>
         <button aria-label="关闭" onClick={() => setPanel(null)}><X size={18}/></button></div>
       <h2 id="rg-dialog-title">{panel === 'map' ? '群岛地理索引' : panel==='receipts'?'收件与审计':'直接索引'}</h2>
-      {panel === 'map' ? <><Archipelago/><p>据 Natural Earth 海岸线与 NASA Blue Marble 地形图版编绘。此图用于定位文献涉及的地区。</p></> :
-       panel==='receipts'?<RegistryReceipts onNew={candidate=>openEditor('new',candidate)}
+      {!panel ? null : panel === 'map' ? <><Archipelago/><p>据 Natural Earth 海岸线与 NASA Blue Marble 地形图版编绘。此图用于定位文献涉及的地区。</p></> :
+       panel==='receipts'?<RegistryReceipts auditPage={auditPage} setAuditPage={setAuditPage} onNew={candidate=>openEditor('new',candidate)}
           onImported={(created,skipped)=>{setReceipt('导入草稿 '+created+' 件，重复跳过 '+skipped+' 件。');setPanel(null);setAttempt(n=>n+1)}}/>:
-       managed?<RegistryIndex records={data?.records??[]} onSelect={select}/>:
+       managed?<RegistryIndex records={data?.records??[]} onSelect={select} state={indexState} setState={setIndexState}/>:
        <><label className="rg-find"><span>查找件目</span><input autoFocus type="search" value={search} placeholder="题名、机构或档号" onChange={e => setSearch(e.target.value)}/></label>
          <div className="rg-index-list">{matches.map(r => {
            const i = groups.findIndex(g => inGroup([r], g).length)

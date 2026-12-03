@@ -169,6 +169,8 @@ function DeskRecord({ id, back, detail }: { id: string; back: () => void; detail
 }
 
 function DocumentReturnLink({ query }: { query: URLSearchParams }) {
+  const registry = documentReturnAddress(query,'registryReturn')
+  if (registry) return <a className="text-link detail-back atlas-origin-link" href={registry}><ArrowLeft size={17}/> 返回档案编目室</a>
   const research = documentReturnAddress(query, 'researchReturn')
   const veins = documentReturnAddress(query, 'veinReturn')
   const lens = documentReturnAddress(query,'lensReturn')
@@ -246,6 +248,8 @@ export function LibraryPage() {
 
   function intended(next: URLSearchParams) {
     const updated = new URLSearchParams(next)
+    const registryReturn = documentReturnAddress(query,'registryReturn')
+    if (registryReturn) updated.set('registryReturn',registryReturn)
     const mapReturn = atlasReturn(query)
     const veinReturn = documentReturnAddress(query, 'veinReturn')
     const researchReturn = documentReturnAddress(query, 'researchReturn')
@@ -499,6 +503,8 @@ function DocumentDetail({ doc, inline = false }: { doc: ComplianceDocument; inli
   const Heading = inline ? 'h3' : 'h2'
   const [query] = useSearchParams()
   const topicQuery = new URLSearchParams(doc.topic ? { topic: doc.topic } : {})
+  const registryReturn = documentReturnAddress(query,'registryReturn')
+  if (registryReturn) topicQuery.set('registryReturn',registryReturn)
   const researchReturn = documentReturnAddress(query, 'researchReturn')
   const lensReturn=documentReturnAddress(query,'lensReturn')
   if(lensReturn) topicQuery.set('lensReturn',lensReturn)
@@ -522,7 +528,7 @@ function DocumentDetail({ doc, inline = false }: { doc: ComplianceDocument; inli
             <Heading>正文摘录</Heading>
             {doc.excerpt ? <><blockquote>{doc.excerpt}</blockquote><EvidenceLocator doc={doc} /></> : <p className="muted">暂未提供可核实的正文摘录。</p>}
           </section>
-          <section className="record-analysis"><Heading>课程分析</Heading>{doc.analysis ? <p>{doc.analysis}</p> : <p className="muted">待补充课程分析。</p>}</section>
+          {doc.analysis && <section className="record-analysis"><Heading>课程分析</Heading><p>{doc.analysis}</p></section>}
         </div>
         <aside className="record-catalog" aria-label="编目记录">
           <Heading>编目记录</Heading>

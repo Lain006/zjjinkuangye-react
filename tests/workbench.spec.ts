@@ -92,6 +92,7 @@ test('测试资料保存、发布、独立会话可查与归档', async ({ page,
     region: '三亚·海南',
     category: '跨境资金',
     summary: '仅用于验证开发环境写入及公开检索。',
+    excerpt: '独立测试稿记载，本件用于验证课程文献公开检索。',
     evidenceLocator: '测试原文第1段',
     analysis: '验证文献发布所需的课程分析字段。',
     publishDate: '2026-07-27',
@@ -109,9 +110,18 @@ test('测试资料保存、发布、独立会话可查与归档', async ({ page,
     const openAnalytics = await page.context().newPage()
     await openAnalytics.goto('/analytics?q=' + encodeURIComponent(title))
     await expect(openAnalytics.getByText('当前范围无文献')).toBeVisible()
-    await page.goto('/admin')
-    await page.getByRole('button', { name: '发布《' + title + '》' }).click()
-    await page.getByRole('button', { name: '确认发布' }).click()
+    await page.goto('/admin?file='+id)
+    await expect(page).toHaveURL('/registry?file='+id)
+    await page.getByText('发布与 AI 授权',{exact:true}).click()
+    await expect(page.getByRole('button',{name:'正式发布'})).toBeDisabled()
+    await page.getByRole('button',{name:'编辑核验表'}).click()
+    await page.getByLabel('本次核验状态').selectOption('excerpt-verified')
+    await page.getByLabel('核验依据',{exact:true}).fill('隔离库课程测试原稿第1段与摘录一致。')
+    await page.getByRole('button',{name:'保存草稿'}).click()
+    await expect(page.getByText('已保存 · 服务器确认')).toBeVisible()
+    await page.getByRole('button',{name:'返回卷宗'}).click()
+    await page.getByText('发布与 AI 授权',{exact:true}).click()
+    await page.getByRole('button',{name:'正式发布'}).click()
     await expect.poll(async () => (await visitor.get('/api/v1/documents/' + id)).status()).toBe(200)
     await expect(openAnalytics.getByRole('heading', { name: '证据矿脉剖面' })).toBeVisible()
     await openAnalytics.getByText('主题图例', { exact: true }).click()
@@ -136,13 +146,14 @@ test('测试资料保存、发布、独立会话可查与归档', async ({ page,
     } finally {
       await clean.close()
     }
-    await page.getByRole('button', { name: '归档《' + title + '》' }).click()
-    await page.getByRole('button', { name: '确认归档' }).click()
+    await page.getByRole('button', { name: '撤回至草稿' }).click()
+    await expect.poll(async () => (await visitor.get('/api/v1/documents/' + id)).status()).toBe(404)
+    await page.getByRole('button', { name: '归档卷宗' }).click()
+    await expect(page.getByText('卷宗已归档。')).toBeVisible()
     await expect.poll(async () => (await visitor.get('/api/v1/documents/' + id)).status()).toBe(404)
     const audit = await (await page.request.get(admin + '/audit')).json()
-    expect(audit.items.filter((entry: {documentId: string}) => entry.documentId === id).map((entry: {action: string}) => entry.action)).toEqual(['archive', 'publish', 'create'])
+    expect(audit.items.filter((entry: {documentId: string}) => entry.documentId === id).map((entry: {action: string}) => entry.action)).toEqual(['archive','withdraw','publish','update','create'])
   } finally {
-    await page.request.post(admin + '/documents/' + id + '/archive', { headers: writes })
     await visitor.dispose()
   }
 })
@@ -201,11 +212,12 @@ test('管理员从 Excel、CSV 与旧版 JSON 导入待核验草稿', async ({ p
     { name: '资料.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify([{ ...fixture, id: 33, status: 'published' }])) },
   ]
   for (const [index, file] of files.entries()) {
+    await page.getByRole('button', { name:'收件', exact:true }).click()
     await page.getByRole('button', { name: '批量导入', exact: true }).click()
     await page.getByLabel('选择导入文件').setInputFiles(file)
     await expect(page.getByText(fixture.title + ' · 国际')).toBeVisible()
     await page.getByRole('button', { name: '导入为草稿' }).click()
-    await expect(page.getByRole('status').filter({ hasText: index === 0 ? '已导入 1 条草稿' : '跳过 1 条重复来源' })).toBeVisible()
+    await expect(page.getByRole('status').filter({ hasText: index === 0 ? '导入草稿 1 件' : '重复跳过 1 件' })).toBeVisible()
   }
   const list = await page.request.get(api + '/documents?q=' + token)
   const {items} = await list.json()

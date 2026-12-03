@@ -52,7 +52,7 @@ export async function writeExercise(action: ExerciseAction, revision: number, no
   return response.json() as Promise<Exercise>
 }
 export const publicationLabel: Record<RegistryRecord['status'], string> = {
-  draft: '待核验草稿', published: '已公开发布', archived: '已归档',
+  draft: '未公开草稿', published: '已公开发布', archived: '已归档',
 }
 export const sourceLabel: Record<RegistryRecord['sourceState'], string> = {
   'original-unconfirmed': '原件待核', 'verified-release': '新闻稿已核', 'located-excerpt': '摘录有定位',

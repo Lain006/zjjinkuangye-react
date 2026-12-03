@@ -1,4 +1,4 @@
-const returnPaths = { lensReturn:'/reference/evidence-lens/', mapReturn: '/map', veinReturn: '/analytics', researchReturn: '/research' } as const
+const returnPaths = { registryReturn:'/registry', lensReturn:'/reference/evidence-lens/', mapReturn: '/map', veinReturn: '/analytics', researchReturn: '/research' } as const
 
 export function documentReturnAddress(query: URLSearchParams, key: keyof typeof returnPaths) {
   const path = returnPaths[key]

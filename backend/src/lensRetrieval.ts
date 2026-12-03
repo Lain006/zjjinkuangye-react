@@ -7,6 +7,7 @@ const edgeSchema = z.object({
   term: z.string(), kind: z.enum(['legacy-index','source-index']), basis: z.string(), locator: z.string(), sourceUrl: z.string(),
 })
 const docSchema = z.object({
+  revision:z.number().int().positive().optional(),
   id: z.string(), title: z.string(), sourceName: z.string(), sourceUrl: z.string(), publishDate: z.string().nullable(),
   summary:z.string().default(''), region:z.string().default(''), category:z.string().default(''), sourceType:z.string().default(''),
   topic: z.enum(topicOptions), excerpt: z.string(), evidenceLocator: z.string(), evidenceSourceUrl: z.string().nullable(),
@@ -14,7 +15,7 @@ const docSchema = z.object({
 const indexSchema = z.object({
   keywords: z.array(z.object({ term:z.string(), count:z.number().int().nonnegative() })),
   documents: z.array(docSchema.omit({region:true,sourceType:true}).extend({
-    publishDate:z.string(), category:z.string(), summary:z.string(), keywords:z.array(edgeSchema),
+    publishDate:z.string().nullable(), category:z.string(), summary:z.string(), keywords:z.array(edgeSchema),
     businessStage:z.string().nullable(), historicalRisk:z.enum(['高','中','低']).nullable(),
   })),
 })
@@ -225,7 +226,7 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
       if(!row.documentIds.includes(doc.id))row.documentIds.push(doc.id)
       if(passages.some(p=>p.matchedTerms.includes(row.term)))row.directDocumentIds.push(doc.id)
     }
-    return {id:doc.id,title:doc.title,sourceName:doc.sourceName,sourceUrl:doc.sourceUrl,publishDate:doc.publishDate,topic:doc.topic,
+    return {id:doc.id,revision:doc.revision,title:doc.title,sourceName:doc.sourceName,sourceUrl:doc.sourceUrl,publishDate:doc.publishDate,topic:doc.topic,
       passages,matchedTerms,catalogueTerms:edges.filter(e=>e.kind==='legacy-index').map(e=>e.term),
       catalogued:edges.map(({term,kind,locator,sourceUrl})=>({term,kind,locator,sourceUrl}))}
   })

@@ -57,6 +57,7 @@ type EvidenceProps={
   regions:Tally[]|undefined
   sourceTypes:Tally[]
   risk:AtlasRisk|undefined
+  openRisk:boolean
   relation:AtlasRelation|null
   site:AtlasSite|undefined
   page:number
@@ -69,7 +70,7 @@ type EvidenceProps={
   onClose:()=>void
 }
 
-export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,site,page,selected,integrated,mapReturn,onFilter,onPage,onSelected,onClose}:EvidenceProps){
+export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,relation,site,page,selected,integrated,mapReturn,onFilter,onPage,onSelected,onClose}:EvidenceProps){
   const typing=useRef(false)
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
@@ -87,6 +88,11 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
   const unlocated=regionOptions.filter(item=>!regionPosition(item.label))
   const regionLabel=(item:Tally)=>regions?item.label+' · '+item.count+' 条':item.label
   const tally=risk?.overall
+  const riskNote=useRef<HTMLDetailsElement>(null)
+  const riskReady=openRisk && Boolean(tally) && results.status==='ready'
+  useEffect(()=>{
+    if(riskReady)riskNote.current?.scrollIntoView({block:'nearest',behavior:'instant'})
+  },[riskReady])
   return <aside className="mining-evidence-desk" aria-label="证据索引">
     <header><div><span>FIELD REGISTER</span><h2 ref={heading} tabIndex={-1}>证据索引</h2></div><button onClick={onClose} aria-label="收起证据索引">关闭</button></header>
     <label className="atlas-search">文献检索<input value={filter.q} maxLength={160} placeholder="标题、来源或正文关键词"
@@ -106,6 +112,10 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
         <option value="">全部年份</option>
         {years.map(year=><option key={year}>{year}</option>)}
       </select></label>
+    </div>
+    <details className="atlas-extra-filters" open={Boolean(filter.topic||filter.sourceType||(!year&&(filter.dateFrom||filter.dateTo)))}>
+      <summary>主题、来源与日期范围</summary>
+      <div className="atlas-filter-row">
       <label>主题<select aria-label="主题" value={filter.topic} onChange={event=>onFilter({topic:event.target.value})}>
         <option value="">全部主题</option>
         {summary?.topics.map(item=><option key={item.label}>{item.label}</option>)}
@@ -118,7 +128,8 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
         onChange={event=>onFilter({dateFrom:event.target.value})}/></label>
       <label>结束日期<input type="date" min={filter.dateFrom||undefined} value={filter.dateTo}
         onChange={event=>onFilter({dateTo:event.target.value})}/></label>
-    </div>
+      </div>
+    </details>
     {filter.category&&<p>旧主题 · {filter.category} <button onClick={()=>onFilter({category:''})}>清除旧主题</button></p>}
     {integrated?<Link className="atlas-library-link" to={libraryUrl}>以同一条件打开文献库 ↗</Link>:
       !import.meta.env.VITE_ATLAS_STANDALONE&&<a className="atlas-library-link" href={libraryUrl}>以同一条件打开文献库 ↗</a>}
@@ -154,9 +165,10 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
       {results.status==='ready'&&<>
         <p className="atlas-index-note">正式馆藏 · {results.data.total} 条</p>
         <p className="atlas-index-note">正式企业风险评估 · 未评估</p>
-        {tally&&<details className="atlas-index-group atlas-risk-summary" open>
+        {tally&&<details ref={riskNote} className="atlas-index-group atlas-risk-summary" open={openRisk}>
           <summary>历史课程风险 · {tally.tagged} 条有标签</summary>
           <p>高 {tally.high} · 中 {tally.medium} · 低 {tally.low} · 无历史标签 {tally.unassessed}</p>
+          <p>占当前 {tally.total} 条馆藏：低风险 {tally.total?Math.round(100*tally.low/tally.total)+'%':'—'} · 中高风险 {tally.total?Math.round(100*(tally.medium+tally.high)/tally.total)+'%':'—'}</p>
           <p>地图指数 {tally.mapIndex??'未评估'} · 四维平均 {tally.courseScore??'未评估'}</p>
           <small>法律 30% · 财务 25% · 运营 25% · 声誉 20%。分数来自历史课程模型。</small>
         </details>}

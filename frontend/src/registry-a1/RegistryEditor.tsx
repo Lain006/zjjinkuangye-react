@@ -120,7 +120,7 @@ export function RegistryEditor({doc,candidate,onSaved,onClose,onDirty}:Props) {
         <textarea rows={3} maxLength={max} value={draft[name]} onChange={e=>field(name,e.target.value)}/></label>)}
     </fieldset></details>
     {doc&&<><details open><summary>来源核验</summary><fieldset disabled={busy}>
-      {doc.registry.check&&<p className="rg-full">上次 v{doc.registry.check.sourceRevision} · {new Date(doc.registry.check.checkedAt).toLocaleString()} · {sourceStates[doc.registry.check.state]}<br/>{doc.registry.check.basis}</p>}
+      {current?.registry.check&&<p className="rg-full">上次 v{current.registry.check.sourceRevision} · {new Date(current.registry.check.checkedAt).toLocaleString()} · {sourceStates[current.registry.check.state]}<br/>{current.registry.check.basis}</p>}
       <label>本次核验状态<select aria-label="本次核验状态" value={state} onChange={e=>patch({state:e.target.value as SourceState|''})}>
         <option value="">本次只编辑字段</option>
         {Object.entries(sourceStates).map(([value,label])=><option value={value} key={value}>{label}</option>)}
@@ -147,8 +147,9 @@ export function RegistryEditor({doc,candidate,onSaved,onClose,onDirty}:Props) {
       <button type="button" onClick={reconcile}>基于新版保留我的字段改动</button>
     </div>}
     {error&&<p role="alert" className="rg-error">{error}</p>}
+    {current?.status==='published' && dirty && <p>保存已改动的证据或研究词后，本件将撤回草稿并需重新核验。</p>}
     {saved&&<p role="status" className="rg-proof-mark" data-stamped="true">已保存 · 服务器确认</p>}
-    <div className="rg-ex-actions"><button className="rg-dark-btn" disabled={busy||stale||!dirty}>{busy?'正在保存':doc&&doc.status!=='draft'?'保存编目':'保存草稿'}</button>
+    <div className="rg-ex-actions"><button className="rg-dark-btn" disabled={busy||stale||!dirty}>{busy?'正在保存':current&&current.status!=='draft'?'保存编目':'保存草稿'}</button>
       <button type="button" disabled={busy} onClick={onClose}>返回卷宗</button></div>
   </form>
 }

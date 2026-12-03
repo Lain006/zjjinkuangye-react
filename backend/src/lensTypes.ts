@@ -9,6 +9,7 @@ export interface EvidencePassage {
 }
 
 export interface EvidenceDocument {
+  revision?: number
   id: string
   title: string
   sourceName: string

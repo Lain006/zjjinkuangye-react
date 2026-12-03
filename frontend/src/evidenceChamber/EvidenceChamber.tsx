@@ -57,7 +57,8 @@ export default function EvidenceChamber() {
   const document=docs.find(d=>d.id===query.get('doc'))
   if(pairTerm)lensScope.set('pair',pairTerm)
   if(document){lensScope.set('doc',document.id);lensScope.set('q',document.title)}
-  const lensLink=lens.status==='ready'&&lens.data.integrated&&word ? <a className="atlas-action" href={'/reference/evidence-lens/?'+lensScope}>证据透镜 · 智能研究</a> : null
+  if(loc.search)lensScope.set('researchReturn',returnAddress())
+  const lensLink=lens.status==='ready'&&lens.data.integrated ? <a className="atlas-action" href={'/reference/evidence-lens/?'+lensScope}>证据透镜 · 智能研究</a> : null
   return <ExpeditionShell surface="research" position="第四站 · 证据研究室">
     <article className="ec-manuscript" aria-labelledby="ec-title">
       <header className="ec-mast">

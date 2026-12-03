@@ -24,6 +24,20 @@ test('仅当前授权材料与逐字完整原段可进入研究稿',()=>{
   assert.equal(valid.claims[0].conclusion,reference.quote)
 })
 
+test('旧版逐段授权须同时匹配编目身份、日期、原句、位置和出处',()=>{
+  const id='legacy-1'
+  const sourceUrl='https://app.www.gov.cn/govdata/gov/202006/01/459230/article.html'
+  const passage={...source.passages[0],kind:'source-index' as const,text:'跨境资金流动自由便利',
+    sourceUrl,locator:'二、制度设计（三）小节标题'}
+  const materials={...data,documents:[{...source,id,sourceUrl,publishDate:'2020-06-01',passages:[passage]}]}
+  const ids=new Set([id])
+  assert.equal(evidencePacket(materials,ids).length,0)
+  assert.equal(evidencePacket(materials,ids,ids).length,1)
+  for(const edit of [{text:'同一ID的后来文字'},{locator:'另一处段落'},{sourceUrl:'https://example.org/replacement'}]) {
+    assert.equal(evidencePacket({...materials,documents:[{...materials.documents[0],passages:[{...passage,...edit}]}]},ids,ids).length,0)
+  }
+})
+
 test('站点额度跨进程；同时约束频率与并发',()=>{
   const db=join(directory,'quota.sqlite')
   const first=reserve(db,'a',5)
@@ -42,24 +56,23 @@ test('故障注入 · 同一生成入口仅使用注入的传输函数',async()=
   process.env.GEMINI_API_KEY=randomUUID()
   process.env.GEMINI_FREE_VERIFIED_ON=new Date().toISOString().slice(0,10)
   process.env.LENS_DAILY_LIMIT='30'
-  process.env.LENS_PUBLIC_IDS=source.id
   process.env.LENS_USAGE_FILE=join(directory,'transport.sqlite')
   for(const [status,message,expected] of [[429,'limit','provider-quota'],[400,'User location is not supported','region-restricted'],[503,'down','service-unavailable'],[403,'denied','model-unavailable']] as const){
-    const value=await generate(data,randomUUID(),new AbortController().signal,async()=>Response.json({error:{message}},{status}))
+    const value=await generate(data,new Set([source.id]),randomUUID(),new AbortController().signal,async()=>Response.json({error:{message}},{status}))
     assert.equal(value.reason,expected)
   }
   const controller=new AbortController()
-  assert.equal((await generate(data,'cancel',controller.signal,async()=>{controller.abort();throw Error()})).reason,'cancelled')
-  assert.equal((await generate(data,'timeout',AbortSignal.timeout(50),async(_,init)=>new Promise((_,reject)=>{
+  assert.equal((await generate(data,new Set([source.id]),'cancel',controller.signal,async()=>{controller.abort();throw Error()})).reason,'cancelled')
+  assert.equal((await generate(data,new Set([source.id]),'timeout',AbortSignal.timeout(50),async(_,init)=>new Promise((_,reject)=>{
     init!.signal!.addEventListener('abort',()=>reject(init!.signal!.reason),{once:true})
     setTimeout(()=>reject(Error('deadline was not propagated')),100)
   }))).reason,'timeout')
-  assert.equal((await generate(data,'retry',new AbortController().signal,async(_,init)=>{
+  assert.equal((await generate(data,new Set([source.id]),'retry',new AbortController().signal,async(_,init)=>{
     assert.ok(!String(init?.body).includes('不得外发'))
     return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify({sufficient:true,references:[reference]})}]}}]})
   })).reason,'verified')
-  assert.equal((await generate({...data,question:'请阅读未公开草稿'},'private',new AbortController().signal,async()=>assert.fail())).reason,'private-input')
-  assert.equal((await generate({...data,question:'能否证明未经核实的企业风险结论？'},'risk',new AbortController().signal,async()=>assert.fail())).reason,'insufficient')
+  assert.equal((await generate({...data,question:'请阅读未公开草稿'},new Set([source.id]),'private',new AbortController().signal,async()=>assert.fail())).reason,'private-input')
+  assert.equal((await generate({...data,question:'能否证明未经核实的企业风险结论？'},new Set([source.id]),'risk',new AbortController().signal,async()=>assert.fail())).reason,'insufficient')
 })
 
 test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',async()=>{
@@ -67,10 +80,9 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
   process.env.GROQ_API_KEY=randomUUID()
   process.env.GROQ_FREE_VERIFIED_ON=new Date().toISOString().slice(0,10)
   process.env.LENS_USAGE_FILE=join(directory,'groq.sqlite')
-  process.env.LENS_PUBLIC_IDS=source.id
   for(const model of ['qwen/qwen3.8-27b','openai/gpt-oss-120b']){
     process.env.GROQ_MODEL=model
-    const result=await generate(data,randomUUID(),new AbortController().signal,async(url,init)=>{
+    const result=await generate(data,new Set([source.id]),randomUUID(),new AbortController().signal,async(url,init)=>{
       assert.equal(url,'https://api.groq.com/openai/v1/chat/completions')
       const request=JSON.parse(String(init?.body))
       assert.equal(request.model,model)
@@ -80,10 +92,10 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
     })
     assert.equal(result.reason,'verified')
   }
-  const bad=await generate(data,randomUUID(),new AbortController().signal,async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,claims:[{index:99,conclusion:"该段仅作为故障测试的证据来源。"}]})}}]}))
+  const bad=await generate(data,new Set([source.id]),randomUUID(),new AbortController().signal,async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,claims:[{index:99,conclusion:"该段仅作为故障测试的证据来源。"}]})}}]}))
   assert.equal(bad.reason,'invalid-citation')
   const supplemental={...source,passages:[{...source.passages[0],locator:'主管部门新闻稿（同主题官方补证）'}]}
-  const attributed=await generate({...data,documents:[supplemental]},randomUUID(),new AbortController().signal,async(_,init)=>{
+  const attributed=await generate({...data,documents:[supplemental]},new Set([source.id]),randomUUID(),new AbortController().signal,async(_,init)=>{
     const outbound=JSON.parse(String(init?.body))
     const [material]=JSON.parse(outbound.messages[1].content).materials
     assert.equal(material.catalogueTitle,undefined)
@@ -95,9 +107,9 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
   })
   assert.equal(attributed.reason,'invalid-citation')
   let calls=0
-  const denied=await generate(data,randomUUID(),new AbortController().signal,async()=>{calls++;return Response.json({error:{message:'rate limit'}},{status:429})})
+  const denied=await generate(data,new Set([source.id]),randomUUID(),new AbortController().signal,async()=>{calls++;return Response.json({error:{message:'rate limit'}},{status:429})})
   assert.equal(calls,1)
   assert.equal(denied.reason,'provider-quota')
   process.env.GROQ_FREE_VERIFIED_ON=''
-  assert.equal((await generate(data,'unverified',new AbortController().signal,async()=>assert.fail())).reason,'unverified-free-project')
+  assert.equal((await generate(data,new Set([source.id]),'unverified',new AbortController().signal,async()=>assert.fail())).reason,'unverified-free-project')
 })

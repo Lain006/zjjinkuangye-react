@@ -1,5 +1,5 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
@@ -23,8 +23,7 @@ export function modelStatus() {
   const model=process.env[prefix+'_MODEL']??candidates[provider][0]
   const reason=!process.env[prefix+'_API_KEY']?'missing-key':
     !candidates[provider].includes(model)?'model-unavailable':
-    process.env[prefix+'_FREE_VERIFIED_ON']!==new Date().toISOString().slice(0,10)?'unverified-free-project':
-    !process.env.LENS_PUBLIC_IDS?.trim()?'no-authorized-evidence':'ready'
+    process.env[prefix+'_FREE_VERIFIED_ON']!==new Date().toISOString().slice(0,10)?'unverified-free-project':'ready'
   return {provider,model,reason}
 }
 
@@ -41,9 +40,17 @@ export async function research(pool:Pool, question:string, signal:AbortSignal) {
   })
 }
 
-export function evidencePacket(data:Investigation, allowed:Set<string>) {
+// Only these positions were separately cleared for model use during the E2 course review.
+const reviewedIndex = z.array(z.object({
+  id:z.string(), sourceUrl:z.string(), date:z.string(), evidenceUrl:z.string().optional(),
+  passages:z.array(z.object({quote:z.string(),locator:z.string()})),
+})).parse(JSON.parse(readFileSync(new URL('../data/research-passages.json',import.meta.url),'utf8')))
+
+export function evidencePacket(data:Investigation, allowed:Set<string>, historical:ReadonlySet<string> = new Set()) {
   return data.documents.filter(d=>allowed.has(d.id)).flatMap(d=>d.passages
-    .filter(p=>p.text.length<=1200)
+    .filter(p=>p.text.length<=1200 && (p.kind==='source-excerpt' || historical.has(d.id) &&
+      reviewedIndex.some(entry => entry.id===d.id && entry.sourceUrl===d.sourceUrl && entry.date===d.publishDate &&
+        (entry.evidenceUrl??entry.sourceUrl)===p.sourceUrl && entry.passages.some(row=>row.quote===p.text && row.locator===p.locator))))
     .map(p=>({doc:d.id,passage:p.id,text:p.text,title:d.title,source:d.sourceName,date:d.publishDate,
       locator:p.locator,url:p.sourceUrl,documentUrl:d.sourceUrl,relevance:p.matchedTerms.length})))
     .sort((a,b)=>b.relevance-a.relevance).slice(0,12)
@@ -95,12 +102,13 @@ export function reserve(path:string,client:string,limit:number,now=Date.now()) {
   } finally {db.close()}
 }
 
-export async function generate(data:Investigation, client:string, signal:AbortSignal, transport=fetch) {
+export async function generate(data:Investigation, allowed: Set<string>, client:string, signal:AbortSignal, transport=fetch, historical:ReadonlySet<string> = new Set()) {
   const {reason,model,provider}=modelStatus()
   if(reason!=='ready') return {reason}
   // Ordinary questions are authorized by consent. Reject obvious private material even when pasted by mistake.
   if(/-----BEGIN [A-Z ]*PRIVATE KEY-----|(?:api[_ -]?key|token|password|密码|私钥)\s*[:=：]\s*\S+|\bgsk_[A-Za-z0-9]{16,}|\bBearer\s+\S+|\bAIza[\w-]{35}\b|[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:未公开草稿|管理员凭据)/iu.test(data.question))return {reason:'private-input'}
-  const packet=evidencePacket(data,new Set(process.env.LENS_PUBLIC_IDS?.split(',').map(s=>s.trim())))
+  if (!allowed.size) return {reason:data.documents.length ? 'no-authorized-evidence' : 'insufficient'}
+  const packet=evidencePacket(data,allowed,historical)
   if(!packet.length || /(?:证明|核实|评定|评级|认定).{0,28}(?:风险|违法)|未经核实/.test(data.question)) return {reason:'insufficient'}
   const limit=Number(process.env.LENS_DAILY_LIMIT??20)
   if(!Number.isSafeInteger(limit)||limit<1) return {reason:'site-quota'}

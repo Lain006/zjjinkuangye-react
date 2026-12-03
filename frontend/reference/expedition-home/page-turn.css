@@ -9,6 +9,9 @@
 
 html[data-motion="paused"]::view-transition-group(root),
 html[data-motion="paused"]::view-transition-old(root),
-html[data-motion="paused"]::view-transition-new(root) {
+html[data-motion="paused"]::view-transition-new(root),
+html[data-registry]::view-transition-group(root),
+html[data-registry]::view-transition-old(root),
+html[data-registry]::view-transition-new(root) {
   animation-duration: 0s;
 }

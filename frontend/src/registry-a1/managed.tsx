@@ -32,14 +32,16 @@ export function RegistrySession({children}:{children:(onLogout:()=>void)=>ReactN
     adminApi.session(controller.signal).then(setAuthenticated).catch(failure=>{
       if (!controller.signal.aborted) {setError(explainError(failure));setAuthenticated(false)}
     })
-    return ()=>controller.abort()
+    function expired() { setAuthenticated(false);setError('管理员会话已过期，请重新登录。') }
+    window.addEventListener('registry-session-expired',expired)
+    return ()=>{controller.abort();window.removeEventListener('registry-session-expired',expired)}
   },[])
   async function login(event: FormEvent) {
     event.preventDefault()
     setBusy(true);setError('')
-    try {await adminApi.signIn(password);setAuthenticated(true);setPassword('')}
+    try {setAuthenticated(await adminApi.signIn(password))}
     catch(failure){setError(explainError(failure))}
-    finally{setBusy(false)}
+    finally{setPassword('');setBusy(false)}
   }
   if(authenticated) return <>{children(()=>{
     void adminApi.signOut().then(()=>{
@@ -54,6 +56,7 @@ export function RegistrySession({children}:{children:(onLogout:()=>void)=>ReactN
   })}{error&&<p role="alert">{error}</p>}</>
   return <main className="rg-room rg-managed" data-design="atlas"><div className="rg-room-inner">
     <div className="rg-headwrap"><section className="rg-heading"><div className="rg-titling">
+      <a className="rg-home-link" href="/?object=archive">返回勘探手记</a>
       <h1>档案编目室</h1><p>The Field <em>Registry</em></p>
     </div></section></div>
     <article className="rg-reading rg-admission">

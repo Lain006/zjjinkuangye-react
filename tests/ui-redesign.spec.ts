@@ -203,47 +203,40 @@ test('无效分析视图回到矿脉并保持筛选', async ({ page }) => {
   expect(destination.searchParams.get('region')).toBe('中国')
 })
 
-test('点光会转向最后落点，暂停和减少动态都能跨页生效', async ({ page }) => {
-  await page.setViewportSize({ width: 1200, height: 850 })
+test('编目室暂停选择在收藏室和整页刷新后保留', async ({ page,baseURL }) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  expect((await page.request.post('/api/v1/admin/session', {headers:{Origin:baseURL!},
+    data:{password:process.env.PW_TEST_ADMIN_PASSWORD}})).ok()).toBe(true)
   await page.goto('/admin')
-  await page.getByRole('navigation', { name: '主导航' }).waitFor()
-  await page.mouse.click(14, 165)
-  await page.mouse.click(10, 255)
-  const pool = page.locator('.stage-spotlight .lamp-pool')
-  await expect.poll(() => pool.evaluate((element: SVGGElement) => {
-    const transforms = element.transform.baseVal
-    if (!transforms.numberOfItems) return null
-    const { e, f } = transforms.getItem(0).matrix
-    return [Math.round(e * 1000) / 1000, Math.round(f * 1000) / 1000]
-  })).toEqual([10, 255])
-  await expect(page.locator('.stage-spotlight')).toHaveCSS('opacity', '0')
-  await page.getByRole('button', { name: '暂停全站动效' }).click()
-  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '文献库' }).click()
-  await expect(page.locator('html')).toHaveAttribute('data-motion', 'paused')
-  await expect(page.locator('.stage-spotlight')).toHaveCount(0)
-  await expect(page.locator('.expedition-shell')).toHaveAttribute('data-motion', 'paused')
+  await page.getByRole('button',{name:'暂停动效'}).click()
+  await expect(page.locator('.rg-room')).toHaveAttribute('data-motion','paused')
+  await page.goto('/documents')
+  await expect(page.locator('.expedition-shell')).toHaveAttribute('data-motion','paused')
   await page.reload()
-  await expect(page.getByRole('button', { name: '播放全站动效' })).toBeVisible()
+  await expect(page.getByRole('button',{name:'播放全站动效'})).toBeVisible()
 })
 
-test('维护目录在窄屏保留行操作，桌面与移动均可读取标题及按钮', async ({ page, baseURL }, testInfo) => {
-  if (!baseURL) throw new Error('需要端到端测试站点')
-  const response = await page.request.post('/api/v1/admin/session', {
-    headers: { Origin: baseURL }, data: { password: process.env.PW_TEST_ADMIN_PASSWORD },
-  })
+test('卷内发布状态与归档操作在窄屏和桌面可读', async ({ page, baseURL }, testInfo) => {
+  const response=await page.request.post('/api/v1/admin/session', {headers:{Origin:baseURL!},
+    data:{password:process.env.PW_TEST_ADMIN_PASSWORD}})
   expect(response.ok()).toBe(true)
   await page.goto('/admin')
-  await page.getByRole('group', { name: '按资料状态筛选' }).getByRole('button', { name: '已发布' }).click()
-  const table = page.getByRole('table', { name: '资料目录' })
-  const action = table.getByRole('button', { name: /^归档《/ }).first()
-  for (const width of [320, 390, 740, 741, 768, 1020, 1021, 1440]) {
-    await page.setViewportSize({ width, height: width <= 740 ? 844 : 900 })
-    await expect(action).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
-    if (width === 390 || width === 1440) {
-      await page.evaluate(() => document.fonts.ready.then(() => undefined))
-      await page.screenshot({ path: testInfo.outputPath(`maintenance-${width}.png`) })
-      const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
+  await page.getByRole('button',{name:'直接索引'}).click()
+  await page.getByText('筛选件目',{exact:true}).click()
+  await page.getByLabel('发布状态',{exact:true}).selectOption('published')
+  await page.locator('.rg-index-list button').first().click()
+  await expect(page.getByTestId('registry-sheet')).toContainText('已公开发布')
+  await page.getByText('发布与 AI 授权',{exact:true}).click()
+  const action=page.getByRole('button',{name:'归档卷宗'})
+  for (const width of [320,390,740,741,768,1020,1021,1440]) {
+    await page.setViewportSize({width,height: width<=740?844:900})
+    await expect(action).toBeEnabled()
+    await expect(page.locator('#rg-read-title')).toBeVisible()
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+    if(width===390||width===1440) {
+      await page.evaluate(()=>document.fonts.ready.then(()=>undefined))
+      await page.screenshot({path:testInfo.outputPath(`registry-${width}.png`)})
+      const scan=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze()
       expect(scan.violations).toEqual([])
     }
   }

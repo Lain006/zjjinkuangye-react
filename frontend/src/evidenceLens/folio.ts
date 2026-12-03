@@ -1,4 +1,5 @@
 import type { EvidenceDocument, EvidencePassage, Investigation } from './types'
+import { documentReturnAddress } from '../documentReturn'
 
 export const initialQuestion = '跨境资金与资金集中运营，哪些文献可以相互印证？'
 export const openQuestions = [initialQuestion, '馆藏如何描述 CBAM 对矿业企业的要求？', '海外运营中心与紫金矿业有哪些共同出处？']
@@ -11,7 +12,8 @@ export function entryScope() {
   const p=new URLSearchParams(location.search)
   return {term:p.get('term')||undefined,pair:p.get('pair')||undefined,doc:p.get('doc')||undefined}
 }
-export function sessionKey(question:string) { return JSON.stringify([question,entryScope()]) }
+export function sessionKey(question:string) { return JSON.stringify([question,entryScope(),new URLSearchParams(location.search).get('fromDoc')]) }
+export const questionText = (value:string) => value.split('（沿用馆藏线索「')[0].trim()
 export function savedSelection(q:string):Clip|null {
   try {
     const c=JSON.parse(sessionStorage.getItem('lens-selection/'+sessionKey(q))??'null')
@@ -30,10 +32,15 @@ export function readField(): Field {
   const params = new URLSearchParams(location.search)
   const view = params.get('view') || ''
   const scope=entryScope()
-  const question=params.get('q')||[scope.term,scope.pair].filter(Boolean).join('与')||initialQuestion
+  const raw=params.get('q')
+  const question=questionText(raw||'')||[scope.term,scope.pair].filter(Boolean).join('与')||initialQuestion
   const clips = storedClips(question)
   const origin: unknown = history.state?.lensOrigin
-  const from = isOrigin(origin) ? origin : undefined
+  const from = isOrigin(origin) ? {...origin,question:questionText(origin.question)} : undefined
+  if(raw && raw!==question){
+    params.set('q',question)
+    history.replaceState(history.state,'',location.pathname+'?'+params+location.hash)
+  }
   return {origin: from, q: question.slice(0,500), a:params.get('a')||'', b:params.get('b')||'', view: view==='compare'||view==='report'? view : 'read', clips}
 }
 function isOrigin(value: unknown): value is Origin {
@@ -45,12 +52,15 @@ function isOrigin(value: unknown): value is Origin {
 }
 export function persist(next: Field, push = false) {
   const p = new URLSearchParams({q: next.q})
+  if(next.origin)p.set('fromDoc',next.origin.quote.doc)
+  const back = documentReturnAddress(new URLSearchParams(location.search), 'researchReturn')
+  if(back) p.set('researchReturn',back)
   for(const [k,v] of Object.entries(entryScope()))if(v)p.set(k,v)
   if(next.a) p.set('a',next.a)
   if(next.b) p.set('b',next.b)
   if(next.view !== 'read') p.set('view',next.view)
   const url = location.pathname + '?' + p
-  if(url!==location.pathname+location.search) {
+  if(url!==location.pathname+location.search || history.state?.lensOrigin!==next.origin) {
     const routeState = {lensOrigin: next.origin}
     if(push) history.pushState(routeState,'',url)
     else history.replaceState(routeState,'',url)

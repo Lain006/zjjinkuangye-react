@@ -1,5 +1,7 @@
 # 项目记忆
 
+- 2026-12-03 全站收尾沿用 `d7c42bf` 的五站与 A1/A2 实体卷宗。`/registry` 统一编目和旧管理入口。来源版次决定核验及 AI 摘录许可，馆藏公共读端只展示发布材料。历史授权复用须命中已验内容指纹。保持默认免费额度，印尼 ESDM 独立新闻稿的真实模型复测待办。范围已冻结，下一步为抚阳人工验收。[收尾与证据](docs/geological-expedition-atlas/final-closeout.md)
+
 - 2026-12-03 抚阳通过第五站 A1（503df49）人工艺术验收。A2 在同一实体卷宗接入真实管理员会话、收件、文献编目、核验版次、审计和并发保护。写入仅在隔离的 atlas_registry_a2_qa 验收。关键证据字段修订后原核验自动过期，旧模型资格不沿用。[A2 技术与验收](docs/geological-expedition-atlas/registry-a2.md)
 
 - 2026-12-03 抚阳阶段性通过 `a3bc44b` 并冻结此前六个实际页面。第五站 A1 以 Mosby's Files 的实体卷夹承载核验与编目。只读 `atlas_shared` 的旧路线图、新 ESDM 新闻稿及四篇授权待核材料；另库 `atlas_registry_a1_qa` 接归档试卷。正式后台、导入和发布仍沿用原系统；新文献模型复测另列待验。[艺术与验收](docs/geological-expedition-atlas/registry-a1.md) · [既有业务与隔离边界](docs/geological-expedition-atlas/registry-a1-data.md)

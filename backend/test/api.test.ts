@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
+import { mkdtemp } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { Server } from 'node:http'
 import test from 'node:test'
 import { createApp } from '../src/app.ts'
@@ -43,7 +46,7 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
   try {
     await controlPool.query(`CREATE SCHEMA ${schema}`)
     assert.deepEqual(await migrate(pool), ['001_initial.sql', '002_document_editorial.sql',
-      '003_evidence_source_url.sql', '004_atlas_course_risk.sql', '005_research_index.sql', '006_registry.sql'])
+      '003_evidence_source_url.sql', '004_atlas_course_risk.sql', '005_research_index.sql', '006_registry.sql', '007_registry_publication.sql'])
     assert.deepEqual(await migrate(pool), [])
     const seeds = [{ ...sample, legacyId: 1, status: 'published' },
       { ...sample, sourceUrl: 'https://example.com/legacy', legacyId: 2 }]
@@ -61,13 +64,22 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     let base = first.url
     let cookie = ''
     const request = async (path: string, method = 'GET', data?: unknown, headers: Record<string, string> = {}) => {
-      if (method === 'PATCH' && cookie && !headers['If-Match']) {
-        const observed = await fetch(base+path,{headers:{cookie}})
+      const action = method === 'POST' && /\/(publish|withdraw|archive)$/.test(path)
+      if ((method === 'PATCH' || action) && cookie && !headers['If-Match']) {
+        const observed = await fetch(base+(action ? path.slice(0,path.lastIndexOf('/')) : path),{headers:{cookie}})
         if (observed.ok) headers = {...headers,'If-Match':'"'+(await observed.json()).revision+'"'}
       }
       return fetch(`${base}${path}`, { method, headers: {
         ...(cookie ? { cookie } : {}), ...(data === undefined ? {} : { 'content-type': 'application/json' }), ...headers,
       }, body: data === undefined ? undefined : JSON.stringify(data) })
+    }
+
+    const verify = async (id:string,fields:Record<string,string>={}) => {
+      const path='/admin/documents/'+id
+      const current=await (await request(path)).json()
+      const res=await request(path+'?registry=1','PATCH',{revision:current.revision,fields,check:{
+        state:'excerpt-verified',basis:'隔离测试核对第 1 段'}})
+      assert.equal(res.status,200)
     }
 
     assert.deepEqual(await (await request('/livez')).json(), { status: 'ok' })
@@ -142,9 +154,7 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     const incomplete = await request(`/admin/documents/${document.id}/publish`, 'POST')
     assert.equal(incomplete.status, 409)
     assert.equal((await incomplete.json()).error.code, 'INCOMPLETE_PUBLICATION')
-    assert.equal((await request(`/admin/documents/${document.id}`, 'PATCH', {
-      summary: '已核对的测试摘要', analysis: '课程证据说明', evidenceLocator: '原文正文第1段',
-    })).status, 200)
+    await verify(document.id,{excerpt:'已定位的测试引文',summary:'已核对的测试摘要',analysis:'课程证据说明',evidenceLocator:'原文正文第1段'})
     const publish = await request(`/admin/documents/${document.id}/publish`, 'POST')
     assert.equal(publish.status, 200)
     assert.equal((await publish.json()).status, 'published')
@@ -197,6 +207,9 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     assert.equal(preview[0].fields.length, 4)
     assert.equal((await (await request('/documents/legacy-1')).json()).excerpt, '')
     assert.equal((await backfillEvidence(pool, reviewed, true))[0].fields.length, 4)
+    assert.equal((await request('/documents/legacy-1')).status,404)
+    await verify('legacy-1')
+    assert.equal((await request('/admin/documents/legacy-1/publish','POST')).status,200)
     assert.deepEqual((await backfillEvidence(pool, reviewed, true))[0].fields, [])
     assert.equal((await (await request('/documents/legacy-1')).json()).excerpt, reviewed[0].excerpt)
 
@@ -207,6 +220,8 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     const completedDraft = await (await request('/admin/documents/legacy-2')).json()
     assert.equal(completedDraft.status, 'draft')
     assert.equal(completedDraft.evidenceSourceUrl, draftReview.evidenceSourceUrl)
+    assert.equal((await request('/admin/documents/legacy-2/publish', 'POST')).status,409)
+    await verify('legacy-2')
     assert.equal((await request('/admin/documents/legacy-2/publish', 'POST')).status, 200)
     const visibleDraft = await (await request('/documents/legacy-2')).json()
     assert.equal(visibleDraft.excerpt, draftReview.excerpt)
@@ -222,7 +237,7 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     const unknownId = unknownRows[0].id
     assert.equal(unknownRows[0].topicConfirmed, false)
     assert.equal((await request(`/admin/documents/${unknownId}/publish`, 'POST')).status, 409)
-    await request(`/admin/documents/${unknownId}`, 'PATCH', { topic: primary })
+    await verify(unknownId,{topic:primary,excerpt:'测试资料摘录'})
     assert.equal((await request(`/admin/documents/${unknownId}/publish`, 'POST')).status, 200)
     const newTopicResults = await (await request(`/documents?topic=${encodeURIComponent(primary)}`)).json()
     assert.equal(newTopicResults.total, 2)
@@ -242,5 +257,130 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
     await pool.end()
     await controlPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
     await controlPool.end()
+  }
+})
+
+test('Registry gates the live provider payload, all public readers and stale administrative writes', {
+  skip: !databaseUrl && 'Requires isolated PostgreSQL',
+}, async () => {
+  assert.ok(databaseUrl)
+  const url = new URL(databaseUrl)
+  const schema = 'registry_' + randomUUID().replaceAll('-','')
+  const control = createPool(url.href)
+  url.searchParams.set('options','-c search_path='+schema)
+  const pool = createPool(url.href)
+  let server: Server | undefined
+  const payloads:string[]=[]
+  let whileGenerating: (()=>Promise<void>)|undefined
+  const testEnv = {
+    LENS_PROVIDER:'groq', GROQ_API_KEY:randomUUID(), GROQ_MODEL:'openai/gpt-oss-120b',
+    GROQ_FREE_VERIFIED_ON:new Date().toISOString().slice(0,10),
+    LENS_USAGE_FILE:join(await mkdtemp(join(tmpdir(),'registry-model-')),'quota.sqlite'),
+    LENS_DAILY_LIMIT:'2',
+  }
+  const previous = Object.fromEntries(Object.keys(testEnv).map(key=>[key,process.env[key]]))
+  Object.assign(process.env,testEnv)
+  try {
+    await control.query('CREATE SCHEMA '+schema)
+    await migrate(pool)
+    const started = await start(createApp({pool,adminPassword:credentials,modelTransport:async (_,input)=>{
+      payloads.push(String(input?.body))
+      await whileGenerating?.()
+      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({
+        sufficient:true,claims:[{index:1,conclusion:'测试资料表明本条摘录用于核对来源。'}],
+      })}}]})
+    }}))
+    server=started.server
+    let cookie=''
+    const request=(path:string,method='GET',body?:unknown,version?:number)=>fetch(started.url+path,{
+      method,headers:{cookie,'content-type':'application/json',...(version?{'If-Match':'"'+version+'"'}:{})},
+      body:body===undefined ? undefined : JSON.stringify(body),
+    })
+    const login=await request('/admin/session','POST',{password:credentials})
+    cookie=login.headers.get('set-cookie')!.split(';')[0]
+    const input={...sample,publishDate:null,excerpt:'隔离主摘录，仅用于来源核对。',evidenceLocator:'来源第1段',analysis:'课程分析'}
+    let doc=await (await request('/admin/documents','POST',input)).json()
+    const path='/admin/documents/'+doc.id
+    const patch=(body:object,rev=doc.revision)=>request(path+'?registry=1','PATCH',{fields:{},revision:rev,...body})
+    const go=(action:string,rev=doc.revision)=>request(path+'/'+action,'POST',undefined,rev)
+    const grant={decision:'grant',basis:'隔离测试许可，仅主摘录'}
+    const verify={state:'excerpt-verified',basis:'已核对来源与第1段'}
+    const keyword={term:'资金',kind:'source-index',basis:'本索引独立材料严禁出站',sourceUrl:sample.sourceUrl,locator:'第2段'}
+    const question='跨境资金测试资料'
+    const ask=async()=> (await request('/lens/study','POST',{question:question+'（沿用馆藏线索「旧题名」，所选摘录「未授权的旧摘录」）',scope:{doc:doc.id},consent:true})).json()
+    const readCounts=async()=>{
+      const paths=['/documents','/analytics','/atlas/risk','/research']
+      const [list,analytics,map,index]=await Promise.all(paths.map(async p=>(await request(p)).json()))
+      return [list.total,analytics.total,map.overall.total,index.documents.length]
+    }
+
+    assert.equal((await request(path+'/publish','POST')).status,428)
+    assert.equal((await go('publish')).status,409)
+    assert.equal((await patch({authorization:grant})).status,400)
+    doc=await (await patch({check:verify,keywords:[keyword]})).json()
+    assert.equal(doc.registry.sourceState,'excerpt-verified')
+    doc=await (await go('publish')).json()
+    assert.deepEqual(await readCounts(),[1,1,1,1])
+    assert.equal((await ask()).reason,'no-authorized-evidence')
+    assert.equal(payloads.length,0)
+    const attempts=await Promise.all([patch({authorization:grant}),patch({authorization:grant})])
+    assert.deepEqual(attempts.map(r=>r.status).sort(),[200,409])
+    doc=await attempts.find(r=>r.status===200)!.json()
+    assert.equal(doc.registry.aiState,'excerpt-only')
+    const result=await ask()
+    assert.equal(result.reason,'verified')
+    assert.equal(result.claims[0].text,input.excerpt)
+    assert.equal(payloads.length,1)
+    const packet=JSON.parse(JSON.parse(payloads[0]).messages[1].content)
+    assert.equal(packet.question,question)
+    assert.deepEqual(packet.materials.map((m:{text:string})=>m.text),[input.excerpt])
+    assert.doesNotMatch(payloads[0],/独立材料严禁出站|未授权的旧摘录/)
+
+    const stale=doc.revision
+    doc=await (await patch({authorization:{decision:'revoke',basis:'撤销测试'}})).json()
+    assert.equal((await go('archive',stale)).status,409)
+    assert.equal((await ask()).reason,'no-authorized-evidence')
+    doc=await (await patch({authorization:grant})).json()
+    // The request has already reached the isolated provider. A concurrent revocation must
+    // finish promptly and suppress its pending answer before anything is returned to the reader.
+    whileGenerating=async()=>{
+      const revoked=await patch({authorization:{decision:'revoke',basis:'模型生成期间撤销授权'}})
+      assert.equal(revoked.status,200)
+      doc=await revoked.json()
+    }
+    assert.equal((await ask()).reason,'no-authorized-evidence')
+    whileGenerating=undefined
+    doc=await (await patch({authorization:grant})).json()
+    assert.equal((await ask()).reason,'site-quota')
+    assert.equal(payloads.length,2)
+    const oldSourceRevision=doc.registry.sourceRevision
+    doc=await (await patch({keywords:[{...keyword,basis:'变更后的索引测试'}]})).json()
+    assert.equal(doc.status,'draft')
+    assert.equal(doc.registry.sourceRevision,oldSourceRevision+1)
+    assert.equal(doc.registry.sourceState,'unchecked')
+    assert.deepEqual(await readCounts(),[0,0,0,0])
+    doc=await (await patch({check:verify})).json()
+    doc=await (await go('publish')).json()
+    assert.equal(doc.registry.aiState,'pending')
+    doc=await (await go('withdraw')).json()
+    assert.equal(doc.status,'draft')
+    assert.equal((await request('/documents/'+doc.id)).status,404)
+    assert.deepEqual(await readCounts(),[0,0,0,0])
+    doc=await (await go('archive')).json()
+    assert.equal(doc.status,'archived')
+    const audit=await (await request('/admin/audit?pageSize=50')).json()
+    assert.deepEqual(audit.items.slice(0,4).map((a:{action:string})=>a.action),['archive','withdraw','publish','update'])
+    await request('/admin/session','DELETE')
+    for(const action of ['publish','withdraw','archive']) assert.equal((await go(action)).status,401)
+    assert.equal((await patch({authorization:grant})).status,401)
+  } finally {
+    if(server) await close(server)
+    await pool.end()
+    await control.query('DROP SCHEMA IF EXISTS '+schema+' CASCADE')
+    await control.end()
+    for(const [key,value] of Object.entries(previous)) {
+      if(value===undefined) delete process.env[key]
+      else process.env[key]=value
+    }
   }
 })

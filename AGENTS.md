@@ -128,6 +128,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 全站收尾以抚阳已阶段性验收的 `d7c42bf` 为基线，交付工作树为 `_worktrees/zjjinkuangye-evidence-lens`。正式导航只保留 I 图鉴收藏室、II 全球勘探图、III 证据矿脉图、IV 证据研究室（含透镜）和 V 档案编目室。管理入口为 `/registry`，`/admin` 带原查询进入同一卷宗。当前功能边界、旧入口归属和 QA 证据以[全站收尾](docs/geological-expedition-atlas/final-closeout.md)为准。
+
 - [E2-R 证据透镜](docs/geological-expedition-atlas/e2r.md) 从冻结的 `b8b7c0e` 分出。矿地考证台已被人工否决。新实验让研究者直接校读真实引文、配准不同文献并形成带出处的对读稿。
 - 2026-12-03 抚阳阶段性验收 `f3c316c` 的证据手稿艺术。[E1-R](docs/geological-expedition-atlas/e1-r.md) 将研究词按七个馆藏主题组织，可按来源核对别名和共同文献，保留原图版及阅读回程。
 - 2026-12-03 抚阳验收跨模块直接查询 `4734a45`。第四站 [E1 证据研究室](docs/geological-expedition-atlas/e1.md) 已接入原五空间和图鉴总索引，正式入口 `/research`，旧 `/keywords`、`/graph` 同址兼容。
@@ -194,7 +196,7 @@
 
 ## 10. Next Action（动态）
 
-抚阳已通过 A1（503df49）艺术验收。A2 使用同一卷宗接入管理员会话、收件、核验和版次检查。当前停在隔离数据库的本机业务验收，A3 等待另行授权。[A2 操作与恢复](docs/geological-expedition-atlas/registry-a2.md)
+新增功能范围正式冻结。下一步由抚阳进行全站人工艺术与业务验收。本阶段仅收尾五站内既有任务，沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
 
 ## 11. Known Issues（动态）
 

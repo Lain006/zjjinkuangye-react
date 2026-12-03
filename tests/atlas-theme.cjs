@@ -31,9 +31,9 @@ if(require.main===module)(async()=>{
   const base=process.argv[2]||'http://127.0.0.1:5284'
   const browser=await chromium.launch({channel:'msedge'})
   try{
-    for(const w of [1440,390]){
+    for(const w of [1440,390,320]){
       const page=await browser.newPage({viewport:{width:w,height:900},hasTouch:w<500})
-      for(const route of ['/','/documents','/documents/legacy-8','/map','/analytics','/research','/reference/evidence-lens/']){
+      for(const route of ['/','/documents','/documents/legacy-8','/map','/analytics','/research','/copilot','/registry','/admin','/unknown-atlas-page']){
         await page.goto(base+route)
         await checkAtlas(page)
         console.log(w,route,'OK')

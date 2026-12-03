@@ -251,6 +251,7 @@ export default function Journal() {
   }
   async function enter(event: MouseEvent<HTMLAnchorElement>) {
     if (event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return
+    if (current.id === 'archive') return
     const orbit = engine.current
     if (focus === null || !orbit || !lens.current || !stage.current) return
     event.preventDefault()

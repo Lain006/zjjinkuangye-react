@@ -42,6 +42,7 @@ export interface Analytics {
   total: number
   latestCollectedAt: string | null
   months: Tally[]
+  businessStages?: Tally[]
   topicYears: { topic: string; first: number; last: number }[]
   regions: Tally[]
   categories: Tally[]
@@ -66,24 +67,39 @@ class ApiError extends Error {
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 const publicationEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('zijin-publication') : null
+const publicationKey = 'zijin-publication-change'
+
+export function publicationEdition() {
+  try { return localStorage.getItem(publicationKey) ?? '' } catch { return '' }
+}
 
 export function notifyPublishedChange() {
+  try { localStorage.setItem(publicationKey, crypto.randomUUID()) } catch { /* Other tabs can still receive the broadcast. */ }
   publicationEvents?.postMessage('documents-changed')
+  window.dispatchEvent(new Event(publicationKey))
+}
+
+export function watchPublication(reload: () => void) {
+  const broadcast = (event: MessageEvent) => { if (event.data === 'documents-changed') reload() }
+  const stored = (event: StorageEvent) => { if (event.key === publicationKey) reload() }
+  const restored = (event: PageTransitionEvent) => { if (event.persisted) reload() }
+  publicationEvents?.addEventListener('message', broadcast)
+  if (!publicationEvents) window.addEventListener('storage', stored)
+  window.addEventListener(publicationKey, reload)
+  window.addEventListener('pageshow', restored)
+  return () => {
+    publicationEvents?.removeEventListener('message', broadcast)
+    window.removeEventListener('storage', stored)
+    window.removeEventListener(publicationKey, reload)
+    window.removeEventListener('pageshow', restored)
+  }
 }
 
 export function useApi<T>(path: string): ApiState<T> & { retry: () => void } {
   const [attempt, setAttempt] = useState(0)
-  const [revision, setRevision] = useState(0)
   const [response, setResponse] = useState<{ key: string; state: ApiState<T> }>()
   const key = JSON.stringify([path, attempt])
-
-  useEffect(() => {
-    const reload = (event: MessageEvent) => {
-      if (event.data === 'documents-changed') setRevision(value => value + 1)
-    }
-    publicationEvents?.addEventListener('message', reload)
-    return () => publicationEvents?.removeEventListener('message', reload)
-  }, [])
+  useEffect(() => watchPublication(() => setAttempt(value => value + 1)), [])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -108,7 +124,7 @@ export function useApi<T>(path: string): ApiState<T> & { retry: () => void } {
 
     void load()
     return () => controller.abort()
-  }, [key, path, revision])
+  }, [key, path])
 
   const state = response?.key === key ? response.state : { status: 'loading' as const }
   return { ...state, retry: () => setAttempt((value) => value + 1) }

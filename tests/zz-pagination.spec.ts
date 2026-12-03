@@ -18,6 +18,7 @@ test('四页文献与百条以上的审计记录可直接跳页，两个工作�
     topic: '跨境资金与金融合规',
     summary: '验证真实分页。'.repeat(30),
     evidenceLocator: '测试正文第一段',
+    excerpt: '本批独立样件用于核对公开目录与审计分页。',publishDate:'2026-07-27',
     analysis: '分页验收资料。',
   }
   const documents = Array.from({ length: 101 }, (_, index) => ({
@@ -32,8 +33,12 @@ test('四页文献与百条以上的审计记录可直接跳页，两个工作�
     }
     const { items } = await (await page.request.get(`${api}/documents?q=${token}&pageSize=27`)).json()
     expect(items).toHaveLength(27)
-    for (const { id } of items) {
-      expect((await page.request.post(`${api}/documents/${id}/publish`, { headers })).ok()).toBeTruthy()
+    for (const { id, revision } of items) {
+      const checked = await page.request.patch(`${api}/documents/${id}?registry=1`, {headers,
+        data:{revision,fields:{},check:{state:'excerpt-verified',basis:'核对测试正文第一段。'}}})
+      expect(checked.ok()).toBeTruthy()
+      const version=(await checked.json()).revision
+      expect((await page.request.post(`${api}/documents/${id}/publish`, { headers:{...headers,'If-Match':`"${version}"`} })).ok()).toBeTruthy()
     }
     await page.setViewportSize({ width: 390, height: 844 })
     await page.goto(`/documents?q=${token}`)
@@ -57,30 +62,39 @@ test('四页文献与百条以上的审计记录可直接跳页，两个工作�
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 
     await page.goto('/admin')
-    const catalog = page.getByRole('tab', { name: '资料目录' })
-    const audit = page.getByRole('tab', { name: '操作记录' })
-    await expect(catalog).toHaveAttribute('aria-selected', 'true')
-    const keyword = page.getByRole('textbox', { name: '检索关键词' })
+    const catalog = page.getByRole('button', { name: '直接索引' })
+    const audit = async () => {
+      await page.getByRole('button',{name:'收件',exact:true}).click()
+      await page.getByRole('button',{name:'操作审计'}).click()
+    }
+    await catalog.click()
+    const keyword = page.getByRole('searchbox', { name: '查找件目' })
     await keyword.fill(token)
-    await keyword.press('Enter')
     await page.getByLabel('跳到资料页码').fill('3')
     await page.getByRole('button', { name: '跳页' }).click()
-    const table = page.getByRole('table', { name: '资料目录' })
-    await expect(table.locator('tbody tr')).toHaveCount(10)
-    await expect(page.getByRole('navigation', { name: '资料分页' }).locator('[aria-current]')).toHaveText('3')
-    await audit.click()
-    await expect(table).toHaveCount(0)
+    const rows = page.locator('.rg-index-list button')
+    await expect(rows).toHaveCount(10)
+    await expect(page.getByRole('status')).toContainText('第 3 /')
+    const firstTitle=await rows.first().textContent()
+    await page.keyboard.press('Escape')
+    await audit()
     await page.getByLabel('跳到操作记录页码').fill('11')
     await page.getByRole('button', { name: '跳页' }).click()
     const history = await (await page.request.get(api + '/audit?page=11')).json()
     expect(history.total).toBeGreaterThan(100)
     expect(history.items).toHaveLength(10)
-    await expect(page.locator('.admin-audit__feed > li')).toHaveCount(10)
-    await expect(page.locator('.admin-audit__feed').first()).toContainText(history.items[0].documentTitle)
+    const entries=page.getByRole('list',{name:'操作审计记录'}).getByRole('listitem')
+    await expect(entries).toHaveCount(10)
+    await expect(entries.first()).toContainText(history.items[0].documentTitle)
+    await page.keyboard.press('Escape')
     await catalog.click()
-    await expect(page.getByRole('navigation', { name: '资料分页' }).locator('[aria-current]')).toHaveText('3')
-    await audit.click()
-    await expect(page.getByRole('navigation', { name: '操作记录分页' }).locator('[aria-current]')).toHaveText('11')
+    await expect(keyword).toHaveValue(token)
+    await expect(page.getByLabel('跳到资料页码')).toHaveValue('3')
+    await expect(rows.first()).toHaveText(firstTitle!)
+    await page.keyboard.press('Escape')
+    await audit()
+    await expect(page.getByLabel('跳到操作记录页码')).toHaveValue('11')
+    await expect(entries.first()).toContainText(history.items[0].documentTitle)
   } finally {
     const pool = createPool(databaseUrl)
     const urls = documents.map(document => document.sourceUrl)

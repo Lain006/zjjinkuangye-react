@@ -327,6 +327,9 @@ body:has(.mining-atlas) {
 .mining-evidence-desk label { display: grid; font-size: 14px; color: var(--subtle); gap: 3px; }
 .atlas-filter-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 11px; }
 .atlas-filter-row label { min-width: 0; }
+.atlas-extra-filters { border-bottom: 1px solid var(--atlas-hairline); }
+.atlas-extra-filters summary { min-height: var(--atlas-target); align-content: center; cursor: pointer; color: var(--atlas-link); }
+.atlas-extra-filters .atlas-filter-row { margin: 0 0 10px; }
 .mining-evidence-desk :is(input,select) { width: 100%; min-width: 0; min-height: 44px; padding: 4px 7px; background: var(--atlas-sheet); border: 1px solid var(--atlas-rule); }
 .atlas-index-group { margin-top: 20px; }
 .atlas-index-group h3 { margin: 0; padding-bottom: 5px; font-size: 18px; font-weight: 600; border-bottom: 1px solid #8e7e5e; }

@@ -127,6 +127,9 @@ const registryDetails = z.object({
   revision:z.number(),sourceRevision:z.number(),sourceState:checkState,
   aiState:z.enum(['pending','excerpt-only','ineligible']),
   check:z.object({state:checkState,basis:z.string(),checkedAt:z.string(),sourceRevision:z.number()}).nullable(),
+  authorization:z.object({
+    decision:z.enum(['grant','revoke']), basis:z.string(), sourceRevision:z.number(), decidedAt:z.string(),
+  }).nullable(),
   keywords:z.array(keywordEvidence),
 })
 export type SourceState = keyof typeof sourceStates
@@ -134,7 +137,9 @@ export type KeywordEvidence = z.infer<typeof keywordEvidence>
 export type RegistryMeta = z.infer<typeof registryDetails>
 export type RegistryDocument = AdminDocument & { registry: RegistryMeta }
 export type RegistryChange = { revision:number; fields:Partial<DraftInput>;
-  check?:{state:SourceState;basis:string}; keywords?:KeywordEvidence[] }
+  check?:{state:SourceState;basis:string}; keywords?:KeywordEvidence[];
+  authorization?:{decision:'grant'|'revoke';basis:string} }
+export type RegistryAction = 'publish' | 'withdraw' | 'archive'
 
 function decodeRegistry(value: unknown): RegistryDocument {
   const details = registryDetails.safeParse(record(value).registry)
@@ -185,6 +190,7 @@ async function request<T>(path: string, decode: (data: unknown) => T, options: R
     const error = isRecord(body) && isRecord(body.error) ? body.error : {}
     const code = typeof error.code === 'string' ? error.code : 'REQUEST_FAILED'
     const message = typeof error.message === 'string' ? error.message : '服务请求失败，请重试。'
+    if (response.status === 401 && path !== '/session') window.dispatchEvent(new Event('registry-session-expired'))
     throw new AdminApiError(response.status, code, message)
   }
   return decode(body)
@@ -244,6 +250,9 @@ export const adminApi = {
     '/documents/'+encodeURIComponent(id)+'?registry=1',decodeRegistry,{signal}),
   saveRegistry: (id: string, change: RegistryChange) => request('/documents/'+encodeURIComponent(id)+'?registry=1',
     decodeRegistry,{method:'PATCH',body:JSON.stringify(change)}),
+  registryAction: (id: string, action: RegistryAction, revision: number) => request(
+    `/documents/${encodeURIComponent(id)}/${action}`, decodeRegistry,
+    { method:'POST', headers:revisionHeader(revision) }),
   audit: (page: number, signal: AbortSignal) => request(`/audit?page=${page}&pageSize=10`, data => decodePage(data, decodeAudit), { signal }),
 }
 

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
-import { applyRegistryChange, registryMetadata, VersionConflict, type RegistryChange } from './registry.ts'
+import { applyRegistryChange, registryMetadata, RegistryValidation, VersionConflict, type RegistryChange } from './registry.ts'
 import { transaction } from './db.ts'
 import { completeDocument } from './model.ts'
 import { courseWeights } from './atlasCourseModel.ts'
@@ -34,6 +34,7 @@ type Analytics = Omit<Facets, 'sourceTypes'> & {
   total: number
   latestCollectedAt: Date | string | null
   months: Facet[]
+  businessStages: Facet[]
   topicYears: { topic: string; first: number; last: number }[]
 }
 
@@ -96,7 +97,7 @@ function baseFilter(filters: Filters, status?: DocumentStatus) {
   return { values, param, topicColumn, where: where.join(' AND ') || 'TRUE', dimensions }
 }
 
-export async function listDocuments(pool: Pool, filters: ListFilters, status?: DocumentStatus) {
+export async function listDocuments(pool: Pool | PoolClient, filters: ListFilters, status?: DocumentStatus) {
   const { values, param, topicColumn, where, dimensions } = baseFilter(filters, status)
   const page = filters.page ?? 1
   const pageSize = filters.pageSize ?? 20
@@ -153,6 +154,10 @@ export async function getAnalytics(pool: Pool, filters: Filters): Promise<Analyt
       (SELECT region AS label, count(*)::int FROM filtered GROUP BY region) b), '[]') AS regions,
     COALESCE((SELECT json_agg(b ORDER BY count DESC, label) FROM
       (SELECT category AS label, count(*)::int FROM filtered GROUP BY category) b), '[]') AS categories,
+    COALESCE((SELECT json_agg(b ORDER BY count DESC, label) FROM
+      (SELECT e.business_stage AS label, count(DISTINCT e.document_id)::int AS count
+       FROM filtered f JOIN atlas_public_keyword_evidence e ON e.document_id = f.id
+       WHERE NULLIF(btrim(e.business_stage), '') IS NOT NULL GROUP BY e.business_stage) b), '[]') AS "businessStages",
     COALESCE((SELECT json_agg(b ORDER BY count DESC, label) FROM
       (SELECT resolved_topic AS label, count(*)::int FROM filtered GROUP BY resolved_topic) b), '[]') AS topics
     FROM filtered`, values)
@@ -220,7 +225,7 @@ export async function insertDocument(client: PoolClient, doc: Document, skipExis
   return result.rows[0] ? mapDocument(result.rows[0]) : null
 }
 
-type AuditAction = 'create' | 'update' | 'publish' | 'archive'
+type AuditAction = 'create' | 'update' | 'publish' | 'withdraw' | 'archive' | 'grant' | 'revoke'
 
 async function audit(client: PoolClient, action: AuditAction, before: (Document & { registry?: unknown }) | null, after: Document & { registry?: unknown }) {
   await client.query(`INSERT INTO document_audit(document_id, action, before_document, after_document)
@@ -253,23 +258,31 @@ export async function importDocuments(pool: Pool, inputs: DocumentInput[]) {
 export async function reviseDocument(
   pool: Pool,
   id: string,
-  change: { action: 'update'; fields: Partial<DocumentInput>; registry?: RegistryChange } | { action: 'publish' | 'archive' },
-  expectedRevision?: number,
+  change: { action: 'update'; fields: Partial<DocumentInput>; registry?: RegistryChange } | { action: 'publish' | 'withdraw' | 'archive' },
+  expectedRevision: number,
 ) {
   return transaction(pool, async (client) => {
     const current = await client.query<DocumentRow>(`SELECT ${columns} FROM documents WHERE id = $1 FOR UPDATE`, [id])
     if (!current.rows[0]) return null
     const before = mapDocument(current.rows[0])
-    if (expectedRevision !== undefined && before.revision !== expectedRevision) throw new VersionConflict()
+    if (before.revision !== expectedRevision) throw new VersionConflict()
     const registry = change.action === 'update' ? change.registry : undefined
-    const previous = registry ? (await registryMetadata(client,[id],true))[0] : undefined
-
-    const status = change.action === 'publish' ? 'published' : change.action === 'archive' ? 'archived' : before.status
-    if (change.action !== 'update' && before.status === status) return present(before)
+    const [previous] = await registryMetadata(client,[id],true)
+    if (change.action === 'withdraw' && before.status !== 'published')
+      throw new RegistryValidation('仅已发布文献可以撤回。')
+    const status = change.action === 'publish' ? 'published' : change.action === 'archive' ? 'archived' :
+      change.action === 'withdraw' ? 'draft' : before.status
+    if (change.action !== 'update' && before.status === status) return {...present(before),registry:previous}
     const after: Document = change.action === 'update' ? { ...before, ...change.fields } : { ...before, status }
+    // Changes to indexed material also require checking the new source revision.
+    const wordsChanged = registry?.keywords !== undefined && (registry.keywords.length !== previous.keywords.length ||
+      registry.keywords.some(row => !previous.keywords.some(old => old.term === row.term && old.kind === row.kind &&
+        old.basis === row.basis && old.locator === row.locator && old.sourceUrl === row.sourceUrl)))
+    if (after.status === 'published' && registry?.check && registry.check.state !== 'excerpt-verified') after.status = 'draft'
 
     if (change.action === 'publish') {
       const missing = [
+        previous.sourceState !== 'excerpt-verified' && '当前资料版本的摘录核验',
         !after.topic && !knownTopic(after.category) && '一级主题',
         !after.analysis.trim() && '课程分析',
         (!after.evidenceLocator.trim() || (!after.excerpt.trim() && !after.summary.trim())) && '原文摘录或核实摘要及出处定位',
@@ -279,18 +292,14 @@ export async function reviseDocument(
 
     const written = await client.query<DocumentRow & {source_revision:number}>(`UPDATE documents SET title=$2, source_name=$3, source_url=$4, source_type=$5,
       region=$6, category=$7, publish_date=$8, collected_at=$9, summary=$10, excerpt=$11,
-      analysis=$12, status=$13, legacy_id=$14, topic=$15, evidence_locator=$16, evidence_source_url=$17, original_title=$18, updated_at=now() WHERE id=$1
-      RETURNING ${columns}, source_revision`, documentValues(after))
-    let saved = mapDocument(written.rows[0])
-    if (registry && previous) {
-      await applyRegistryChange(client, saved, written.rows[0].source_revision, registry, previous.keywords)
-      const next = (await registryMetadata(client,[id],true))[0]
-      saved = { ...saved, revision: next.revision }
-      await audit(client, change.action, { ...before, registry: previous }, { ...saved, registry: next })
-      return { ...present(saved), registry: next }
-    }
-    await audit(client, change.action, before, saved)
-    return present(saved)
+      analysis=$12, status=$13, legacy_id=$14, topic=$15, evidence_locator=$16, evidence_source_url=$17, original_title=$18, source_revision=source_revision+$19, updated_at=now() WHERE id=$1
+      RETURNING ${columns}, source_revision`, [...documentValues(after),wordsChanged ? 1 : 0])
+    const saved = mapDocument(written.rows[0])
+    if (registry) await applyRegistryChange(client, saved, written.rows[0].source_revision, registry, previous.keywords)
+    const [next] = await registryMetadata(client,[id],true)
+    await audit(client, registry?.authorization?.decision ?? change.action,
+      {...before,registry:previous}, {...saved,registry:next})
+    return {...present(saved),registry:next}
   })
 }
 
@@ -345,10 +354,10 @@ export async function backfillEvidence(pool: Pool, reviewed: ReviewedEvidence[],
       const fields = Object.keys(patch)
       const after = { ...before, ...patch }
       if (apply && fields.length) {
-        await client.query(`UPDATE documents SET summary=$2, excerpt=$3, analysis=$4,
-          evidence_locator=$5, evidence_source_url=$6, updated_at=now() WHERE id=$1`,
+        const saved = await client.query<DocumentRow>(`UPDATE documents SET summary=$2, excerpt=$3, analysis=$4,
+          evidence_locator=$5, evidence_source_url=$6, updated_at=now() WHERE id=$1 RETURNING ${columns}`,
         [after.id, after.summary, after.excerpt, after.analysis, after.evidenceLocator, after.evidenceSourceUrl])
-        await audit(client, 'update', before, after)
+        await audit(client, 'update', before, mapDocument(saved.rows[0]))
       }
       const gaps = [
         !after.analysis.trim() && 'analysis',

@@ -7,7 +7,8 @@ import { createApp } from '../../backend/src/app.ts'
 import { migrate } from '../../backend/src/migrate.ts'
 
 const cluster = 'postgresql://postgres@127.0.0.1:55461/'
-const database = 'atlas_registry_a2_qa'
+const a2Database = 'atlas_registry_a2_qa'
+const closeoutDatabase = 'atlas_five_final_acceptance_qa'
 
 export async function baselineFingerprint() {
   const baseline = createPool(cluster+'atlas_shared?options=-c%20default_transaction_read_only%3Don')
@@ -16,7 +17,12 @@ export async function baselineFingerprint() {
   } finally { await baseline.end() }
 }
 
-async function clone(pool) {
+export async function clone(pool) {
+  const {rows:[target]} = await pool.query('SELECT current_database() AS name, host(inet_server_addr()) AS host')
+  if (!['127.0.0.1','::1'].includes(target.host) ||
+    ![a2Database, closeoutDatabase, 'atlas_five_final_regression_qa'].includes(target.name)) {
+    throw Error('验收种源只可复制到专用的本机隔离测试库。')
+  }
   if ((await pool.query('SELECT count(*)::int AS n FROM documents')).rows[0].n) return
   const baseline = createPool(cluster+'atlas_shared?options=-c%20default_transaction_read_only%3Don')
   const snapshot = await transaction(baseline,async connection => {
@@ -48,24 +54,28 @@ async function clone(pool) {
   })
 }
 
-export async function start({port=5292, password=randomBytes(24).toString('base64url')}={}) {
+export async function start({port=5292, password=randomBytes(24).toString('base64url'), final=false, modelTransport,
+  directory=fileURLToPath(new URL('../../frontend/dist/',import.meta.url))}={}) {
+  const database = final ? closeoutDatabase : a2Database
   const pool = createPool(cluster+database)
   const maintenance = createPool(cluster+'postgres')
   try {
     if (!(await maintenance.query('SELECT 1 FROM pg_database WHERE datname=$1',[database])).rowCount) {
-      try { await maintenance.query('CREATE DATABASE atlas_registry_a2_qa TEMPLATE template0') }
+      try { await maintenance.query('CREATE DATABASE '+database+' TEMPLATE template0') }
       catch (error) { if (error.code !== '42P04') throw error }
     }
     await migrate(pool)
     await clone(pool)
+    if (final) {
+      await pool.query('SELECT registry_restore_reviewed_excerpts()')
+    }
   } finally { await maintenance.end() }
   const manifest = new URL('../../.local/lens/verified-groq.json',import.meta.url)
-  process.env.LENS_PUBLIC_IDS = existsSync(manifest) ? JSON.parse(await readFile(manifest,'utf8')).publicIds.join(',') : ''
+  process.env.LENS_PUBLIC_IDS = !final && existsSync(manifest) ? JSON.parse(await readFile(manifest,'utf8')).publicIds.join(',') : ''
   delete process.env.GROQ_API_KEY
   delete process.env.GEMINI_API_KEY
   const origin = 'http://127.0.0.1:'+port
-  const directory = fileURLToPath(new URL('../../frontend/dist/',import.meta.url))
-  const app = createApp({pool,adminPassword:password,staticDirectory:directory,publicOrigin:origin})
+  const app = createApp({pool,adminPassword:password,staticDirectory:directory,publicOrigin:origin,modelTransport})
   const server = await new Promise((resolve,reject)=>{
     const listener = app.listen(port,'127.0.0.1',()=>resolve(listener))
     listener.once('error',reject)
@@ -75,7 +85,8 @@ export async function start({port=5292, password=randomBytes(24).toString('base6
 if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase()===process.argv[1].toLowerCase()) {
   const password = process.env.REGISTRY_A2_ADMIN_PASSWORD
   if (!password || password.length<12) throw Error('请在当前终端提供至少 12 位的独立验收口令。')
-  const preview = await start({password})
+  const final = process.argv.includes('--final')
+  const preview = await start({password,final,port:final?5305:5292})
   console.log(preview.origin+'/registry')
   process.once('SIGINT',()=>void preview.close())
 }

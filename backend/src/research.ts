@@ -14,7 +14,7 @@ export type ResearchDocument = {
   title: string
   sourceName: string
   sourceUrl: string
-  publishDate: string
+  publishDate: string | null
   summary: string
   excerpt: string
   evidenceLocator: string

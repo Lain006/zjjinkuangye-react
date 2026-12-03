@@ -1,3 +1,4 @@
+import { transaction } from './db.ts'
 import { scopeEvidence } from './lensRetrieval.ts'
 import { generate, modelStatus, research } from './lensAgent.ts'
 import { randomUUID } from 'node:crypto'
@@ -23,6 +24,7 @@ type AppOptions = {
   trustProxy?: number
   staticDirectory?: string
   fetchArticle?: typeof fetch
+  modelTransport?: typeof fetch
 }
 
 class ApiError extends Error {
@@ -41,7 +43,8 @@ const unauthenticated = () => new ApiError(401, 'UNAUTHENTICATED', '请先登录
 const loginInput = z.strictObject({ password: z.string().min(1).max(256) })
 function expectedRevision(request: Request) {
   const match = request.get('If-Match')
-  return match === undefined ? undefined : z.string().regex(/^"[1-9][0-9]{0,9}"$/)
+  if (match === undefined) throw new ApiError(428,'VERSION_REQUIRED','请重新读取文献版次后提交。')
+  return z.string().regex(/^"[1-9][0-9]{0,9}"$/)
     .transform(value => Number(value.slice(1,-1))).parse(match)
 }
 const intakeInput = z.strictObject({ sourceId: z.string().min(1).max(100) })
@@ -112,7 +115,7 @@ export function createApp(options: AppOptions) {
   api.get('/lens/status', (_req,res)=>res.json({...modelStatus(),integrated:process.env.LENS_RESEARCH_ACCEPTED!=='0'}))
   api.post('/lens/study', express.json({limit:'4kb'}), async (req,res)=>{
     if (!sameOrigin(req,configuredOrigin,secure)) throw new ApiError(403,'ORIGIN_NOT_ALLOWED','来源不受信任。')
-    const {question,scope}=z.strictObject({question:z.string().trim().min(1).max(360),consent:z.literal(true),scope:z.strictObject({doc:documentId.optional(),term:z.string().min(1).max(160).optional(),pair:z.string().min(1).max(160).optional()}).default({})}).parse(req.body)
+    const {question,scope}=z.strictObject({question:z.string().trim().max(360).transform(q=>q.split('（沿用馆藏线索「')[0].trim()).pipe(z.string().min(1)),consent:z.literal(true),scope:z.strictObject({doc:documentId.optional(),term:z.string().min(1).max(160).optional(),pair:z.string().min(1).max(160).optional()}).default({})}).parse(req.body)
     const state=modelStatus()
     if(state.reason!=='ready') {res.json(state);return}
     if(!researchAllowed(req.ip??'unknown')){res.json({reason:'user-rate'});return}
@@ -120,10 +123,28 @@ export function createApp(options: AppOptions) {
     res.once('close',()=>controller.abort())
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])
     const data=scopeEvidence(await research(pool,question,signal),scope)
-    const meta = await registryMetadata(pool,data.documents.map(doc => doc.id))
-    const eligible = new Set(meta.filter(row => row.aiState === 'excerpt-only').map(row => row.id))
-    const result=await generate({...data,documents:data.documents.filter(doc => eligible.has(doc.id))},req.ip??'unknown',signal)
-    if(!res.destroyed) res.json(result)
+    // Catalogue retrieval may span multiple queries. Recheck versions under shared locks through
+    // dispatch, then release the locks while the remote service generates its answer.
+    const {answer,versions} = await transaction(pool,async client => {
+      const ids = data.documents.map(doc => doc.id)
+      await client.query('SELECT id FROM documents WHERE id=ANY($1) ORDER BY id FOR SHARE',[ids])
+      const meta = await registryMetadata(client,ids)
+      const eligible = new Set(data.documents.filter(doc => meta.some(row => row.id === doc.id &&
+        row.revision === doc.revision && row.aiState === 'excerpt-only')).map(doc => doc.id))
+      const historical = new Set(meta.filter(row => eligible.has(row.id) && row.authorization?.includesReviewedIndex).map(row => row.id))
+      const versions = new Map(meta.filter(row=>eligible.has(row.id)).map(row=>[row.id,row.revision]))
+      return {versions,answer:generate(data,eligible,req.ip??'unknown',signal,options.modelTransport,historical)}
+    })
+    const result = await answer
+    if(res.destroyed) return
+    if(result.reason === 'verified') {
+      const latest = await registryMetadata(pool,[...versions.keys()])
+      if(latest.length !== versions.size || latest.some(row=>row.revision!==versions.get(row.id) || row.aiState!=='excerpt-only')) {
+        res.json({reason:'no-authorized-evidence'})
+        return
+      }
+    }
+    res.json(result)
   })
   api.get('/research', async (_request, response) => {
     response.json(await getResearchIndex(pool))
@@ -191,11 +212,18 @@ export function createApp(options: AppOptions) {
   admin.get('/documents', async (request, response) => {
     const { registry, ...filters } = request.query
     const query = adminListQuery.parse(filters)
-    const result = await listDocuments(pool, query, query.status)
-    if (registry === '1') {
-      const meta = new Map((await registryMetadata(pool,result.items.map(doc => doc.id))).map(row => [row.id,row]))
-      response.json({ ...result, items:result.items.map(doc => ({...doc,registry:meta.get(doc.id)})) })
-    } else response.json(result)
+    if (registry !== '1') {
+      response.json(await listDocuments(pool,query,query.status))
+      return
+    }
+    const result = await transaction(pool,async client => {
+      // The revision on a docket must describe the fields the administrator actually saw.
+      await client.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY')
+      const page = await listDocuments(client,query,query.status)
+      const meta = new Map((await registryMetadata(client,page.items.map(doc => doc.id))).map(row => [row.id,row]))
+      return {...page,items:page.items.map(doc => ({...doc,registry:meta.get(doc.id)}))}
+    })
+    response.json(result)
   })
   admin.get('/documents/:id', async (request, response) => {
     const document = await getDocument(pool, documentId.parse(request.params.id), false)
@@ -225,13 +253,12 @@ export function createApp(options: AppOptions) {
     const registry = request.query.registry === '1' ? registryChange.parse(request.body) : undefined
     const fields = registry ? registry.fields : documentPatch.parse(request.body)
     const revision = registry?.revision ?? expectedRevision(request)
-    if (revision === undefined) throw new ApiError(428,'VERSION_REQUIRED','请重新读取文献版次后提交。')
     const document = await reviseDocument(pool, id, { action: 'update', fields, registry }, revision)
     if (!document) throw notFound()
     response.json(document)
   })
 
-  for (const action of ['publish', 'archive'] as const) {
+  for (const action of ['publish', 'withdraw', 'archive'] as const) {
     admin.post(`/documents/:id/${action}`, async (request, response) => {
       const document = await reviseDocument(pool, documentId.parse(request.params.id), { action }, expectedRevision(request))
       if (!document) throw notFound()
@@ -254,6 +281,7 @@ export function createApp(options: AppOptions) {
       for(const key of ['q','term','pair','doc'])if(typeof req.query[key]==='string')params.set(key,req.query[key])
       res.redirect(302,(process.env.LENS_RESEARCH_ACCEPTED!=='0'?'/reference/evidence-lens/':'/research')+'?'+params)
     })
+    app.get('/admin',(req,res)=>res.redirect(302,'/registry'+new URL(req.originalUrl,'http://localhost').search))
     app.get(['/registry','/reference/registry/'], (_req,res)=>res.sendFile(join(staticDirectory,'reference/registry/index.html')))
     app.get('/reference/evidence-lens/', (_req,res)=>res.sendFile(join(staticDirectory,'reference/evidence-lens/index.html')))
     app.get('/{*path}', (request, response, next) => {

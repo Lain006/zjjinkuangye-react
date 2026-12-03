@@ -8,7 +8,7 @@ export const journalSpaces = [
   { id: 'evidence', numeral: 'IV', title: '证据研究室', english: 'The Evidence Chamber', caption: '研究手稿与鉴定镜',
     destination: { title: '进入证据研究室', href: '/research' } },
   { id: 'archive', numeral: 'V', title: '档案编目室', english: 'The Registry', caption: '编目柜与索引',
-    destination: { title: '打开后台管理', href: '/admin' } },
+    destination: { title: '进入档案编目室', href: '/registry' } },
 ] as const
 
 export type JournalSpaceId = typeof journalSpaces[number]['id']

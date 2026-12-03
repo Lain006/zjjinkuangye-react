@@ -16,6 +16,7 @@ All paths are same-origin. JSON requests use `Content-Type: application/json`. D
 | GET/POST | `/api/v1/admin/documents` | List all workflow states or create a draft |
 | PATCH | `/api/v1/admin/documents/:id` | Update editor fields |
 | POST | `/api/v1/admin/documents/:id/publish` | Publish |
+| POST | `/api/v1/admin/documents/:id/withdraw` | Withdraw a published record to draft |
 | POST | `/api/v1/admin/documents/:id/archive` | Archive |
 | GET | `/api/v1/admin/audit` | Paginated maintenance activity |
 
@@ -48,6 +49,10 @@ erDiagram
 ```
 
 See the SQL migration for the exact schema. Maintenance uses an opaque session cookie. Authentication values are supplied at runtime. Updates and audit events use database transactions. A duplicate canonical URL is rejected with HTTP 409.
+
+The registry representation is available on authenticated list, detail and PATCH requests with `?registry=1`. Field edits and provenance checks use `{revision,fields,check?,keywords?,authorization?}`. A check records its state and basis. An authorization records `decision` (`grant` or `revoke`) and `basis`. Responses identify the document revision, the source revision and the latest decisions. Publication requires an excerpt verified against the current source revision and a complete catalogue entry. Editing released evidence returns the document to draft. Public projections read published records. Model transport checks eligibility for the specific revision and excerpt.
+
+Publish, withdraw, archive and legacy field updates require `If-Match: "N"` for the observed document revision. Missing preconditions return 428. A stale revision returns 409. Successful lifecycle decisions and their revision snapshots are recorded in the same transaction. [Registry schema and historical authorization migration](../backend/migrations/007_registry_publication.sql)
 
 Authenticated batch import uses `POST /api/v1/admin/documents/import` with `{documents: DocumentInput[]}`. It validates all 1–100 items before writing, inserts drafts and audit events in one transaction, and returns `{created,skipped}`. Duplicate source URLs are skipped.
 

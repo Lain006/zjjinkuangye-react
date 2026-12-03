@@ -1,9 +1,10 @@
-import { sourceStates } from '../admin/api'
+import { sourceStates, type RegistryDocument } from '../admin/api'
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, Bookmark, ChevronDown, CornerUpLeft } from 'lucide-react'
 import { authorizationLabel, publicationLabel, sourceLabel, sourceLink, type RegistryRecord } from './api'
 import { quantity, type Group } from './groups'
 import { Archipelago } from './Archipelago'
+import { PublicationSlip } from './PublicationSlip'
 
 interface Props {
   current: RegistryRecord
@@ -14,8 +15,9 @@ interface Props {
   onClose: () => void
   onPlate: () => void
   onEdit?: () => void
+  onUpdate?: (next:RegistryDocument) => void
 }
-export function RecordSheet({ current: record, records, group, onRecord, onMove, onClose, onPlate, onEdit }: Props) {
+export function RecordSheet({ current: record, records, group, onRecord, onMove, onClose, onPlate, onEdit, onUpdate }: Props) {
   const [unfolded, setUnfolded] = useState(false)
   const link = sourceLink(record.sourceUrl)
   const evidenceLink = sourceLink(record.evidenceSourceUrl)
@@ -34,6 +36,9 @@ export function RecordSheet({ current: record, records, group, onRecord, onMove,
           <dt>AI 使用</dt><dd>{authorizationLabel[record.aiState]}</dd>
         </dl>
         {onEdit && <button className="rg-dark-btn" onClick={onEdit}>编辑核验表</button>}
+        {record.catalogue && onUpdate && <PublicationSlip record={record} meta={record.catalogue} onUpdate={onUpdate}/>}
+        {record.catalogue && record.status === 'published' && <a className="rg-source-link"
+          href={'/documents/'+encodeURIComponent(record.id)+'?'+new URLSearchParams({registryReturn:'/registry?'+new URLSearchParams({file:record.id})})}>查看公开文献 <ArrowUpRight size={15}/></a>}
         {link && <a className="rg-source-link" href={link} target="_blank" rel="noreferrer">{isRoadmap ? '查看原登记链接（已失效）' : '打开登记来源'} <ArrowUpRight size={15}/></a>}
       </div>
       <aside className="rg-evidence-card">

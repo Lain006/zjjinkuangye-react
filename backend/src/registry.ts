@@ -12,30 +12,35 @@ const keyword = z.strictObject({
 export const registryChange = z.strictObject({
   revision: z.number().int().positive(),
   fields: documentInput.partial(),
+  authorization: z.strictObject({decision:z.enum(['grant','revoke']),basis:basis(1200)}).optional(),
   check: z.strictObject({ state: z.enum(checkStates), basis: basis(1200) }).optional(),
   keywords: z.array(keyword).max(80).refine(rows => new Set(rows.map(r => r.term)).size === rows.length).optional(),
-}).refine(value => Object.keys(value.fields).length || value.check || value.keywords)
+}).refine(value => Object.keys(value.fields).length || value.check || value.keywords || value.authorization)
 export type RegistryChange = z.infer<typeof registryChange>
 export class VersionConflict extends Error {}
 export class RegistryValidation extends Error {}
 
 export async function registryMetadata(db: Pool | PoolClient, ids: string[], includeTerms = false) {
-  const approvals = new Set(process.env.LENS_PUBLIC_IDS?.split(',').map(id => id.trim()))
   const { rows } = await db.query<{
-    id: string; revision: number; sourceRevision: number; changed: boolean; status: string;
+    id: string; revision: number; sourceRevision: number; status: string;
+    authorization: {decision:'grant'|'revoke';basis:string;sourceRevision:number;decidedAt:string;includesReviewedIndex:boolean}|null;
     check: { state: string; basis: string; checkedAt: string; sourceRevision: number } | null;
     keywords: z.infer<typeof keyword>[];
   }>(`
-    SELECT d.id,d.revision,d.source_revision AS "sourceRevision",d.ai_evidence_changed AS changed,d.status,
+    SELECT d.id,d.revision,d.source_revision AS "sourceRevision",d.status,
+      (SELECT json_build_object('decision',a.decision,'basis',a.basis,'decidedAt',a.decided_at,'sourceRevision',a.source_revision,'includesReviewedIndex',a.includes_reviewed_index)
+         FROM document_ai_authorizations a WHERE a.document_id=d.id ORDER BY a.id DESC LIMIT 1) AS authorization,
       (SELECT json_build_object('state',c.state,'basis',c.basis,'checkedAt',c.checked_at,'sourceRevision',c.source_revision)
          FROM document_source_checks c WHERE c.document_id=d.id ORDER BY c.id DESC LIMIT 1) AS "check",
       ${includeTerms ? `COALESCE((SELECT json_agg(json_build_object('term',e.term,'basis',e.basis,'kind',e.kind,
           'locator',e.locator,'sourceUrl',e.source_url) ORDER BY e.term) FROM atlas_keyword_evidence e WHERE e.document_id=d.id),'[]')` : "'[]'::json"} AS keywords
     FROM documents d WHERE d.id=ANY($1)`, [ids])
-  return rows.map(({changed,status,...row}) => ({
-    ...row, sourceState: row.check?.sourceRevision === row.sourceRevision ? row.check.state : 'unchecked',
-    aiState: status !== 'published' ? 'ineligible' : !changed && approvals.has(row.id) ? 'excerpt-only' : 'pending',
-  }))
+  return rows.map(({status,...row}) => {
+    const sourceState = row.check?.sourceRevision === row.sourceRevision ? row.check.state : 'unchecked'
+    const allowed = sourceState === 'excerpt-verified' && row.authorization?.decision === 'grant'
+      && row.authorization.sourceRevision === row.sourceRevision
+    return {...row, sourceState, aiState: status !== 'published' ? 'ineligible' : allowed ? 'excerpt-only' : 'pending'}
+  })
 }
 
 export async function applyRegistryChange(client: PoolClient, doc: Document, sourceRevision: number,
@@ -45,6 +50,16 @@ export async function applyRegistryChange(client: PoolClient, doc: Document, sou
   }
   if (change.check) await client.query(`INSERT INTO document_source_checks(document_id,source_revision,state,basis)
     VALUES($1,$2,$3,$4)`, [doc.id,sourceRevision,change.check.state,change.check.basis])
+  if (change.authorization) {
+    const {decision,basis} = change.authorization
+    if (decision === 'grant') {
+      const [meta] = await registryMetadata(client,[doc.id])
+      if (meta.sourceState !== 'excerpt-verified' || !doc.excerpt.trim() || !doc.evidenceLocator.trim())
+        throw new RegistryValidation('请先核实本版的主摘录与原文位置，再授权模型使用。')
+    }
+    await client.query(`INSERT INTO document_ai_authorizations(document_id,source_revision,decision,basis)
+      VALUES($1,$2,$3,$4)`,[doc.id,sourceRevision,decision,basis])
+  }
   if (!change.keywords) return
   for (const row of change.keywords) {
     const previous = previousKeywords.find(item => item.term === row.term)
@@ -66,5 +81,4 @@ export async function applyRegistryChange(client: PoolClient, doc: Document, sou
   for (const row of change.keywords) await client.query(
     'INSERT INTO atlas_keyword_evidence(document_id,term,kind,basis,source_url,locator) VALUES($1,$2,$3,$4,$5,$6)',
     [doc.id,row.term,row.kind,row.basis,row.sourceUrl,row.locator])
-  await client.query('UPDATE documents SET ai_evidence_changed=true WHERE id=$1 AND NOT ai_evidence_changed',[doc.id])
 }

@@ -1,10 +1,7 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
-import { ArrowUpRight, ChartNoAxesColumnIncreasing, Compass, Database, FolderOpen, House, NotebookPen } from 'lucide-react'
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { DocumentPage, LibraryPage } from './Documents'
 import { LoadingBlock, StateBlock } from './components'
-import { StageMotionControl, StageSpotlight } from './Stage'
-import { StageBackdrop } from './GeologicBackdrop'
 import RouteCarry from './RouteCarry'
 import { legacyAnalysisTarget } from './legacyAnalysis'
 import './paper-ui.css'
@@ -14,11 +11,14 @@ const Journal = lazy(() => import('./expeditionJournal/Journal'))
 const MiningMapPage = lazy(() => import('./atlas/mining/MiningMapPage'))
 const AnalyticsPage = lazy(() => import('./AnalyticsPage'))
 const EvidenceChamber = lazy(() => import('./evidenceChamber/EvidenceChamber'))
-const AdminPage = lazy(() => import('./admin/AdminPage'))
-const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+function PageEntry({to}:{to:string}) {
+  // The registry and lens keep separate HTML entries and their original style scope.
+  useEffect(()=>{window.location.replace(to)},[to])
+  return <div data-design="atlas"><a className="text-link" href={to}>打开研究空间</a></div>
+}
 
 export default function App() {
-  const { pathname, search } = useLocation()
+  const { pathname, search, hash } = useLocation()
   const journalHome = pathname === '/'
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef<string | null>(null)
@@ -30,9 +30,10 @@ export default function App() {
       '/map': '风险地图',
       '/analytics': '数据分析',
       '/research': '证据研究室',
-      '/admin': '采集管理',
+      '/registry': '档案编目室',
     }
-    document.title = journalHome ? '紫金勘探手记 · 紫金矿业跨境合规与地质勘探研究' : `${labels[pathname] ?? '文献详情'} · 紫金矿业跨境合规证据工作台`
+    const label=labels[pathname.replace(/\/$/,'')] ?? (pathname.startsWith('/documents/') ? '文献详情' : '图鉴索引')
+    document.title = journalHome ? '紫金勘探手记 · 紫金矿业跨境合规与地质勘探研究' : `${label} · 紫金矿业跨境合规证据工作台`
 
     const changedRoute = previousPath.current !== null && previousPath.current !== pathname
     const openedDirectDocument = previousPath.current === null && pathname.startsWith('/documents/')
@@ -43,9 +44,36 @@ export default function App() {
 
   if (journalHome) return <Suspense fallback={<div data-design="atlas"><LoadingBlock label="正在展开紫金勘探手记" /></div>}><Journal /></Suspense>
 
+  const params = new URLSearchParams(search)
+  const route = pathname.toLowerCase().replace(/\/$/, '')
+  if (route === '/admin' || route === '/registry' || route === '/intake') {
+    if (route === '/intake') params.set('panel','receipts')
+    return <PageEntry to={'/registry'+(params.size?'?'+params:'')+hash}/>
+  }
+  if (route === '/report' || route === '/copilot') {
+    if (route === '/report') params.set('view','report')
+    return <PageEntry to={'/reference/evidence-lens/'+(params.size?'?'+params:'')+hash}/>
+  }
+  if (route === '/library' || route === '/search' || route === '/about') {
+    const oldSearch=params.get('search')
+    if (oldSearch && !params.has('q')) params.set('q',oldSearch)
+    params.delete('search')
+    if (route !== '/library' || params.size) params.set('catalog','1')
+    if (route === '/about') params.set('about','1')
+    return <Navigate replace to={{pathname:'/documents',search:params.toString(),hash}}/>
+  }
+  if (route === '/guide') {
+    params.set('course','1')
+    return <Navigate replace to={{pathname:'/analytics',search:params.toString(),hash}}/>
+  }
+  if (route === '/dashboard' || route === '/risk-model' || (route === '/analysis' && params.get('view') === 'screen')) {
+    params.set('risk','1');params.set('desk','1')
+    return <Navigate replace to={{pathname:'/map',search:params.toString(),hash}}/>
+  }
   if (/^\/(?:analytics|analysis)\/?$/i.test(pathname)) {
     const target = legacyAnalysisTarget(new URLSearchParams(search))
     if (target) return <Navigate replace to={target} />
+    if (route === '/analysis') return <Navigate replace to={{pathname:'/analytics',search,hash}}/>
   }
 
   if (/^\/(?:keywords|graph)\/?$/i.test(pathname)) {
@@ -73,57 +101,12 @@ export default function App() {
         </Suspense>
       </main>
     </div> :
-    <div className="app-shell">
-      <StageBackdrop />
-      <a className="skip-link" href="#main-content">跳到主要内容</a>
-      <div className={/^\/(?:documents|analytics)(?:\/|$)/.test(pathname) ? 'app-workspace app-workspace--catalog' : 'app-workspace'}>
-        <header className="site-header">
-          <div className="container header-inner">
-            <Link to="/" className="brand">
-              <img className="brand-icon" src="/mineral-mark.svg" width="46" height="46" alt="" />
-              <span className="brand-label">
-                <strong>紫金矿业</strong>
-                <span>跨境合规证据工作台</span>
-              </span>
-            </Link>
-            <nav className="topnav" aria-label="主导航">
-              <NavLink end to="/"><House size={15} aria-hidden />首页</NavLink>
-              <NavLink to="/documents"><FolderOpen size={15} aria-hidden />文献库</NavLink>
-              <NavLink to="/map"><Compass size={15} aria-hidden />风险地图</NavLink>
-              <NavLink to="/analytics"><ChartNoAxesColumnIncreasing size={15} aria-hidden />数据分析</NavLink>
-              <NavLink to="/admin"><NotebookPen size={15} aria-hidden />采集管理</NavLink>
-            </nav>
-            <StageMotionControl />
-          </div>
-        </header>
-        <main id="main-content" tabIndex={-1} ref={main}>
-          <Suspense fallback={<div className="container route-space"><LoadingBlock label="正在打开页面" /></div>}>
-            <Routes>
-              <Route path="/admin" element={<AdminPage />} />
-              <Route path="*" element={
-                <div className="container route-space">
-                  <StateBlock title="页面不存在" detail="可以返回首页或从文献库继续查找。">
-                    <Link className="button button--primary" to="/documents">打开文献库</Link>
-                  </StateBlock>
-                </div>
-              } />
-            </Routes>
-          </Suspense>
-        </main>
-      </div>
-      <footer className="site-footer">
-        <div className="container footer-inner">
-          <div>
-            <strong>紫金矿业跨境合规证据工作台</strong>
-            <p>课程项目。依据公开资料整理，文献详情附原始出处。</p>
-          </div>
-          <a className="text-link" href={`${apiBase}/api/v1/documents`} target="_blank" rel="noopener noreferrer">
-            <Database size={16} aria-hidden /> 文献接口 <ArrowUpRight size={14} aria-hidden />
-          </a>
-        </div>
-      </footer>
-      <StageSpotlight />
-    </div>}
+    <main className="atlas-missing-page" data-design="atlas" id="main-content" ref={main} tabIndex={-1}>
+      <StateBlock title="图鉴中没有这一页" detail="可以返回勘探手记，或在收藏室按题名检索。">
+        <Link className="atlas-action" to="/">返回勘探手记</Link>
+        <Link className="atlas-action" to="/documents?catalog=1">查阅馆藏目录</Link>
+      </StateBlock>
+    </main>}
     <RouteCarry />
   </>
 }

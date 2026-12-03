@@ -266,6 +266,14 @@
   background: var(--atlas-sheet);
 }
 .survey-legacy-note { margin: 0 0 7px; color: var(--atlas-muted); font-size: .8rem; }
+.survey-course { margin-top: 12px; color: var(--atlas-ink); border-top: 1px solid var(--atlas-hairline); }
+.survey-course summary { min-height: var(--atlas-target); align-content: center; cursor: pointer; color: var(--atlas-link); }
+.survey-course > div { display: grid; gap: 1.4rem; grid-template-columns: repeat(auto-fit,minmax(min(230px,100%),1fr)); }
+.survey-course h2 { font: 600 1.05rem var(--atlas-song); }
+.survey-course ul { list-style: none; padding: 0; }
+.survey-course li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: var(--atlas-target); border-bottom: 1px solid var(--atlas-hairline); }
+.survey-course li span { white-space: nowrap; color: var(--atlas-muted); font-variant-numeric: tabular-nums; }
+.survey-course li a { align-content: center; min-height: var(--atlas-target); color: var(--atlas-link); }
 .survey-legacy .analytics-panel { border: 0; padding: 0; background: none; box-shadow: none; }
 .survey-legacy .analytics-panel-top h2 { color: var(--atlas-ink); }
 .survey-legacy .analytics-panel-top p { color: var(--atlas-muted); }

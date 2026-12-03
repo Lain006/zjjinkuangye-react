@@ -73,6 +73,7 @@ try{
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('/ '+Math.ceil(all.total/10)+' 页')
   await page.getByRole('button',{name:'下一页',exact:true}).click()
   await expect(page.getByRole('dialog').getByRole('status')).toContainText('第 2')
+  await page.getByText('筛选件目',{exact:true}).click()
   await page.getByLabel('发布状态',{exact:true}).selectOption('draft')
   await expect(page.getByRole('dialog').getByRole('status')).toContainText(drafts.total+' 件')
   await page.keyboard.press('Escape')
@@ -199,6 +200,7 @@ try{
   }finally{await mobile.close()}
   const legacyPage=await desktop.newPage()
   await legacyPage.goto(run.origin+'/admin')
+  await expect(legacyPage).toHaveURL(run.origin+'/registry')
   await legacyPage.locator('h1').waitFor()
   assert.ok(!(await legacyPage.getByRole('textbox',{name:'管理员口令'}).isVisible()))
   entries.legacyAdmin=true

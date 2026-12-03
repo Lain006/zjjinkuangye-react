@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link, useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { useApi, withQuery, type Analytics } from './api'
 import { LoadingBlock, StateBlock } from './components'
-import { filterKeys, filterLabels, filterValue, readFilters } from './filters'
+import { changeFilter, filterKeys, filterLabels, filterValue, readFilters } from './filters'
 import CategoryDistribution from './CategoryDistribution'
 import ExpeditionShell from './atlas/ExpeditionShell'
 import './atlas/survey/survey.css'
@@ -21,6 +21,12 @@ export default function AnalyticsPage() {
   const pending = analytics.status === 'loading'
   const themes = data ?? (pending ? previous : undefined)
   const selection = query.get('vein')
+  const courseRequested = query.get('course') === '1'
+  const courseLedger = useRef<HTMLDetailsElement>(null)
+  const courseReady = courseRequested && Boolean(data)
+  useEffect(() => {
+    if (courseReady) courseLedger.current?.scrollIntoView({block:'start',behavior:'instant'})
+  }, [courseReady])
   function libraryHref(filters: URLSearchParams) {
     const target = new URLSearchParams(filters)
     const origin = new URLSearchParams(query)
@@ -45,7 +51,7 @@ export default function AnalyticsPage() {
     setQuery(next, { replace: true, preventScrollReset: true })
   }
 
-  return <ExpeditionShell surface="survey" position="第三站 / 数据分析">
+  return <ExpeditionShell surface="survey" position="第三站 / 证据矿脉图">
     <div className="survey-page">
       <header className="survey-header">
         <h1 id="survey-title">证据矿脉剖面</h1>
@@ -71,6 +77,22 @@ export default function AnalyticsPage() {
             retry={analytics.code === 400 ? undefined : analytics.retry} />
           : <LoadingBlock label="正在汇总文献" />}
       </div>
+      {data && <details className="survey-course" ref={courseLedger} open={courseRequested}>
+        <summary>课堂编目 · 原类别与业务环节</summary>
+        <div>
+          <section><h2>原类别</h2>
+            {data.categories.length ? <ul>{data.categories.map(item=><li key={item.label}>
+              <Link to={libraryHref(changeFilter(params,'category',item.label))}>{item.label}</Link>
+              <span>{item.count} 条 · {Math.round(100 * item.count / data.total)}%</span>
+            </li>)}</ul> : <p>当前范围没有已发布文献。</p>}
+          </section>
+          <section><h2>业务环节</h2>
+            {data.businessStages ? <ul>{data.businessStages.map(item=><li key={item.label}>{item.label}<span>{item.count} 条</span></li>)}
+              <li>未编目<span>{data.total-data.businessStages.reduce((sum,item)=>sum+item.count,0)} 条</span></li></ul>
+              : <p>当前服务版本未提供环节统计。</p>}
+          </section>
+        </div>
+      </details>}
     </div>
   </ExpeditionShell>
 }

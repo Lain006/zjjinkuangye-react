@@ -2,19 +2,19 @@ import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 're
 import { BookOpen, Compass, Pause, Play, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { toggleStageMotion, useStageMotion } from '../stageMotion'
+import { journalSpaces } from '../expeditionJournal/spaces'
 import '@fontsource-variable/newsreader'
 import './expedition.css'
 
 export type ExpeditionSurface = 'room' | 'record' | 'map' | 'survey' | 'research'
 
-const locations = [
-  { to: '/', name: '首页', description: '紫金矿业跨境合规证据工作台' },
-  { to: '/documents', name: '文献库', description: '合规文献、目录与公开出处' },
-  { to: '/map', name: '风险地图', description: '地景踏勘与跨境合规证据' },
-  { to: '/analytics', name: '数据分析', description: '证据矿脉剖面与主题文献' },
-  { to: '/research', name: '证据研究室', description: '研究词、关联文献与逐条出处' },
-  { to: '/admin', name: '采集管理', description: '资料入库与核验' },
-]
+const descriptions = {
+  library: '文献库、主题目录与原始出处',
+  map: '风险地图、地区文献与矿区踏勘',
+  veins: '主题数据分析与发布馆藏下钻',
+  evidence: '研究词、共同文献与证据透镜',
+  archive: '采集管理、来源核验与发布',
+}
 
 export default function ExpeditionShell({ surface, position, tools, mapTo = '/map', children }: {
   surface: ExpeditionSurface
@@ -30,7 +30,17 @@ export default function ExpeditionShell({ surface, position, tools, mapTo = '/ma
   const departure = useRef<Animation>(null)
   const dialog = useRef<HTMLDialogElement>(null)
   const toggle = useRef<HTMLButtonElement>(null)
-  const [indexOpen, setIndexOpen] = useState(false)
+  const [opened, setIndexOpen] = useState(false)
+  const about = new URLSearchParams(location.search).get('about') === '1'
+  const indexOpen = opened || about
+  function closeIndex() {
+    setIndexOpen(false)
+    if (about) {
+      const params = new URLSearchParams(location.search)
+      params.delete('about')
+      navigate({pathname: location.pathname, search: params.toString()}, {replace:true, preventScrollReset:true})
+    }
+  }
   useEffect(() => {
     const panel = dialog.current
     if (!indexOpen || !panel) return
@@ -47,7 +57,7 @@ export default function ExpeditionShell({ surface, position, tools, mapTo = '/ma
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
     event.preventDefault()
     setIndexOpen(false)
-    if (to === location.pathname || to === location.pathname + location.search) return
+    if (to === location.pathname + location.search) { closeIndex(); return }
     departure.current?.cancel()
     const go = () => navigate(to, { state: { expeditionFrom: location.pathname } })
     if (!stage.current || motion !== 'running') { go(); return }
@@ -65,7 +75,7 @@ export default function ExpeditionShell({ surface, position, tools, mapTo = '/ma
       <i /><i /><i /><i />
     </div>
     <div className="expedition-inscription">
-      <Link className="expedition-brand" to="/documents">
+      <Link className="expedition-brand" to="/">
         <span className="expedition-seal"><Compass aria-hidden size={24} strokeWidth={1.1} /></span>
         <span><strong>Expedition Atlas</strong><small>紫金矿业 · 地质勘探图鉴</small></span>
       </Link>
@@ -80,18 +90,26 @@ export default function ExpeditionShell({ surface, position, tools, mapTo = '/ma
         <BookOpen size={18} aria-hidden /><span>图鉴总索引</span>
       </button>
     </div>
-    <dialog className="expedition-route-index" ref={dialog} aria-labelledby="expedition-index-title" onCancel={event => { event.preventDefault(); setIndexOpen(false) }}
+    <dialog className="expedition-route-index" ref={dialog} aria-labelledby="expedition-index-title" onCancel={event => { event.preventDefault(); closeIndex() }}
       onClose={() => { if (!dialog.current?.open) toggle.current?.focus() }}>
       <div className="expedition-route-title">
         <h2 id="expedition-index-title">图鉴总索引</h2>
-        <button type="button" aria-label="关闭图鉴总索引" onClick={() => setIndexOpen(false)}><X size={20} aria-hidden /></button>
+        <button type="button" aria-label="关闭图鉴总索引" onClick={closeIndex}><X size={20} aria-hidden /></button>
       </div>
       <nav aria-label="主导航">
-        {locations.map(({ to, name, description }) => <NavLink key={to} end={to === '/'} to={to === '/map' ? mapTo : to}
-          onClick={event => depart(event, to === '/map' ? mapTo : to)}>
-          <strong>{name}</strong><span>{description}</span>
-        </NavLink>)}
+        {journalSpaces.map(space => {
+          const to = space.id === 'map' ? mapTo : space.destination.href
+          return <NavLink key={space.id} to={to} onClick={event => depart(event, to)}>
+            <strong>{space.numeral} · {space.title}</strong><span>{descriptions[space.id]}</span>
+          </NavLink>
+        })}
       </nav>
+      <details className="expedition-preface" open={about}>
+        <summary>图鉴序言 · 项目介绍</summary>
+        <p>本课程项目整理紫金矿业跨境经营涉及的政策和公开资料。文献按主题编目，读者可以核对来源机构、发布日期、摘录与原文位置。历史课程风险标签仅供课堂分析。</p>
+        <p>管理员在编目室核验来源后发布。授权针对具体版本，证据透镜只向模型提交获准使用的材料。React 通过 Node.js 接口读取 PostgreSQL 馆藏。</p>
+        <Link to="/" onClick={event=>depart(event,'/')}>返回手记首页</Link>
+      </details>
     </dialog>
     <div ref={stage} className="expedition-surface" data-expedition-surface={surface} key={surface}>{children}</div>
     {dock}

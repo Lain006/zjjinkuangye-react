@@ -25,6 +25,7 @@ export async function seed(pool: Pool, input: unknown) {
     for (const record of records) {
       if (await insertDocument(client, record, true)) inserted += 1
     }
+    if (inserted) await client.query('SELECT registry_restore_reviewed_excerpts()')
     return { inserted, existing: records.length - inserted }
   })
 }

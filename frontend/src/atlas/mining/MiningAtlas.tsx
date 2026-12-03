@@ -329,7 +329,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
     </footer>
     {index&&<EvidenceDesk filter={filter} summary={yearSummary} regions={geography.status==='ready'?regions:undefined}
       sourceTypes={sources.status==='ready'?sources.data.facets.sourceTypes:[]}
-      risk={deskRisk.status==='ready'?deskRisk.data:undefined} relation={relation}
+      risk={deskRisk.status==='ready'?deskRisk.data:undefined} openRisk={query.get('risk')==='1'} relation={relation}
       site={readableSite} page={page} selected={selected} integrated={integrated} mapReturn={mapReturn}
       onFilter={updateFilter} onPage={value=>updateRoute({record:'',page:value===1?'':String(value)})}
       onSelected={record=>updateRoute({record,desk:'1'})} onClose={closeIndex}/>}

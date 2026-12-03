@@ -87,6 +87,8 @@
 [data-design="atlas"] .state-block[role="alert"] { border-color: var(--atlas-error); }
 [data-design="atlas"] .state-block[role="alert"] .state-icon { color: var(--atlas-error); background: var(--atlas-error-paper); }
 [data-design="atlas"] .field-label[data-applied] > select { border-inline-start: 3px solid var(--atlas-oxide); }
+.atlas-missing-page { min-height:100svh;display:grid;place-items:center;padding:var(--atlas-gutter);background:var(--atlas-paper); }
+.atlas-missing-page a { display:inline-flex;align-items:center;min-height:var(--atlas-target);margin-inline:var(--atlas-space-sm);color:var(--atlas-link); }
 
 @media (prefers-reduced-motion: reduce) {
   [data-design="atlas"] { --atlas-feedback: 0ms; }
