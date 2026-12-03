@@ -9,16 +9,17 @@ function saved(q:string):Result|null {
   try {return result.safeParse(JSON.parse(sessionStorage.getItem('lens-study/'+sessionKey(q))??'null')).data??null} catch {return null}
 }
 export const messages:Record<string,string>={
-  'missing-key':'馆藏检索 · Gemini 密钥未配置','unverified-free-project':'免费账户资格待核验','no-authorized-evidence':'公开摘录授权待配置',
+  'missing-key':'馆藏检索 · 模型密钥未配置','unverified-free-project':'免费账户资格待核验','no-authorized-evidence':'公开摘录授权待配置',
   'model-unavailable':'模型访问权限或型号不可用','region-restricted':'模型在当前地区不可用','site-quota':'本站今日额度已用尽',
   'provider-quota':'模型项目额度或速率已达上限','busy':'研究请求已满，请稍后重试','user-rate':'提问频率已达上限，请稍后重试',
   'service-unavailable':'模型服务暂不可用','timeout':'模型请求超时','cancelled':'已取消自动研究','working':'正在核查已授权摘录…',
   'insufficient':'现有证据不足以支持该结论。','invalid-citation':'引文核验失败，本次未生成研究稿。','incomplete-output':'模型输出不完整，本次未生成研究稿。',
   'private-input':'问题含可能敏感的信息，已保留在馆藏检索。请删去私人信息后重新提问。',
-  'ready':'免费 Gemini 可用','verified':'研究稿 · 已逐段核对引文','checking':'正在核对模式'
+  'ready':'免费模型可用','verified':'研究稿 · 已逐段核对引文','checking':'正在核对模式'
 }
 export function useStudy(initial:string) {
   const [status,setStatus]=useState('checking'),[entry,setEntry]=useState(()=>({q:initial,value:saved(initial)}))
+  const [provider,setProvider]=useState('GroqCloud')
   const pending=useRef<AbortController|null>(null)
   const stop=useCallback(()=>{pending.current?.abort();pending.current=null},[])
   const restore=useCallback((q:string)=>{stop();setEntry({q,value:saved(q)})},[stop])
@@ -27,7 +28,7 @@ export function useStudy(initial:string) {
     fetch('/api/v1/lens/status',{signal:ac.signal}).then(async r=>{
       if(!r.ok)throw Error()
       const s=await r.json()
-      if(!ac.signal.aborted)setStatus(s.reason)
+      if(!ac.signal.aborted){setStatus(s.reason);setProvider(s.provider==='gemini'?'Google Gemini':'GroqCloud')}
     }).catch(()=>{if(!ac.signal.aborted)setStatus('service-unavailable')})
     return ()=>{ac.abort();stop()}
   },[stop])
@@ -50,5 +51,5 @@ export function useStudy(initial:string) {
     finally{if(pending.current===controller)pending.current=null}
   }
   function cancel(){stop();setEntry(e=>({...e,value:{reason:'cancelled'}}))}
-  return {status,entry,restore,ask,cancel,stop}
+  return {provider,status,entry,restore,ask,cancel,stop}
 }

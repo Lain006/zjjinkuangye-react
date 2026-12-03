@@ -9,7 +9,7 @@ const questions=['跨境资金集中运营有哪些政策依据？','紫金矿�
 ;(async()=>{
   await mkdir(dir,{recursive:true})
   const status=await (await fetch(base+'/api/v1/lens/status')).json()
-  const record={at:new Date().toISOString(),provider:'Google Gemini Developer API',status,submitted:0,results:[]}
+  const record={at:new Date().toISOString(),provider:status.provider,status,submitted:0,results:[]}
   const save=()=>writeFile(path.join(dir,'live.json'),JSON.stringify(record,null,2))
   await save()
   if(status.reason!=='ready'){console.log('真实模型验收待配置：',status.reason);return}

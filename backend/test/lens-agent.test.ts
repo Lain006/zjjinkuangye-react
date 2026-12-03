@@ -38,6 +38,7 @@ test('站点额度跨进程；同时约束频率与并发',()=>{
 })
 
 test('故障注入 · 同一生成入口仅使用注入的传输函数',async()=>{
+  process.env.LENS_PROVIDER='gemini'
   process.env.GEMINI_API_KEY=randomUUID()
   process.env.GEMINI_FREE_VERIFIED_ON=new Date().toISOString().slice(0,10)
   process.env.LENS_DAILY_LIMIT='30'
@@ -59,4 +60,30 @@ test('故障注入 · 同一生成入口仅使用注入的传输函数',async()=
   })).reason,'verified')
   assert.equal((await generate({...data,question:'请阅读未公开草稿'},'private',new AbortController().signal,async()=>assert.fail())).reason,'private-input')
   assert.equal((await generate({...data,question:'能否证明未经核实的企业风险结论？'},'risk',new AbortController().signal,async()=>assert.fail())).reason,'insufficient')
+})
+
+test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',async()=>{
+  process.env.LENS_PROVIDER='groq'
+  process.env.GROQ_API_KEY=randomUUID()
+  process.env.GROQ_FREE_VERIFIED_ON=new Date().toISOString().slice(0,10)
+  process.env.LENS_USAGE_FILE=join(directory,'groq.sqlite')
+  process.env.LENS_PUBLIC_IDS=source.id
+  for(const model of ['qwen/qwen3.8-27b','openai/gpt-oss-120b']){
+    process.env.GROQ_MODEL=model
+    const result=await generate(data,randomUUID(),new AbortController().signal,async(url,init)=>{
+      assert.equal(url,'https://api.groq.com/openai/v1/chat/completions')
+      const request=JSON.parse(String(init?.body))
+      assert.equal(request.model,model)
+      assert.equal(request.response_format.type,'json_object')
+      assert.ok(!JSON.stringify(request.messages).includes('不得外发'))
+      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,references:[reference]})}}],usage:{total_tokens:15,prompt_tokens:10,completion_tokens:5}})
+    })
+    assert.equal(result.reason,'verified')
+  }
+  let calls=0
+  const denied=await generate(data,randomUUID(),new AbortController().signal,async()=>{calls++;return Response.json({error:{message:'rate limit'}},{status:429})})
+  assert.equal(calls,1)
+  assert.equal(denied.reason,'provider-quota')
+  process.env.GROQ_FREE_VERIFIED_ON=''
+  assert.equal((await generate(data,'unverified',new AbortController().signal,async()=>assert.fail())).reason,'unverified-free-project')
 })

@@ -2,6 +2,16 @@
 
 2026-12-03。艺术基线为 `920eb41`。本机联合预览位于 [证据透镜](http://127.0.0.1:5284/reference/evidence-lens/)；同源的馆藏正文可快捷返回。第四站正式入口待真实模型及业务验收后开放。当前可直接验收公开馆藏检索、透镜、对读、稿件和返回。
 
+## GroqCloud 当前接入
+
+用户在 Google AI Studio 确认当前项目无法使用 Gemini 免费层。Gemini 验收暂停。默认服务商为 GroqCloud；只有明确设置 LENS_PROVIDER=gemini 才会选择原适配器。模型请求失败时结束该次生成并保留手动研究。
+
+本机配置入口为 Windows「编辑账户的环境变量 → 用户变量 → 新建」，名称为 GROQ_API_KEY。启动脚本优先使用当前 PowerShell 进程环境，缺失时读取同名用户环境变量，将其传给 Express。已运行的后端需要重启。密钥仅用于后端请求头。
+
+真实生成沿用原有的两项门槛：核对密钥所属组织为 Free 后，在启动进程登记 GROQ_FREE_VERIFIED_ON（UTC 日期）；LENS_PUBLIC_IDS 沿用获准外发的公开文献 ID。GROQ_MODEL 可明确指定候选之一。使用启动脚本时会先查询账户的 /openai/v1/models，在账户列出的候选中优先选择 qwen/qwen3.8-27b，其次为 openai/gpt-oss-120b。显式指定的型号不可用时停止启动核验。一旦选定，单题只调用该模型。下方 Gemini 表格与调用记录属于此前批次。
+
+OpenAI 兼容接口使用 /openai/v1/chat/completions，启用 JSON 对象输出。Express 对两个候选执行相同的逐段引用检查，并将返回的 token 数写入原用量账本。真实验收使用 tests/evidence-lens/live-acceptance.cjs，分模型保存结果和录屏；无密钥时登记阻塞。[Groq 官方模型目录](https://console.groq.com/docs/models) · [官方限额](https://console.groq.com/docs/rate-limits)
+
 ## 真实账户与用量
 
 | 项目 | 本次可证明的结果 |
