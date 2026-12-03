@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { ArrowLeft, ArrowRight, ArrowUpRight, BookOpen, Search, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { displayDate, publicSource } from '../api'
@@ -8,7 +8,8 @@ import { coOccurrences, type ResearchDocument } from './model'
 import type { Edit, Reader } from './Space'
 import { commonDocuments, findTerms } from './termIndex'
 
-export default function IndexSheet({ view, term, docs, entries, query, edit, choose, read, fullText, queryTopic, compare, indexButton }: {
+export default function IndexSheet({ lensLink, view, term, docs, entries, query, edit, choose, read, fullText, queryTopic, compare, indexButton }: {
+  lensLink: ReactNode
   view: string
   term: string
   docs: ResearchDocument[]
@@ -76,6 +77,7 @@ export default function IndexSheet({ view, term, docs, entries, query, edit, cho
     }}>
     <header><h2 id="ec-sheet-title">{title}</h2>
       <button ref={close} onClick={closeSheet} aria-label="合上索引"><X size={20}/></button></header>
+    {lensLink}
     {termView ? <>
       <div className="ec-search">
         <Search size={17} aria-hidden/>

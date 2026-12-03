@@ -20,7 +20,7 @@ const questions=['跨境资金集中运营有哪些政策依据？','紫金矿�
     await page.goto(base+'/reference/evidence-lens/')
     await page.getByRole('checkbox').check()
     for(const [i,question] of questions.entries()){
-      if(i>0 && i%2===0)await new Promise(resolve=>setTimeout(resolve,61000))
+      if(i===2)await new Promise(resolve=>setTimeout(resolve,61000))
       await page.getByLabel('研究问题',{exact:true}).fill(question)
       const response=page.waitForResponse(r=>r.url()===base+'/api/v1/lens/study' && r.request().method()==='POST')
       await page.getByRole('button',{name:'调阅',exact:true}).click()

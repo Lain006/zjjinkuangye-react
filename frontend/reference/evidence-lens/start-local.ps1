@@ -12,6 +12,15 @@ if (!(Test-Path (Join-Path $root 'frontend/dist/reference/evidence-lens/index.ht
 }
 if (!$env:LENS_PROVIDER) { $env:LENS_PROVIDER='groq' }
 if ($env:LENS_PROVIDER -eq 'groq') {
+  # This optional file holds only verified account metadata and approved public record IDs.
+  $profilePath=Join-Path $root '.local/lens/verified-groq.json'
+  if (Test-Path -LiteralPath $profilePath) {
+    $profileData=Get-Content -LiteralPath $profilePath -Raw | ConvertFrom-Json
+    if (!$env:GROQ_MODEL) { $env:GROQ_MODEL=$profileData.model }
+    if (!$env:GROQ_FREE_VERIFIED_ON) { $env:GROQ_FREE_VERIFIED_ON=$profileData.verifiedUTC }
+    if (!$env:LENS_PUBLIC_IDS) { $env:LENS_PUBLIC_IDS=$profileData.publicIds -join ',' }
+    if (!$env:LENS_RESEARCH_ACCEPTED -and $profileData.accepted -eq $true) { $env:LENS_RESEARCH_ACCEPTED='1' }
+  }
   if (!$env:GROQ_API_KEY) { $env:GROQ_API_KEY=[Environment]::GetEnvironmentVariable('GROQ_API_KEY','User') }
   if ($env:GROQ_API_KEY -and $env:GROQ_FREE_VERIFIED_ON -eq [DateTime]::UtcNow.ToString('yyyy-MM-dd')) {
     $selected = & $Node (Join-Path $root 'backend/src/selectGroqModel.ts')

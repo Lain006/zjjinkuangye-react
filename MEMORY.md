@@ -1,6 +1,6 @@
 # 项目记忆
 
-- 2026-12-03 用户确认 Google AI Studio 当前项目无 Gemini 免费资格。证据透镜默认 GroqCloud，沿用同一 RAG、引用检查和限额；Windows 当前账户用户环境变量 GROQ_API_KEY 用于本机启动。实际 Free 组织及模型可用性须单独核对。[接入说明](docs/geological-expedition-atlas/e2f.md)
+- 2026-12-03 用户确认 Google AI Studio 当前项目无 Gemini 免费资格。证据透镜默认 GroqCloud，沿用同一 RAG、引用检查和限额；Windows 当前账户用户环境变量 GROQ_API_KEY 用于本机启动。已在账单页核实该组织为 Free，两个模型均完成五题现场验收，本机第四站采用 openai/gpt-oss-120b。[接入说明](docs/geological-expedition-atlas/e2f.md)
 
 - 2026-12-03 E2-F 冻结 920eb41 暖纸构图。共享证据检索与 Express 免费 Gemini 接入在独立入口 5284 验证；真实请求 0 次，缺少密钥和免费项目资格凭据。第四站入口开关关闭，真实模型录屏待补。故障注入与馆藏人工链路分别归档。后续公开源码使用独立框选几何。[E2-F 验收](docs/geological-expedition-atlas/e2f.md)
 

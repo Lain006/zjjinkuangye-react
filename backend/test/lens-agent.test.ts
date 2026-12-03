@@ -76,10 +76,12 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
       assert.equal(request.model,model)
       assert.equal(request.response_format.type,'json_object')
       assert.ok(!JSON.stringify(request.messages).includes('不得外发'))
-      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,references:[reference]})}}],usage:{total_tokens:15,prompt_tokens:10,completion_tokens:5}})
+      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,indices:[1]})}}],usage:{total_tokens:15,prompt_tokens:10,completion_tokens:5}})
     })
     assert.equal(result.reason,'verified')
   }
+  const bad=await generate(data,randomUUID(),new AbortController().signal,async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,indices:[99]})}}]}))
+  assert.equal(bad.reason,'invalid-citation')
   let calls=0
   const denied=await generate(data,randomUUID(),new AbortController().signal,async()=>{calls++;return Response.json({error:{message:'rate limit'}},{status:429})})
   assert.equal(calls,1)

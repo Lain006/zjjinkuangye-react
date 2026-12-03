@@ -12,7 +12,20 @@
 
 OpenAI 兼容接口使用 /openai/v1/chat/completions，启用 JSON 对象输出。Express 对两个候选执行相同的逐段引用检查，并将返回的 token 数写入原用量账本。真实验收使用 tests/evidence-lens/live-acceptance.cjs，分模型保存结果和录屏；无密钥时登记阻塞。[Groq 官方模型目录](https://console.groq.com/docs/models) · [官方限额](https://console.groq.com/docs/rate-limits)
 
-## 真实账户与用量
+### 2026-12-03 真实 Groq 验收
+
+在已登录的 Personal / Default Project 的 Billing → Plans 看到 Free 标为 Current Plan，价格 $0；用已配置的后端密钥读取模型目录，两款候选均在列。首轮 Qwen 逐字转录失败，校验器拒绝整稿。Groq 适配器随后改用段落编号，模型选择当前证据包内的原段，服务端验证范围、取回原文并复用原有引用校验；页面展示获选原段。初次成功答复中一条座谈会报道对政策依据问题仅有背景价值，已收紧选材提示。
+
+| 实测 | 资金政策 | 海外运营中心 | CBAM 具体要求 | 未核实的企业风险与无馆藏问题 |
+|---|---|---|---|---|
+| Qwen | 5 条引文 | 4 条引文 | 证据不足 | 两题均由本地证据门槛拦截 |
+| GPT-OSS | 2 条引文 | 3 条引文 | 证据不足 | 两题均由本地证据门槛拦截 |
+
+本机第四站选择 openai/gpt-oss-120b。该次资金政策回答引用总体方案及资金池试点材料，排除了座谈会报道。分别录制两轮五题测试，包括点击引文、打开正文和返回稿件。账本记录 Qwen 4 个提供方响应、3728 tokens（含首次被拒回答），GPT-OSS 3 个响应、3396 tokens。验收材料在本机 _qa/atlas-e2f/groq/{qwen-final,gpt-oss}，用量在 usage.json。两轮运行使用的选材提示有调整，结果适用于本次现场验收。
+
+启动器从当前用户环境变量读取密钥。本机 .local/lens/verified-groq.json 单独保存固定模型、当日核验日期、获准的公开文献 ID 与正式入口状态。UTC 日期变化后，真实生成需要重新核实套餐。Git 中不含该本机配置文件。
+
+## 此前 Gemini 账户与用量
 
 | 项目 | 本次可证明的结果 |
 |---|---|
