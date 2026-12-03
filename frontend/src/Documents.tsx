@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ArrowUpRight, Filter, Search, X } from 'lucide-r
 import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { displayDate, publicSource, useApi, withQuery, type Analytics, type ComplianceDocument, type DocumentList } from './api'
 import { LoadingBlock, StateBlock } from './components'
-import { changeFilter, facetOptions, filterKeys, filterLabels, filterValue, readFilters, type Facets } from './filters'
+import { changeFilter, facetOptions, filterKeys, filterLabels, filterValue, monthBounds, readFilters, type Facets } from './filters'
 import AtlasRoom, { supportsWebGL } from './atlas/AtlasRoom'
 import ExpeditionShell from './atlas/ExpeditionShell'
 import { atlasReturn, mapForLibrary } from './atlas/mining/navigation'
@@ -25,12 +25,20 @@ const facetList = [
 
 function DocumentFilters({ params, facets, onApply }: { params: URLSearchParams; facets?: Facets; onApply: (params: URLSearchParams) => void }) {
   const [validation, setValidation] = useState('')
+  const [from, setFrom] = useState(params.get('dateFrom') ?? '')
+  const [to, setTo] = useState(params.get('dateTo') ?? '')
+  const month = from.slice(0, 7)
+  const wholeMonth = monthBounds(month)
+
+  function selectMonth(value: string) {
+    const range = monthBounds(value)
+    setFrom(range?.from ?? '')
+    setTo(range?.to ?? '')
+  }
 
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const fields = new FormData(event.currentTarget)
-    const from = String(fields.get('dateFrom') ?? '')
-    const to = String(fields.get('dateTo') ?? '')
     if (from && to && from > to) {
       setValidation('起始日期应早于或等于结束日期。')
       return
@@ -67,8 +75,11 @@ function DocumentFilters({ params, facets, onApply }: { params: URLSearchParams;
       })}
       <fieldset className="date-fields">
         <legend>发布日期</legend>
-        <label className="field-label"><span>起始</span><input name="dateFrom" type="date" className="field-control" defaultValue={params.get('dateFrom') ?? ''} /></label>
-        <label className="field-label"><span>结束</span><input name="dateTo" type="date" className="field-control" defaultValue={params.get('dateTo') ?? ''} /></label>
+        <label className="field-label"><span>按月选取</span><input type="month" className="field-control"
+          value={from === wholeMonth?.from && to === wholeMonth.to ? month : ''}
+          onChange={event => selectMonth(event.target.value)} /></label>
+        <label className="field-label"><span>起始</span><input name="dateFrom" type="date" className="field-control" value={from} onChange={event => setFrom(event.target.value)} /></label>
+        <label className="field-label"><span>结束</span><input name="dateTo" type="date" className="field-control" value={to} onChange={event => setTo(event.target.value)} /></label>
       </fieldset>
       {validation && <p className="field-error" role="alert">{validation}</p>}
       <button className="button button--primary" type="submit">应用筛选 <ArrowRight size={16} aria-hidden /></button>

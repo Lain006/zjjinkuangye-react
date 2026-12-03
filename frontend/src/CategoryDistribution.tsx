@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { topicOptions } from '../../backend/src/topics'
@@ -90,25 +90,23 @@ function useVeinShares(items: Tally[], total: number, animated: boolean) {
 }
 
 export default function CategoryDistribution({
-  items, total, params, visible, pending, selected, onChoose, openWithInk,
+  items, total, params, pending, selected, onChoose, openWithInk,
 }: {
   items: Tally[]
   total: number
   params: URLSearchParams
-  visible: boolean
   pending: boolean
   selected: string | null
   onChoose: (label: string) => void
   openWithInk: boolean
 }) {
-  const id = useId()
   const motion = useStageMotion()
   const [intro, setIntro] = useState(() => openWithInk && stageMotionState() === 'running' && total > 0)
   const [hovered, setHovered] = useState<string | null>(null)
   const [focused, setFocused] = useState<string | null>(null)
   const [pulse, setPulse] = useState(0)
   const compact = useSyncExternalStore(subscribePlate, () => compactPlate.matches)
-  const running = visible && motion === 'running' && !pending
+  const running = motion === 'running' && !pending
   const tracing = running && intro
   const topics = useMemo(() => {
     const counts = new Map(items.map(({ label, count }) => [label, count]))
@@ -118,22 +116,22 @@ export default function CategoryDistribution({
   const topicFilter = params.get('topic')
   const initialTopic = topicFilter ?? items.find(({ count }) => count > 0)?.label ?? topics[0].label
   const chosen = topics.find(({ label }) => label === selected) ?? topics.find(({ label }) => label === initialTopic)
-  const previewed = visible ? hovered ?? focused : null
+  const previewed = hovered ?? focused
   const reading = topics.find(({ label }) => label === previewed) ?? chosen
   const canDrill = reading && (!topicFilter || reading.label === topicFilter)
   const { plate, flow, stopFlow } = useIdleVeinFlow(liveLabels, running && !tracing && !previewed)
-  const shares = useVeinShares(topics, total, visible && motion === 'running' && !tracing)
+  const shares = useVeinShares(topics, total, motion === 'running' && !tracing)
 
   useEffect(() => {
     if (!running) {
       setIntro(false)
       setPulse(0)
     }
-    if (!visible || pending) {
+    if (pending) {
       setHovered(null)
       setFocused(null)
     }
-  }, [pending, running, visible])
+  }, [pending, running])
 
   function preview(label: string, pointerType: string) {
     if (pointerType !== 'mouse' || pending) return
@@ -149,11 +147,7 @@ export default function CategoryDistribution({
     onChoose(label)
   }
 
-  return <section className="survey-plate" aria-labelledby={id} onPointerLeave={() => setHovered(null)}>
-    <div className="survey-plate-heading">
-      <div><span className="survey-figure-number">图版 I</span><h2 id={id}>证据矿脉剖面</h2></div>
-      <span className="survey-method">矿脉宽度 ∝ 文献条数</span>
-    </div>
+  return <section className="survey-plate" aria-labelledby="survey-title" onPointerLeave={() => setHovered(null)}>
     {pending && <p className="survey-updating" role="status">正在汇总新范围，图版暂时停留在上次读数。</p>}
     <div className="survey-plate-layout" inert={pending}>
       <figure className="survey-figure">
@@ -165,13 +159,13 @@ export default function CategoryDistribution({
             flow={flow} pulse={pulse} onChoose={choose} onPreview={preview} onFocus={setFocused}
             onExitTrace={() => setIntro(false)} />
         </div>
-        <figcaption>矿脉为文献主题分布示意。图版没有实际矿床断面或矿石储量数据。</figcaption>
+        <figcaption>矿脉宽度与各主题的已发布文献条数成正比。</figcaption>
       </figure>
       <aside className="survey-ledger" aria-label="测绘记录">
         <div className="survey-reading" data-preview={Boolean(previewed && previewed !== chosen?.label)}>
           <div className="survey-reading-heading"><span>测绘记录</span><span>{previewed && previewed !== chosen?.label ? '预览' : '已选主题'}</span></div>
           {reading && <>
-            <h3>{reading.label}</h3>
+            <h2>{reading.label}</h2>
             <p className="survey-measures"><strong>{reading.count.toLocaleString('zh-CN')}</strong><span> 条文献</span>
               <i aria-hidden="true" /><b>{veinPercent.format(total ? reading.count / total : 0)}</b></p>
             {canDrill ? <Link data-carry-link="" className="survey-drill"
@@ -180,23 +174,26 @@ export default function CategoryDistribution({
               : <span className="survey-drill survey-drill-unavailable">当前主题筛选之外</span>}
           </>}
         </div>
-        <div className="survey-legend-labels" aria-hidden="true"><span>主题图例</span><span>条数</span><span>占比</span></div>
-        <ul className="survey-legend" aria-label="各主题文献数量与占比">
-          {topics.map(({ label, count }) => (
-            <li key={label}>
-              <button type="button" aria-pressed={chosen?.label === label}
-                data-hovered={previewed === label} data-zero={count === 0}
-                onPointerEnter={event => preview(label, event.pointerType)}
-                onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setFocused(label) }}
-                onBlur={() => setFocused(null)} onClick={() => choose(label)}>
-                <span aria-hidden="true" className="survey-swatch" style={{ '--ore-color': topicPigments[label].color } as CSSProperties} />
-                <span>{label}</span>
-                <span className="theme-count">{count.toLocaleString('zh-CN')}</span>
-                <span className="theme-share">{veinPercent.format(total ? count / total : 0)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        <details className="survey-theme-index">
+          <summary>主题图例</summary>
+          <div className="survey-legend-labels" aria-hidden="true"><span>主题</span><span>条数</span><span>占比</span></div>
+          <ul className="survey-legend" aria-label="各主题文献数量与占比">
+            {topics.map(({ label, count }) => (
+              <li key={label}>
+                <button type="button" aria-pressed={chosen?.label === label}
+                  data-hovered={previewed === label} data-zero={count === 0}
+                  onPointerEnter={event => preview(label, event.pointerType)}
+                  onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setFocused(label) }}
+                  onBlur={() => setFocused(null)} onClick={() => choose(label)}>
+                  <span aria-hidden="true" className="survey-swatch" style={{ '--ore-color': topicPigments[label].color } as CSSProperties} />
+                  <span>{label}</span>
+                  <span className="theme-count">{count.toLocaleString('zh-CN')}</span>
+                  <span className="theme-share">{veinPercent.format(total ? count / total : 0)}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
       </aside>
     </div>
   </section>

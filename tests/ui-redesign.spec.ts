@@ -47,6 +47,7 @@ test('主题图例和 API 一致，键盘点选并带条件下钻', async ({ pag
   await page.goto('/analytics?' + query)
   await page.getByRole('heading', { name: '证据矿脉剖面' }).waitFor()
   await expect(page.getByRole('tab', { name: '数量列表' })).toHaveCount(0)
+  await page.getByText('主题图例', { exact: true }).click()
   const legend = page.getByRole('list', { name: '各主题文献数量与占比' })
   await expect(legend.getByRole('button')).toHaveCount(topicOptions.length)
   for (const label of topicOptions) {
@@ -88,7 +89,7 @@ test('矿脉自动换支、悬停优先且不改变选中主题，暂停后静�
   await expect(idle).toHaveCount(0)
   await expect(selected).toHaveText(selection)
   const preview = await branch.getAttribute('data-label')
-  await expect(page.locator('.survey-reading h3')).toHaveText(preview!)
+  await expect(page.locator('.survey-reading h2')).toHaveText(preview!)
   await expect(page.getByRole('link', { name: `查看所选主题文献（${preview}）` })).toBeVisible()
   await page.getByRole('button', { name: '暂停全站动效' }).click()
   await expect(page.locator('.vein-flow')).toHaveCount(0)
@@ -130,189 +131,73 @@ test('矿脉按真实占比分拆，连续选择后铜线连到相符的文献',
   await page.goBack()
   await page.goBack()
   await expect(page).toHaveURL(url => url.pathname === '/analytics' && url.searchParams.get('vein') === chosen.label)
-  await expect(page.getByRole('tab', { name: '证据矿脉剖面' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('heading', { level: 1, name: '证据矿脉剖面' })).toBeVisible()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
   await expect(page.locator('.survey-legend [aria-pressed=true]')).toContainText(chosen.label)
 })
 
-test('时间轨、地区地球和日期筛选与数据库结果相符', async ({ page }) => {
-  const filters = new URLSearchParams({ dateFrom: '2026-05-03', dateTo: '2026-10-29' })
-  const { months, regions } = await (await page.request.get('/api/v1/analytics?' + filters)).json()
-  const month = months[0]
-  await page.goto('/analytics?view=time&' + filters)
-  await page.getByRole('button', { name: '选择月份 ' + month.label }).click()
-  const monthly = page.locator('.month-readout').getByRole('link')
-  const matched = new URL(await monthly.getAttribute('href') ?? '', page.url())
-  expect(matched.searchParams.get('dateFrom')).toBe(month.label === '2026-05' ? '2026-05-03' : month.label + '-01')
-  await monthly.click()
-  await expect(page.getByRole('status')).toContainText(month.count + ' 条文献')
-  await page.goBack()
-  const region = regions[regions.length - 1]
-  await page.getByRole('tab', { name: '全球证据测绘仪' }).click()
-  await page.getByRole('button', { name: '选择地区 ' + region.label }).click()
-  await page.getByRole('link', { name: /查看所选地区文献/ }).click()
-  await expect(page).toHaveURL(url => url.searchParams.get('dateTo') === filters.get('dateTo') && url.searchParams.get('region') === region.label)
-  await expect(page.getByRole('status')).toContainText(region.count + ' 条文献')
+test('旧时间分析保留日期和地区，收藏室可按月份或单日核对真实文献', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { items } = await (await page.request.get('/api/v1/documents?pageSize=20')).json()
+  const entry = items.find((item: { publishDate: string | null }) => item.publishDate)
+  const range = new URLSearchParams({ region: entry.region, dateFrom: entry.publishDate, dateTo: entry.publishDate })
+  const { total } = await (await page.request.get('/api/v1/documents?' + range)).json()
+  await page.goto('/analytics?view=time&' + range)
+  await expect(page).toHaveURL(url => url.pathname === '/documents' && !url.searchParams.has('view')
+    && [...range].every(([key, value]) => url.searchParams.get(key) === value))
+  const desk = page.getByRole('region', { name: '图鉴阅读台' })
+  await expect(desk.getByRole('status')).toContainText(total + ' 条文献')
+  await page.getByRole('button', { name: /^筛选/ }).click()
+  const dialog = page.getByRole('dialog', { name: '筛选文献' })
+  await expect(dialog.getByLabel('起始')).toHaveValue(entry.publishDate)
+  await expect(dialog.getByLabel('结束')).toHaveValue(entry.publishDate)
+  await dialog.getByLabel('按月选取').fill('2024-02')
+  await expect(dialog.getByLabel('起始')).toHaveValue('2024-02-01')
+  await expect(dialog.getByLabel('结束')).toHaveValue('2024-02-29')
+  await dialog.getByRole('button', { name: '应用筛选' }).click()
+  const february = new URLSearchParams({ region: entry.region, dateFrom: '2024-02-01', dateTo: '2024-02-29' })
+  await expect(page).toHaveURL(url => [...february].every(([key, value]) => url.searchParams.get(key) === value))
+  const februaryDocs = await (await page.request.get('/api/v1/documents?' + february)).json()
+  await expect(desk.getByRole('status')).toContainText(februaryDocs.total + ' 条文献')
 })
 
-test('单主题、年份切换、未标日期和地区分页共用真实计数', async ({ page }) => {
-  await page.route('**/api/v1/analytics*', route => route.fulfill({ json: {
-    total: 110, latestCollectedAt: null, topics: [{ label: topicOptions[0], count: 110 }],
-    months: [{ label: '2021-01', count: 6 }, { label: '2022-02', count: 97 }],
-    regions: [{ label: '甲地', count: 97 }, { label: '乙地', count: 7 },
-      ...Array.from({ length: 6 }, (_, i) => ({ label: `地区 ${i + 1}`, count: 1 }))],
-  } }))
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/analytics')
-  await expect(page.locator('.survey-legend [aria-pressed=true]')).toContainText('100%')
-  await page.getByRole('tab', { name: '文献年代测量仪' }).click()
-  await expect(page.getByText('7 条文献缺少发布日期。')).toBeVisible()
-  await expect(page.getByRole('button', { name: '选择月份 2022-02' })).toBeVisible()
-  await page.getByRole('tab', { name: '全球证据测绘仪' }).click()
-  const smaller = page.getByRole('button', { name: '选择地区 乙地' })
-  await smaller.click()
-  await expect(smaller).toHaveAttribute('aria-pressed', 'true')
-  await expect(smaller).toContainText('7 条')
-  await expect(smaller).toContainText('无单点坐标')
-  const specimens = page.getByRole('list', { name: '按地区汇总的文献' })
-  await expect(specimens.getByRole('button')).toHaveCount(6)
-  await page.getByRole('navigation', { name: '地区分页' }).getByRole('button', { name: '第 2 页' }).click()
-  await expect(specimens.getByRole('button')).toHaveCount(2)
-  await page.getByRole('tab', { name: '文献年代测量仪' }).click()
-  await page.getByLabel('选择发布年份').selectOption('2021')
-  await expect(page.getByRole('button', { name: '选择月份 2021-01' })).toBeVisible()
-  await expect(page.getByRole('button', { name: '选择月份 2022-02' })).toHaveCount(0)
-})
-
-test('年轮跨过空月份、支持键盘选择和按时间顺序回放', async ({ page }) => {
-  await page.route('**/api/v1/analytics*', route => route.fulfill({ json: {
-    total: 10, latestCollectedAt: null, topics: [{ label: '样本分类', count: 10 }], regions: [],
-    months: [{ label: '2024-01', count: 2 }, { label: '2024-03', count: 3 }, { label: '2024-12', count: 5 }],
-  } }))
+test('未指定时间的旧入口进入年代轴，年月书签恢复相交日期', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/analytics?view=time')
-  const dial = page.getByRole('group', { name: '2024年发布月份' })
-  const january = dial.getByRole('button', { name: '选择月份 2024-01' })
-  const march = dial.getByRole('button', { name: '选择月份 2024-03' })
-  const december = dial.getByRole('button', { name: '选择月份 2024-12' })
-  await expect(dial.getByRole('button')).toHaveCount(3)
-  await expect(dial.locator('.chronograph-empty-month')).toHaveCount(9)
-  await expect(december).toHaveAttribute('aria-pressed', 'true')
-  await december.press('ArrowRight')
-  await expect(january).toBeFocused()
-  await expect(january).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.locator('.month-readout')).toContainText('2 条文献')
-  await expect(page.getByRole('link', { name: '查看当月文献（2024-01）' })).toHaveAttribute('href', /dateFrom=2024-01-01&dateTo=2024-01-31/)
-
-  await page.getByRole('button', { name: '回放这一年' }).click()
-  await expect(january).toHaveAttribute('aria-pressed', 'true')
-  await expect(march).toHaveAttribute('aria-pressed', 'true')
-  await expect(december).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: '回放这一年' })).toBeVisible()
-  await page.getByRole('button', { name: '回放这一年' }).click()
-  await page.getByRole('button', { name: '暂停全站动效' }).click()
-  await expect(page.getByRole('button', { name: '停止回放' })).toHaveCount(0)
-  await expect(january).toHaveAttribute('aria-pressed', 'true')
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await march.click()
-  await expect(march).toHaveAttribute('aria-pressed', 'true')
-  await expect(dial.locator('.chronograph-echo')).toHaveCount(0)
-})
-
-test('地球自动旋转、可暂停拖动并能点选球面地区', async ({ page }) => {
-  await page.route('**/api/v1/analytics*', route => route.fulfill({ json: {
-    total: 8, latestCollectedAt: null, topics: [{ label: '样本分类', count: 8 }], months: [],
-    regions: [{ label: '中国', count: 5 }, { label: '三亚·海南', count: 3 }],
-  } }))
-  await page.goto('/analytics?view=regions')
-  const canvas = page.getByLabel('可交互的三维文献地球')
-  await canvas.scrollIntoViewIfNeeded()
-  const signature = () => canvas.evaluate((element: HTMLCanvasElement) => {
-    const ctx = element.getContext('2d')
-    if (!ctx) throw new Error('Canvas 2D unavailable')
-    const { data } = ctx.getImageData(Math.floor(element.width * .32), Math.floor(element.height * .34), 48, 32)
-    return data.reduce((hash, value) => Math.imul(hash ^ value, 16777619), 0)
-  })
-  const initial = await signature()
-  await expect.poll(signature).not.toBe(initial)
-  await page.getByRole('button', { name: '暂停自转' }).click()
-  await expect(page.getByRole('button', { name: '恢复自转' })).toBeVisible()
-  const paused = await signature()
-  await expect.poll(async () => {
-    await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 160)))
-    return signature()
-  }).toBe(paused)
-  const bounds = await canvas.boundingBox()
-  if (!bounds) throw new Error('Globe bounds unavailable')
-  const x = bounds.x + bounds.width / 2
-  const y = bounds.y + bounds.height / 2
-  await page.mouse.move(x, y)
-  await page.mouse.down()
-  await page.mouse.move(x + 90, y + 60, { steps: 8 })
-  await page.mouse.up()
-  expect(await signature()).not.toBe(paused)
-  await canvas.focus()
-  const dragged = await signature()
-  await page.keyboard.press('ArrowRight')
-  expect(await signature()).not.toBe(dragged)
-
-  await page.getByRole('button', { name: '选择地区 三亚·海南' }).click()
-  await expect(page.getByRole('button', { name: '选择地区 三亚·海南' })).toHaveAttribute('aria-pressed', 'true')
-  await canvas.scrollIntoViewIfNeeded()
-  const centered = await canvas.boundingBox()
-  if (!centered) throw new Error('Globe bounds unavailable')
-  const cx = centered.x + centered.width / 2
-  const cy = centered.y + centered.height / 2
-  const radius = Math.min(centered.width * .395, centered.height * .42)
-  await page.mouse.click(cx - radius * .079, cy - radius * .29)
-  await expect(page.getByRole('button', { name: '选择地区 中国' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('link', { name: '查看所选地区文献（中国）' })).toHaveAttribute('href', /region=/)
-  await page.emulateMedia({ reducedMotion: 'reduce' })
-  await expect(page.getByRole('button', { name: '恢复自转' })).toHaveCount(0)
-  await expect(canvas).toBeVisible()
-})
-
-test('展品切换支持键盘、深链接和历史记录，并保留读数、停止回放', async ({ page }) => {
-  await page.clock.install()
-  const filters = new URLSearchParams({ region: '三亚·海南' })
-  const requests: string[] = []
-  await page.route('**/api/v1/analytics*', route => {
-    requests.push(new URL(route.request().url()).search)
-    return route.fulfill({ json: {
-      total: 10, latestCollectedAt: null,
-      topics: [{ label: '跨境资金与金融合规', count: 7 }, { label: '其他', count: 3 }],
-      months: [{ label: '2024-01', count: 2 }, { label: '2024-03', count: 3 }, { label: '2024-12', count: 5 }],
-      regions: [{ label: '中国', count: 5 }, { label: '三亚·海南', count: 5 }],
-    } })
-  })
-  await page.goto('/analytics?view=invalid&' + filters)
-  const topics = page.getByRole('tab', { name: '证据矿脉剖面', exact: true })
-  const time = page.getByRole('tab', { name: '文献年代测量仪', exact: true })
-  const regions = page.getByRole('tab', { name: '全球证据测绘仪', exact: true })
-  await expect(topics).toHaveAttribute('aria-selected', 'true')
-  await expect(page.locator('.globe-stage canvas')).toHaveCount(0)
-  await page.getByRole('list', { name: '各主题文献数量与占比' }).getByRole('button', { name: /^其他/ }).click()
-  await topics.press('ArrowRight')
-  await expect(time).toBeFocused()
-  await expect(topics).toHaveAttribute('aria-selected', 'true')
-  await time.press('Enter')
-  await expect(page).toHaveURL(url => url.searchParams.get('view') === 'time' && url.searchParams.get('region') === '三亚·海南')
-  await expect(page.getByRole('tabpanel')).toHaveCount(1)
-  await page.getByRole('button', { name: '回放这一年' }).click()
-  await regions.click()
-  await expect(page.getByRole('tabpanel', { name: '全球证据测绘仪' })).toBeVisible()
-  await expect(page.locator('.vein-flow')).toHaveCount(0)
-  await page.getByRole('button', { name: '选择地区 三亚·海南' }).click()
-  await page.clock.runFor(1600)
+  await expect(page).toHaveURL('/documents')
+  await expect(page.getByRole('combobox', { name: '按发布年份筛选' })).toBeVisible()
+  await page.goto('/analytics?view=time&year=2024&month=2&dateFrom=2024-02-11')
+  await expect(page).toHaveURL(url => url.pathname === '/documents' && url.searchParams.get('dateFrom') === '2024-02-11'
+    && url.searchParams.get('dateTo') === '2024-02-29')
   await page.goBack()
-  await expect(time).toHaveAttribute('aria-selected', 'true')
-  await expect(page.getByRole('button', { name: '选择月份 2024-01' })).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByRole('button', { name: '停止回放' })).toHaveCount(0)
-  await page.goForward()
-  await expect(page.getByRole('button', { name: '选择地区 三亚·海南' })).toHaveAttribute('aria-pressed', 'true')
-  await topics.click()
-  await expect(page.getByRole('link', { name: '查看所选主题文献（其他）' })).toHaveAttribute('href', /topic=/)
-  await expect(page.getByRole('link', { name: '查看范围内文献' })).toHaveAttribute('href', '/documents?' + filters)
-  expect(requests).toHaveLength(1)
-  expect(new URLSearchParams(requests[0]).get('view')).toBeNull()
+  await expect(page).toHaveURL('/documents')
+})
+
+test('旧地区分析进入地图证据索引，下钻保留原地区与日期', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const { items } = await (await page.request.get('/api/v1/documents?pageSize=20')).json()
+  const entry = items.find((item: { publishDate: string | null }) => item.publishDate)
+  const range = new URLSearchParams({ region: entry.region, dateFrom: entry.publishDate, dateTo: entry.publishDate })
+  const { total } = await (await page.request.get('/api/v1/documents?' + range)).json()
+  await page.goto('/analytics?view=regions&' + range)
+  await expect(page).toHaveURL(url => url.pathname === '/map' && url.searchParams.get('desk') === '1'
+    && [...range].every(([key, value]) => url.searchParams.get(key) === value))
+  const evidence = page.getByRole('complementary', { name: '证据索引' })
+  await expect(evidence.getByLabel('地区', { exact: true })).toHaveValue(entry.region)
+  await expect(evidence.getByText('正式馆藏 · ' + total + ' 条')).toBeVisible()
+  await evidence.getByRole('link', { name: '以同一条件打开文献库' }).click()
+  await expect(page).toHaveURL(url => url.pathname === '/documents'
+    && [...range].every(([key, value]) => url.searchParams.get(key) === value))
+  await expect(page.getByRole('region', { name: '图鉴阅读台' }).getByRole('status')).toContainText(total + ' 条文献')
+  await page.goBack()
+  await expect(evidence.getByText('正式馆藏 · ' + total + ' 条')).toBeVisible()
+})
+
+test('无效分析视图回到矿脉并保持筛选', async ({ page }) => {
+  await page.goto('/analytics?view=invalid&region=' + encodeURIComponent('中国'))
+  await expect(page.getByRole('heading', { name: '证据矿脉剖面' })).toBeVisible()
+  await expect(page.getByRole('tablist')).toHaveCount(0)
+  await expect(page.getByRole('link', { name: '查看范围内文献' })).toHaveAttribute('href', '/documents?' + new URLSearchParams({ region: '中国' }))
 })
 
 test('点光会转向最后落点，暂停和减少动态都能跨页生效', async ({ page }) => {

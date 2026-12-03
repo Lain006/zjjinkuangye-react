@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test'
 test.use({ reducedMotion: 'no-preference' })
 
 test('顶面纹线分批显隐，两个侧面的波纹在固定岩面内迁移', async ({ page }) => {
-  await page.goto('/?view=gallery&object=mining')
-  const specimen = page.locator('[data-orbit-item="mining"]')
+  await page.goto('/?view=gallery&object=veins')
+  const specimen = page.locator('[data-orbit-item="veins"]')
   const plate = specimen.locator('.j-core')
   await expect(specimen).toHaveAttribute('data-articulated', 'true')
   await expect(plate.locator('path.sample-vein-line').first()).toBeAttached()
@@ -83,8 +83,8 @@ test('顶面纹线分批显隐，两个侧面的波纹在固定岩面内迁移',
 
 test('矿样细纹随全站暂停、远离当前展位和系统减少动态而停止', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 550 })
-  await page.goto('/?view=gallery&object=mining')
-  const specimen = page.locator('[data-orbit-item="mining"]')
+  await page.goto('/?view=gallery&object=veins')
+  const specimen = page.locator('[data-orbit-item="veins"]')
   const plate = specimen.locator('.j-core')
   const motionState = () => plate.evaluate(figure => {
     const elements = [...figure.querySelectorAll('path.sample-vein-line, .ore-wave-motion, .ore-wave-trace')]
@@ -104,7 +104,7 @@ test('矿样细纹随全站暂停、远离当前展位和系统减少动态而�
   await index.getByRole('button', { name: '图鉴收藏室' }).click()
   await expect(specimen).toHaveAttribute('data-articulated', 'false')
   await expect.poll(motionState).toBe('still')
-  await index.getByRole('button', { name: '矿业探索' }).click()
+  await index.getByRole('button', { name: '证据矿脉图' }).click()
   await expect.poll(motionState).toBe('moving')
 
   await page.emulateMedia({ reducedMotion: 'reduce' })

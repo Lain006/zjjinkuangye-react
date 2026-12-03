@@ -64,10 +64,9 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   const deskRisk=useApi<AtlasRisk>(withQuery('/atlas/risk',evidenceParams(filter)))
   const displayed=geography.status==='ready'?geography.data.regions:[]
   const total=geography.status==='ready'?(filter.region?displayed.find(item=>item.label===filter.region)?.count??0:geography.data.total):null
-  const allRegions=all.status==='ready'?all.data.regions:[]
+  const allRegions=all.status==='ready'?all.data.regions:displayed
   const regions=allRegions.map(item=>({...item,count:displayed.find(row=>row.label===item.label)?.count??0}))
   const yearSummary=all.status==='ready'?all.data:undefined
-  const knownRegion=site.region===filter.region||!filter.region
 
   function updateRoute(patch:Record<string,string>,replace=false){
     setQuery(previous=>{
@@ -225,7 +224,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
     else updateRoute({angle:i?String(i):''})
   }
 
-  const readableSite=knownRegion&&(view!=='world'||Boolean(filter.region))?site:undefined
+  const readableSite=view!=='world'||(selection&&filter.region===selection.region)?site:undefined
   const field=view==='field'&&canExplore
   const regionShown=view!=='world'&&canExplore
   const coordinate=pin??site.point
@@ -321,14 +320,14 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
       </div>}
       {view==='world'&&<div className="atlas-unmapped">
         {all.status==='error'?<span role="alert">馆藏服务暂不可用。 <button onClick={()=>{all.retry();geography.retry();mapRisk.retry();deskRisk.retry()}}>重试</button></span>:
-          <button onClick={()=>pickRegion('')}>地区索引{allRegions.length>0?' · '+allRegions.length+' 个入档地区':''} ↗</button>}
+          <button onClick={()=>updateRoute({desk:'1',relation:''})}>地区文献索引{allRegions.length>0?' · '+allRegions.length+' 个入档地区':''} ↗</button>}
       </div>}
       <div className="atlas-provenance">{view==='world'?'Natural Earth · 地区点为文献索引':<>
         Copernicus GLO-30 · ESA WorldCover · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
       </>} <a href={geographicNotices} download="GEOGRAPHY-NOTICES.md">地理来源 ↧</a>
       {regionShown&&<small>垂直夸张 1.65× · 林地符号与艺术设色</small>}</div>
     </footer>
-    {index&&<EvidenceDesk filter={filter} summary={yearSummary} regions={allRegions}
+    {index&&<EvidenceDesk filter={filter} summary={yearSummary} regions={geography.status==='ready'?regions:undefined}
       sourceTypes={sources.status==='ready'?sources.data.facets.sourceTypes:[]}
       risk={deskRisk.status==='ready'?deskRisk.data:undefined} relation={relation}
       site={readableSite} page={page} selected={selected} integrated={integrated} mapReturn={mapReturn}

@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useRef } from 'react'
 import { ArrowUpRight, ChartNoAxesColumnIncreasing, Compass, Database, FolderOpen, House, NotebookPen } from 'lucide-react'
-import { Link, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { DocumentPage, LibraryPage } from './Documents'
 import { LoadingBlock, StateBlock } from './components'
 import { StageMotionControl, StageSpotlight } from './Stage'
 import { StageBackdrop } from './GeologicBackdrop'
 import RouteCarry from './RouteCarry'
+import { legacyAnalysisTarget } from './legacyAnalysis'
 import './paper-ui.css'
 import './atlas/tokens.css'
 
@@ -16,7 +17,7 @@ const AdminPage = lazy(() => import('./admin/AdminPage'))
 const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export default function App() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const journalHome = pathname === '/'
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef<string | null>(null)
@@ -39,6 +40,11 @@ export default function App() {
   }, [pathname, journalHome])
 
   if (journalHome) return <Suspense fallback={<div data-design="atlas"><LoadingBlock label="正在展开紫金勘探手记" /></div>}><Journal /></Suspense>
+
+  if (/^\/(?:analytics|analysis)\/?$/i.test(pathname)) {
+    const target = legacyAnalysisTarget(new URLSearchParams(search))
+    if (target) return <Navigate replace to={target} />
+  }
 
   const expeditionRoute = /^\/(?:map|analytics)\/?$/i.test(pathname) || /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
 

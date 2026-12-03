@@ -11,7 +11,7 @@ const locations = [
   { to: '/', name: '首页', description: '紫金矿业跨境合规证据工作台' },
   { to: '/documents', name: '文献库', description: '合规文献、目录与公开出处' },
   { to: '/map', name: '风险地图', description: '地景踏勘与跨境合规证据' },
-  { to: '/analytics', name: '数据分析', description: '主题、时间和地区的证据分布' },
+  { to: '/analytics', name: '数据分析', description: '证据矿脉剖面与主题文献' },
   { to: '/admin', name: '采集管理', description: '资料入库与核验' },
 ]
 

@@ -2,19 +2,19 @@ import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent } from 
 import { ArrowLeft, ArrowRight, ArrowUpRight, Pause, Play, X, Map as MapIcon, RotateCcw } from 'lucide-react'
 import { OrbitEngine, type OrbitSnapshot } from '../expeditionMotion/orbit'
 import { bindOrbitInput } from '../expeditionMotion/input'
-import { spaces } from '../expeditionHome/gallery/spaces'
+import { journalObjectIndex, journalSpaces as spaces } from './spaces'
+import { readFilters } from '../filters'
+import { withQuery } from '../api'
 import { stageMotionState, toggleStageMotion, useStageMotion } from '../stageMotion'
 import JournalMap from './art/JournalMap'
 import JournalSpecimen from './specimens/JournalSpecimen'
 import './journal.css'
 
-const numerals = ['I', 'II', 'III', 'IV', 'V', 'VI']
-const names = ['矿物图鉴与蜡印', '地球与实地测绘', '天文测角与地层', '研究手稿与鉴定镜', '编目柜与索引', '矿体与地层剖面']
 const openingTime = 11000
 type Chapter = 'opening' | 'gallery' | 'plate'
 type Entry = { pose?: OrbitSnapshot; fromGallery?: boolean }
 const entry = (): Entry => history.state?.journal ?? {}
-const itemInUrl = () => spaces.findIndex(s => s.id === new URL(location.href).searchParams.get('object'))
+const itemInUrl = () => journalObjectIndex(new URLSearchParams(location.search))
 const here = (journal: Entry) => history.replaceState({ ...history.state, journal }, '')
 const fixed = (n: number) => n.toFixed(4)
 
@@ -38,6 +38,10 @@ export default function Journal() {
   const motion = useStageMotion()
   const active = state?.active ?? 0, focus = state?.focused ?? null
   const current = spaces[focus ?? active]
+  const { destination } = current
+  const filters = readFilters(new URLSearchParams(location.search))
+  if (current.id === 'map' && filters.size) filters.set('desk', '1')
+  const href = destination && (current.id === 'archive' ? destination.href : withQuery(destination.href, filters))
   const auto = !!state?.autoplay
   useLayoutEffect(() => {
     if (chapter !== 'plate') return
@@ -182,6 +186,14 @@ export default function Journal() {
       cancelFlight()
       suppressUrlWrite = true
       const saved = entry().pose, index = itemInUrl()
+      if (index >= 0) {
+        const url = new URL(location.href)
+        if (url.searchParams.get('object') !== spaces[index].id || url.searchParams.has('space')) {
+          url.searchParams.delete('space')
+          url.searchParams.set('object', spaces[index].id)
+          history.replaceState(history.state, '', url)
+        }
+      }
       if (saved) orbit.restore(saved)
       if (index >= 0 && orbit.snapshot().focused !== index) void orbit.focus(index)
       else if (index < 0 && orbit.snapshot().focused !== null) void orbit.focus(null)
@@ -294,9 +306,9 @@ export default function Journal() {
           <div className="journal-lens" ref={lens}><div className="journal-world" data-orbit-world ref={world}>
             {spaces.map((s, i) => <div key={s.id} className="journal-pose" data-orbit-item={s.id} data-front={active === i}>
               <button className="journal-object" data-orbit-art type="button" tabIndex={active === i ? 0 : -1}
-                disabled={focus !== null && focus !== i} aria-label={focus === i && s.links[0] ? s.links[0].title : `聚焦${s.title}`} aria-expanded={focus === i} onClick={() => inspect(i)}>
-                <JournalSpecimen index={i}/>
-                <span className="journal-label"><small>FIG. {numerals[i]}</small><b>{s.title}</b><em>{s.english}</em></span>
+                disabled={focus !== null && focus !== i} aria-label={focus === i && s.destination ? s.destination.title : `聚焦${s.title}`} aria-expanded={focus === i} onClick={() => inspect(i)}>
+                <JournalSpecimen id={s.id}/>
+                <span className="journal-label"><small>FIG. {s.numeral}</small><b>{s.title}</b><em>{s.english}</em></span>
               </button></div>)}
           </div></div>
         </div>
@@ -305,17 +317,17 @@ export default function Journal() {
             <div className="journal-reading"><span>卷内索引</span><small>INDEX OF SPACES</small></div>
             <nav className="journal-index" aria-label="选择研究空间">{spaces.map((s,i) =>
               <button type="button" key={s.id} aria-label={s.title} aria-current={i === active ? 'step' : undefined}
-                onClick={() => engine.current?.select(i)}>{numerals[i]}</button>)}</nav>
+                onClick={() => engine.current?.select(i)}>{s.numeral}</button>)}</nav>
             <div className="journal-step">
               <button aria-label="上一件" disabled={active===0} onClick={() => engine.current?.step(-1)}><ArrowLeft size={17}/></button>
               <button aria-label={auto?'改为手动巡览':'开启自动巡览'} aria-pressed={auto} disabled={motion==='reduced'}
                 onClick={() => engine.current?.setAutoplay(!auto)}>{auto?'自动巡览':'手动巡览'}</button>
-              <button aria-label="下一件" disabled={active===5} onClick={() => engine.current?.step(1)}><ArrowRight size={17}/></button>
+              <button aria-label="下一件" disabled={active===spaces.length-1} onClick={() => engine.current?.step(1)}><ArrowRight size={17}/></button>
             </div>
           </> : <>
-            <div className="journal-caption"><small>图版 {numerals[focus]}</small><strong>{names[focus]}</strong></div>
-            <div className="journal-destination">{current.links.map(link => <a key={link.href} href={link.href} onClick={enter}>{link.title}<ArrowUpRight size={16}/></a>)}
-              {current.links.length === 0 && <small>循来源机构、发布日期和原文定位核对证据。</small>}</div>
+            <div className="journal-caption"><small>图版 {current.numeral}</small><strong>{current.caption}</strong></div>
+            <div className="journal-destination">{destination && href ? <a href={href} onClick={enter}>{destination.title}<ArrowUpRight size={16}/></a>
+              : <small>循来源机构、发布日期和原文定位核对证据。</small>}</div>
             <button className="journal-close" onClick={closeFocus} aria-label="退出聚焦"><X size={17}/>收起</button>
           </>}
         </footer>

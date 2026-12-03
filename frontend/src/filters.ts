@@ -39,3 +39,11 @@ export function facetOptions(values: Tally[] | undefined, current: string) {
   if (!current || options.some(({ label }) => label === current)) return options
   return [{ label: current, count: 0 }, ...options]
 }
+
+export function monthBounds(month: string) {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)) return null
+  const from = month + '-01'
+  const last = new Date(from + 'T00:00:00Z')
+  last.setUTCMonth(last.getUTCMonth() + 1, 0)
+  return { from, to: month + '-' + last.getUTCDate() }
+}

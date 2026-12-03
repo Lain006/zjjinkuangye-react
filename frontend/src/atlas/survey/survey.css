@@ -28,15 +28,6 @@
   letter-spacing: -.025em;
 }
 
-.survey-header hgroup { margin: 0; }
-.survey-header hgroup p {
-  margin: 8px 0 0;
-  color: var(--atlas-oxide);
-  font: 540 clamp(.91rem, 1.2vw, 1.18rem)/1.2 var(--atlas-display);
-  letter-spacing: .135em;
-  text-transform: uppercase;
-}
-
 .survey-scope {
   display: grid;
   gap: 2px;
@@ -67,10 +58,6 @@
 .survey-clear { background: none; border: 0; padding: 0 5px; cursor: pointer; }
 .survey-clear:hover, .survey-text-link:hover { text-decoration-color: var(--atlas-cinnabar); }
 
-.survey-exhibits { display: flex; flex-direction: column; min-width: 0; }
-.survey-panel { min-width: 0; outline-offset: 4px; }
-.survey-panel[hidden] { display: none; }
-.survey-panel:focus-visible { outline: 2px solid var(--atlas-focus); }
 .survey-panel > .state-block { border-radius: 0; border-style: solid; min-height: clamp(245px, 49vh, 470px); }
 
 .survey-plate {
@@ -81,33 +68,6 @@
     0 7px var(--atlas-hairline), 0 14px 27px -19px var(--atlas-deep-walnut);
 }
 
-.survey-plate-heading {
-  min-width: 0;
-  min-height: 71px;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px 13px;
-  border-bottom: 3px double var(--atlas-rule);
-}
-
-.survey-plate-heading > div { display: flex; align-items: center; gap: 14px; }
-.survey-figure-number {
-  flex: none;
-  border-inline-end: 1px solid var(--atlas-hairline);
-  padding-inline-end: 12px;
-  color: var(--atlas-oxide);
-  font: 600 .89rem/1.1 var(--atlas-display);
-  letter-spacing: .095em;
-}
-
-.survey-plate-heading h2 {
-  margin: 0;
-  font: 700 clamp(1.45rem, 2.4vw, 2.21rem)/1.2 var(--atlas-song);
-  letter-spacing: .02em;
-}
-
-.survey-method { color: var(--atlas-muted); font-size: .79rem; white-space: nowrap; }
 .survey-updating { margin: 8px 0 0; color: var(--atlas-oxide); }
 .survey-plate-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 24%); }
 .survey-plate-layout[inert] { opacity: .57; }
@@ -210,7 +170,7 @@
 .survey-reading-heading > span:first-child { color: var(--atlas-oxide); font: 700 .91rem var(--atlas-song); letter-spacing: .09em; }
 .survey-reading-heading > span:last-child { color: var(--atlas-muted); font-size: .72rem; }
 .survey-reading[data-preview="true"] .survey-reading-heading > span:last-child { color: var(--atlas-cinnabar); }
-.survey-reading h3 {
+.survey-reading h2 {
   min-height: 1.37em;
   margin: 7px 0 1px;
   font: 720 clamp(1.09rem, 1.6vw, 1.52rem)/1.37 var(--atlas-song);
@@ -281,32 +241,13 @@
 }
 .survey-legend button[data-zero="true"] .survey-swatch { background: none; border-style: dashed; }
 
-.survey-index {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 19px;
-  border-block: 1px solid var(--atlas-rule);
-}
-.survey-index > button {
-  min-width: 0;
-  min-height: 55px;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  justify-content: center;
-  border: 0;
-  border-inline-end: 1px solid var(--atlas-hairline);
-  padding: 6px;
-  color: var(--atlas-ink);
-  background: transparent;
+.survey-theme-index summary {
+  min-height: var(--atlas-target);
+  align-content: center;
   cursor: pointer;
+  color: var(--atlas-link);
+  font-size: .88rem;
 }
-.survey-index > button:last-child { border-inline-end: 0; }
-.survey-index > button > span { color: var(--atlas-oxide); font: 560 1.43rem/.9 var(--atlas-display); }
-.survey-index > button > strong { font: 700 1rem/1.22 var(--atlas-song); }
-.survey-index > button:hover { background: var(--atlas-hover); }
-.survey-index > button[aria-selected="true"] { background: var(--atlas-selected); box-shadow: inset 0 -2px var(--atlas-cinnabar); }
-.survey-index > button:active { box-shadow: inset 0 -3px var(--atlas-cinnabar); }
 
 .expedition-shell[data-surface="survey"] .survey-legacy {
   --exhibit-paper: var(--atlas-sheet);
@@ -380,44 +321,22 @@
   .expedition-shell[data-surface="survey"] {
     --atlas-gutter: clamp(13px, 4.2vw, 22px);
     padding-top: 98px;
-    padding-bottom: calc(89px + env(safe-area-inset-bottom));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
   }
 
   .survey-header { display: block; margin-bottom: 8px; padding-top: 11px; }
   .survey-header h1 { font-size: clamp(1.68rem, 6.45vw, 2.25rem); }
-  .survey-header hgroup p { font-size: .83rem; margin-top: 5px; }
   .survey-scope { justify-items: start; max-width: none; text-align: start; margin-top: 7px; }
   .survey-filters { justify-content: start; }
   .survey-filters:has(.survey-clear) { row-gap: 3px; }
   .survey-scope-result { justify-content: space-between; width: 100%; }
-  .survey-scope:not(:has(.survey-clear)) { display: flex; align-items: center; gap: 8px; }
-  .survey-scope:not(:has(.survey-clear)) > .survey-filters { flex: none; }
-  .survey-scope:not(:has(.survey-clear)) > .survey-scope-result { width: auto; flex: 1; }
   .survey-plate { padding: 0 9px 12px; }
-  .survey-plate-heading { min-height: 48px; flex-wrap: wrap; padding-block: 7px; }
-  .survey-plate-heading > div { gap: 7px; }
-  .survey-plate-heading h2 { font-size: clamp(1.12rem, 4.7vw, 1.65rem); }
-  .survey-figure-number { padding-inline-end: 7px; font-size: .71rem; }
-  .survey-method { font-size: .69rem; }
   .survey-figure figcaption { padding-top: 5px; font-size: .75rem; }
   .survey-ledger { margin-top: 8px; padding-top: 8px; }
   .survey-reading-heading > span:first-child { font-size: .84rem; }
-  .survey-reading h3 { margin-block: 4px 0; }
+  .survey-reading h2 { margin-block: 4px 0; }
   .survey-legend button { font-size: .83rem; }
-  .survey-index {
-    position: fixed;
-    z-index: 5;
-    left: var(--atlas-gutter);
-    right: var(--atlas-gutter);
-    bottom: max(7px, env(safe-area-inset-bottom));
-    margin: 0;
-    background: var(--atlas-paper);
-    border: 1px solid var(--atlas-rule);
-    box-shadow: 0 3px 15px #34251c33;
-  }
-  .survey-index > button { min-height: 53px; flex-direction: column; gap: 4px; padding: 6px 4px; }
-  .survey-index > button > span { font-size: 1.15rem; }
-  .survey-index > button > strong { font-size: clamp(.68rem, 2.8vw, .89rem); }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

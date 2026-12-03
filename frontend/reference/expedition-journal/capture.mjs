@@ -9,7 +9,7 @@ const root=path.resolve(process.argv[4] || '.local/journal-verification'), url=(
 const [mode,form='desktop']=process.argv.slice(2), mobile=form==='mobile', viewport=mobile?{width:390,height:844}:{width:1440,height:900}
 if (!['opener','tour','stills','frontispiece','checks','perf'].includes(mode) || !['desktop','mobile'].includes(form))
  throw Error('Expected opener|tour|stills|frontispiece|checks|perf, desktop|mobile and an optional evidence directory.')
-const names=['图鉴收藏室','全球勘探图','测绘仪器台','证据研究室','档案编目室','矿业探索'], ids=['library','map','instruments','evidence','archive','mining']
+const names=['图鉴收藏室','全球勘探图','证据矿脉图','证据研究室','档案编目室'], ids=['library','map','veins','evidence','archive']
 const dir=path.join(root,'prototype');await fs.mkdir(dir,{recursive:true})
 const browser=await chromium.launch({channel:'msedge'})
 const recording=['opener','tour'].includes(mode)
@@ -44,9 +44,8 @@ try{
  }else if(mode==='tour'){
   await goto('?view=gallery'); await wait(850)
   await page.mouse.move(viewport.width*.42,viewport.height*.48)
-  // Explicitly traverse all six research spaces through their normal stops.
-  for(let i=1;i<6;i++){await seek(i);await wait(320)}
-  await clickCentre(5);await expect(page).toHaveURL(/object=mining/)
+  for(let i=1;i<ids.length;i++){await seek(i);await wait(320)}
+  await clickCentre(ids.length-1);await expect(page).toHaveURL(/object=archive/)
   await wait(1850);await page.keyboard.press('Escape');await wait(1150)
   await seek(1);await clickCentre(1);await wait(1800)
   await page.getByRole('link',{name:'展开风险地图'}).click()
@@ -57,7 +56,7 @@ try{
   await photographOpening()
   await goto('?view=plate');await wait(2500);await shot('background')
   await goto('?view=gallery');await wait(800);await shot('gallery')
-  for(let i=0;i<6;i++){await seek(i);await wait(430);await shot(ids[i])}
+  for(let i=0;i<ids.length;i++){await seek(i);await wait(430);await shot(ids[i])}
   await seek(1);await clickCentre(1);await expect(page).toHaveURL(/object=map/);await wait(1900);await shot('focus')
   report.pixelRatio=await page.evaluate(()=>devicePixelRatio)
  }else if(mode==='checks'){
@@ -69,8 +68,8 @@ try{
   else{await page.mouse.move(660,400);await page.mouse.wheel(0,170)}
   await expect(scene).toHaveAttribute('data-chapter','gallery')
   report.manualTakeover=true
-  for(let i=0;i<6;i++){await seek(i);await clickCentre(i);await expect(page).toHaveURL(new RegExp('object='+ids[i]))
-   await expect(page.getByText('临时展品',{exact:false})).toBeVisible();await page.keyboard.press('Escape');await expect(page).not.toHaveURL(/object=/);await wait(280)}
+  for(let i=0;i<ids.length;i++){await seek(i);await clickCentre(i);await expect(page).toHaveURL(new RegExp('object='+ids[i]))
+   await expect(page.locator('.journal-caption strong')).toBeVisible();await page.keyboard.press('Escape');await expect(page).not.toHaveURL(/object=/);await wait(280)}
   await seek(1);await clickCentre(1);await wait(1350);await page.getByRole('link',{name:'展开风险地图'}).click()
   await expect(page.getByRole('heading',{name:'全球矿业合规勘探图'})).toBeVisible({timeout:10000});await page.goBack();await expect(page).toHaveURL(/object=map/)
   assert.ok(Math.abs(await variable('--position')-1)<.02)
@@ -79,9 +78,9 @@ try{
   await expect(page.getByRole('heading',{name:/文献图鉴收藏室/})).toBeVisible({timeout:12000});await page.goBack();await expect(page).toHaveURL(/object=library/)
   await page.emulateMedia({reducedMotion:'reduce'});await goto('?object=evidence')
   await expect(scene).toHaveAttribute('data-motion','reduced')
-  await expect(page.getByText(/待开发 · 知识图谱/)).toBeVisible()
+  await expect(page.locator('.journal-destination small')).toHaveText('循来源机构、发布日期和原文定位核对证据。')
   assert.equal(await variable('--position'),3);assert.equal(await variable('--focus'),1)
-  report.routes=['/map','/documents?mode=explore'];report.reduced=true
+  report.routes=['/map','/documents'];report.reduced=true
   report.audits=[]
   for(const phase of ['focus','overview']){
    if(phase==='overview'){await page.keyboard.press('Escape');await expect(page).not.toHaveURL(/object=/)}

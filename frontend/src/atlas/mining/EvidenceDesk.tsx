@@ -54,7 +54,7 @@ function CourseRecord({record}:{record:RiskRecord}){
 type EvidenceProps={
   filter:EvidenceFilter
   summary:Analytics|undefined
-  regions:Tally[]
+  regions:Tally[]|undefined
   sourceTypes:Tally[]
   risk:AtlasRisk|undefined
   relation:AtlasRelation|null
@@ -83,7 +83,9 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
   const results=useApi<DocumentList>(withQuery('/documents',params))
   const years=Array.from(new Set((summary?.months??[]).map(item=>item.label.slice(0,4)))).sort().reverse()
   const year=years.find(y=>filter.dateFrom===y+'-01-01'&&filter.dateTo===y+'-12-31')??''
-  const unlocated=regions.filter(item=>!regionPosition(item.label))
+  const regionOptions=regions??summary?.regions??[]
+  const unlocated=regionOptions.filter(item=>!regionPosition(item.label))
+  const regionLabel=(item:Tally)=>regions?item.label+' · '+item.count+' 条':item.label
   const tally=risk?.overall
   return <aside className="mining-evidence-desk" aria-label="证据索引">
     <header><div><span>FIELD REGISTER</span><h2 ref={heading} tabIndex={-1}>证据索引</h2></div><button onClick={onClose} aria-label="收起证据索引">关闭</button></header>
@@ -93,8 +95,9 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
     <div className="atlas-filter-row">
       <label>地区<select aria-label="地区" value={filter.region} onChange={event=>onFilter({region:event.target.value})}>
         <option value="">全部地区</option>
-        {Array.from(new Set([...regions.map(item=>item.label),filter.region])).filter(Boolean).map(label=>
-          <option key={label}>{label}</option>)}
+        {filter.region&&!regionOptions.some(item=>item.label===filter.region)&&
+          <option value={filter.region}>{regionLabel({label:filter.region,count:0})}</option>}
+        {regionOptions.map(item=><option key={item.label} value={item.label}>{regionLabel(item)}</option>)}
       </select></label>
       <label>发布年份<select aria-label="发布年份" value={year} onChange={event=>{
         const value=event.target.value
@@ -123,7 +126,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
     {unlocated.length>0&&<details className="atlas-index-group atlas-index-directory">
       <summary>全球、跨区域及未定位馆藏 · {unlocated.length} 类</summary>
       {unlocated.map(item=><button type="button" key={item.label} aria-pressed={filter.region===item.label}
-        onClick={()=>onFilter({region:item.label})}>{item.label} · {item.count}</button>)}
+        onClick={()=>onFilter({region:item.label})}>{regionLabel(item)}</button>)}
     </details>}
 
     {relation&&<section className="atlas-index-group" aria-label="跨境业务关系">
@@ -145,7 +148,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,relation,s
     </section>}
 
     <section aria-label="已发布馆藏文献" className="atlas-index-group">
-      <h3>{filter.region||'全球'} · 已发布馆藏</h3>
+      <h3>{filter.region||'全部地区'} · 已发布馆藏</h3>
       {results.status==='loading'&&<p role="status">查阅发布目录…</p>}
       {results.status==='error'&&<p role="alert">{results.message} <button onClick={results.retry}>重试</button></p>}
       {results.status==='ready'&&<>

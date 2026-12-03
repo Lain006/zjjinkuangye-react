@@ -1,8 +1,10 @@
 # Explorer’s Journal · 航海勘探日志
 
+当前正式手记采用[五空间索引](five-spaces.md)。下文保留 R2 与 D0–D1 六空间阶段的采样、截图和校准记录。
+
 2026-12-03。人工验收对象为首页的动态舆图、折页序章与六空间联动。R1 校准保存在 `731f4f7`。R2 直接导入同一轨道和输入模块，以一个可选的绘制回调把同一帧的位置、焦距与漂浮时间交给图版。第四站开始时，已验收的这套手记接入 [标准构建的首页](http://127.0.0.1:3051/)。
 
-[序章](http://127.0.0.1:5233/reference/expedition-journal/) · [无展品全幅图版](http://127.0.0.1:5233/reference/expedition-journal/?view=plate) · [六空间索引](http://127.0.0.1:5233/reference/expedition-journal/?view=gallery) · [本地人工验收页](../../../../_qa/atlas-journal/index.html)
+[序章](http://127.0.0.1:5233/reference/expedition-journal/) · [无展品全幅图版](http://127.0.0.1:5233/reference/expedition-journal/?view=plate) · [当前空间索引](http://127.0.0.1:5233/reference/expedition-journal/?view=gallery) · [历史验收页](../../../../_qa/atlas-journal/index.html)
 
 ## 2026-12-03 首页精修与收藏室合并
 

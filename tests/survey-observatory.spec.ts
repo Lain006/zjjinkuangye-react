@@ -19,6 +19,7 @@ test('触屏筛选下钻后恢复图版，零记录主题保留为零', async ({
     await expect(graphic).toHaveAttribute('data-composition', 'compact')
     await expect(graphic).toHaveAttribute('data-tracing', 'false')
     await expect(page.locator('.vein-flow')).toHaveCount(0)
+    await page.getByText('主题图例', { exact: true }).tap()
     const legend = page.getByRole('list', { name: '各主题文献数量与占比' })
     await legend.getByRole('button', { name: new RegExp('^' + entry.topic) }).tap()
     const drill = page.getByRole('link', { name: `查看所选主题文献（${entry.topic}）` })
@@ -30,6 +31,7 @@ test('触屏筛选下钻后恢复图版，零记录主题保留为零', async ({
     await expect(page).toHaveURL(url => url.pathname === '/analytics' && url.searchParams.get('vein') === entry.topic
       && [...query].every(([key, value]) => url.searchParams.get(key) === value))
     await expect(drill).toBeVisible()
+    await page.getByText('主题图例', { exact: true }).tap()
     await expect(legend.locator('[aria-pressed=true]')).toContainText(entry.topic)
     const zero = legend.locator('button[data-zero="true"]').first()
     await expect(zero.locator('.theme-share')).toHaveText('0%')
@@ -80,6 +82,7 @@ test('数据服务出错可重试，真实空范围保留图例与清除入口',
   await expect(page.getByRole('alert')).toContainText('暂时无法读取数据分析')
   await page.getByRole('button', { name: '重试' }).click()
   await expect(page.getByText('当前范围无文献')).toBeVisible()
+  await page.getByText('主题图例', { exact: true }).click()
   const legend = page.getByRole('list', { name: '各主题文献数量与占比' })
   await expect(legend.getByRole('button')).toHaveCount(7)
   await expect(legend.locator('button:not([data-zero="true"])')).toHaveCount(0)

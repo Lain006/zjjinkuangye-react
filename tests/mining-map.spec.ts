@@ -1,4 +1,41 @@
 import { expect, test } from '@playwright/test'
+import type { Analytics, DocumentList } from '../frontend/src/api'
+
+test('地区文献索引按现有条件计数，区分全球标签和全部地区', async ({ page, request }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const global = await request.get('/api/v1/documents?' + new URLSearchParams({ region: '全球', pageSize: '30' }))
+  expect(global.ok()).toBeTruthy()
+  const globalDocs = await global.json() as DocumentList
+  const catalogue = globalDocs.total ? globalDocs : await (await request.get('/api/v1/documents?pageSize=30')).json() as DocumentList
+  const source = catalogue.items.find(item => item.publishDate)!
+  expect(source).toBeTruthy()
+  const filters = new URLSearchParams({ dateFrom: source.publishDate!, dateTo: source.publishDate!, sourceType: source.sourceType })
+  const scope = await (await request.get('/api/v1/analytics?' + filters)).json() as Analytics
+  const count = scope.regions.find(item => item.label === '全球')?.count ?? 0
+  const query = new URLSearchParams(filters)
+  query.set('region', '全球')
+  await page.goto('/map?' + query)
+  await page.getByRole('button', { name: /地区文献索引/ }).click()
+  const desk = page.getByRole('complementary', { name: '证据索引' })
+  const region = desk.getByRole('combobox', { name: '地区', exact: true })
+  await expect(region).toHaveValue('全球')
+  await expect(region.locator('option:checked')).toHaveText('全球 · ' + count + ' 条')
+  if (globalDocs.total) {
+    await desk.getByText(/全球、跨区域及未定位馆藏/).click()
+    await expect(desk.getByRole('button', { name: '全球 · ' + count + ' 条', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  }
+  await expect(desk.getByText('正式馆藏 · ' + count + ' 条')).toBeVisible()
+  const library = desk.getByRole('link', { name: '以同一条件打开文献库' })
+  await library.click()
+  await expect(page).toHaveURL(url => url.pathname === '/documents' && [...query].every(([key, value]) => url.searchParams.get(key) === value))
+  await page.getByRole('link', { name: '返回勘探图' }).click()
+  await expect(region).toHaveValue('全球')
+  await region.selectOption('')
+  await expect(desk.getByRole('heading', { name: '全部地区 · 已发布馆藏' })).toBeVisible()
+  await expect(desk.getByText('正式馆藏 · ' + scope.total + ' 条')).toBeVisible()
+  await page.goBack()
+  await expect(region).toHaveValue('全球')
+})
 
 test('风险地图与收藏室共享筛选，返回恢复证据页和地景', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
