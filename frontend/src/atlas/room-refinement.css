@@ -70,7 +70,7 @@
 .atlas-spread { position: absolute; z-index: 3; inset: 0; pointer-events: none; }
 .atlas-spread > * { pointer-events: auto; }
 .atlas-room:not(:has([data-scene-unavailable])) .atlas-spread[data-leaf-ready=false] { visibility: hidden; }
-.atlas-room[data-page-turning=true] .atlas-spread { opacity: .12; }
+.atlas-room[data-page-turning=true] .atlas-spread[data-projected=true] { opacity: .12; }
 .atlas-left-panel {
   position: absolute; left: calc(var(--leaf-x,53%) - var(--leaf-w,30%) * 1.055);
   top: calc(var(--leaf-y,16%) + var(--leaf-h,60%) * .135);
@@ -192,6 +192,18 @@
   inset: max(108px, 14%) max(18px, 6vw) 18px auto;
   width: min(560px, calc(100% - 36px)); height: auto; background: var(--atlas-parchment);
   border: 1px solid var(--atlas-rule); box-shadow: 0 12px 32px #4229154d;
+}
+.atlas-room[data-direct=true] .atlas-desk-panel {
+  inset-inline: max(18px, calc((100% - 780px) / 2));
+  width: auto;
+  animation: none;
+}
+.atlas-room .atlas-origin-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--atlas-target);
+  margin-inline: clamp(15px, 2.4vw, 43px);
 }
 .expedition-shell[data-surface=room]:has(.atlas-room[data-active=true])[data-motion] .expedition-dock {
   bottom: calc(18px + env(safe-area-inset-bottom));

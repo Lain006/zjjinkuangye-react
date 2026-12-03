@@ -10,9 +10,9 @@ import './atlas/survey/survey.css'
 
 export default function AnalyticsPage() {
   const [query, setQuery] = useSearchParams()
-  const { key } = useLocation()
+  const { key, state } = useLocation()
   const navigation = useNavigationType()
-  const [openWithInk] = useState(() => navigation !== 'POP' || key === 'default')
+  const [openWithInk] = useState(() => !state?.returnToVeins && (navigation !== 'POP' || key === 'default'))
   const params = readFilters(query)
   const analytics = useApi<Analytics>(withQuery('/analytics', params))
   const data = analytics.status === 'ready' ? analytics.data : undefined
@@ -21,6 +21,16 @@ export default function AnalyticsPage() {
   const pending = analytics.status === 'loading'
   const themes = data ?? (pending ? previous : undefined)
   const selection = query.get('vein')
+  function libraryHref(filters: URLSearchParams) {
+    const target = new URLSearchParams(filters)
+    const origin = new URLSearchParams(query)
+    if (!origin.has('vein')) {
+      const selected = params.get('topic') ?? themes?.topics.find(item => item.count > 0)?.label
+      if (selected) origin.set('vein', selected)
+    }
+    target.set('veinReturn', withQuery('/analytics', origin))
+    return withQuery('/documents', target)
+  }
 
   function clearFilters() {
     const next = new URLSearchParams()
@@ -50,13 +60,13 @@ export default function AnalyticsPage() {
           <div className="survey-scope-result">
             {data && <strong className="analytics-total" role="status">{data.total.toLocaleString('zh-CN')} 条文献</strong>}
             <Link data-carry-link="" className="survey-text-link"
-              to={params.size ? withQuery('/documents', params) : '/documents?catalog=1'}>查看范围内文献 <ArrowRight size={15} aria-hidden /></Link>
+              to={libraryHref(params)}>查看范围内文献 <ArrowRight size={15} aria-hidden /></Link>
           </div>
         </div>
       </header>
       <div className="survey-panel" aria-busy={pending || undefined}>
         {themes ? <CategoryDistribution items={themes.topics} total={themes.total} params={params}
-          pending={pending} selected={selection} onChoose={selectVein} openWithInk={openWithInk} />
+          pending={pending} selected={selection} onChoose={selectVein} openWithInk={openWithInk} libraryHref={libraryHref} />
           : analytics.status === 'error' ? <StateBlock title="暂时无法读取数据分析" detail={analytics.message}
             retry={analytics.code === 400 ? undefined : analytics.retry} />
           : <LoadingBlock label="正在汇总文献" />}

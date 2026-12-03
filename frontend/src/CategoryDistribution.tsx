@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalS
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { topicOptions } from '../../backend/src/topics'
-import { withQuery, type Tally } from './api'
+import type { Tally } from './api'
 import { changeFilter } from './filters'
 import { stageMotionState, useStageMotion } from './stageMotion'
 import VeinEngraving, { veinPercent } from './atlas/survey/VeinEngraving'
@@ -90,7 +90,7 @@ function useVeinShares(items: Tally[], total: number, animated: boolean) {
 }
 
 export default function CategoryDistribution({
-  items, total, params, pending, selected, onChoose, openWithInk,
+  items, total, params, pending, selected, onChoose, openWithInk, libraryHref,
 }: {
   items: Tally[]
   total: number
@@ -99,6 +99,7 @@ export default function CategoryDistribution({
   selected: string | null
   onChoose: (label: string) => void
   openWithInk: boolean
+  libraryHref: (filters: URLSearchParams) => string
 }) {
   const motion = useStageMotion()
   const [intro, setIntro] = useState(() => openWithInk && stageMotionState() === 'running' && total > 0)
@@ -169,7 +170,7 @@ export default function CategoryDistribution({
             <p className="survey-measures"><strong>{reading.count.toLocaleString('zh-CN')}</strong><span> 条文献</span>
               <i aria-hidden="true" /><b>{veinPercent.format(total ? reading.count / total : 0)}</b></p>
             {canDrill ? <Link data-carry-link="" className="survey-drill"
-              to={withQuery('/documents', changeFilter(params, 'topic', reading.label))}
+              to={libraryHref(changeFilter(params, 'topic', reading.label))}
               aria-label={`查看所选主题文献（${reading.label}）`}>查看所选主题文献 <ArrowUpRight size={16} aria-hidden /></Link>
               : <span className="survey-drill survey-drill-unavailable">当前主题筛选之外</span>}
           </>}

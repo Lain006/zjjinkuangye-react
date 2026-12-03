@@ -1,9 +1,9 @@
 import { withQuery } from '../../api'
 import { filterKeys, readFilters } from '../../filters'
+import { documentReturnAddress } from '../../documentReturn'
 
 export function atlasReturn(query: URLSearchParams) {
-  const target = query.get('mapReturn')
-  return target && (target === '/map' || target.startsWith('/map?')) ? target : null
+  return documentReturnAddress(query, 'mapReturn')
 }
 
 export function mapForLibrary(query: URLSearchParams) {

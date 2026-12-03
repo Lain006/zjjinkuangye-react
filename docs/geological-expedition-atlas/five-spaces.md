@@ -47,3 +47,12 @@
 | 工程与业务回归 | Node 24 类型检查、ESLint、标准构建通过。在隔离副本 `atlas_five_spaces_qa` 运行后端测试 4/4、Edge 端到端测试 37/37，覆盖发布、归档与权限。测试后核对 31 个已发布 ID。[端到端日志](../../../../_qa/atlas-five-spaces/e2e-full.log) · [后端日志](../../../../_qa/atlas-five-spaces/backend-tests.log) · [回归后记录集](../../../../_qa/atlas-five-spaces/post-regression-corpus.json) |
 
 本轮检查使用本机 Edge 及模拟触屏。实体手机触感、其他浏览器及现场艺术观感待人工验收。停止在本地 Git 检查点，生产数据库和 Render 发布维持原状。
+
+## 文献直达与快捷返回修复
+
+`c5ef150` 把 URL 的 `topic` 同时用作业务筛选和实体图鉴的活动状态。跨页进入时会自动解封，目录却要等三维画面报告书页已投影。若场景始终不报告完成，页面留在羊皮纸背景和「取消取册」。在 Edge 用故障注入停止场景交付书页投影，旧构建实际停在该状态 6.5 秒以上。注入复现的是代码中的阻塞条件，无法据此确定现场是何种资源或渲染故障。
+
+- 主题直链和带来源的下钻直接显示纸页目录，目录加载由真实文献请求决定，三维场景无需挂载。实体选册才发起原完整取阅；加载异常、WebGL 上下文丢失或解封后迟迟未投影时，把主动取阅交给纸页继续。[收藏室路由](../../frontend/src/Documents.tsx) · [实体取阅状态](../../frontend/src/atlas/AtlasRoom.tsx)
+- 目录、内页和独立详情共用返回链接，刷新仍从网址恢复。矿脉回到原筛选和选中主题，地图回到原矿区、图版及证据查询，不覆盖来源时的查询。继续使用标签页内全站动效设置。[矿脉来源](../../frontend/src/AnalyticsPage.tsx) · [返回地址验证](../../frontend/src/documentReturn.ts)
+- [修复前录屏](../../../../_qa/atlas-drill-repair/before.mp4) · [修复后录屏](../../../../_qa/atlas-drill-repair/after.mp4) · [320px 地图下钻](../../../../_qa/atlas-drill-repair/map-directory-320.png) · [浏览器回归日志](../../../../_qa/atlas-drill-repair/regression.log)
+- 全量首跑 38 项通过，1 项仍断言直接书签会加载三维场景的故障提示。更新断言为直达目录且无三维场景，独立复跑通过。另实测正常主动取书的投影、合书，及 WebGL 上下文强制丢失后的纸页回退。[更新后复跑](../../../../_qa/atlas-drill-repair/webgl-targeted.log) · [主动取阅](../../../../_qa/atlas-drill-repair/manual-book.png) · [上下文丢失记录](../../../../_qa/atlas-drill-repair/manual-context-loss.json)

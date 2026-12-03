@@ -197,7 +197,10 @@ test('无效分析视图回到矿脉并保持筛选', async ({ page }) => {
   await page.goto('/analytics?view=invalid&region=' + encodeURIComponent('中国'))
   await expect(page.getByRole('heading', { name: '证据矿脉剖面' })).toBeVisible()
   await expect(page.getByRole('tablist')).toHaveCount(0)
-  await expect(page.getByRole('link', { name: '查看范围内文献' })).toHaveAttribute('href', '/documents?' + new URLSearchParams({ region: '中国' }))
+  const link = page.getByRole('link', { name: '查看范围内文献' })
+  await expect(link).toHaveAttribute('href', /^\/documents\?region=/)
+  const destination = new URL((await link.getAttribute('href'))!, page.url())
+  expect(destination.searchParams.get('region')).toBe('中国')
 })
 
 test('点光会转向最后落点，暂停和减少动态都能跨页生效', async ({ page }) => {

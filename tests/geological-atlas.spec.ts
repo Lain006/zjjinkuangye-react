@@ -140,7 +140,7 @@ test('WebGL 不可用时仍可取阅文献，且复用 API 分页深链', async 
   })
   await page.goto('/documents?' + new URLSearchParams({ mode: 'explore', topic: fund, page: '999' }))
   const room = page.getByRole('region', { name: '文献图鉴收藏室' })
-  await expect(room.getByText('当前图形环境无法显示三维收藏室。')).toBeVisible()
+  await expect(room.locator('.atlas-scene, .atlas-seal-actions')).toHaveCount(0)
   const response = await page.request.get('/api/v1/documents?' + new URLSearchParams({ topic: fund, pageSize: '8' }))
   const { total, pageSize } = await response.json()
   const finalPage = Math.max(1, Math.ceil(total / pageSize))

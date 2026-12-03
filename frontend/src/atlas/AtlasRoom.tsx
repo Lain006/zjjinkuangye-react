@@ -12,9 +12,10 @@ import './room-refinement.css'
 
 const Scene = lazy(() => import('./RoomScene'))
 
-class SceneBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+class SceneBoundary extends Component<{ children: ReactNode; fallback: ReactNode; onFailure: () => void }, { failed: boolean }> {
   state = { failed: false }
   static getDerivedStateFromError() { return { failed: true } }
+  componentDidCatch() { this.props.onFailure() }
   render() { return this.state.failed ? this.props.fallback : this.props.children }
 }
 
@@ -27,13 +28,19 @@ export function supportsWebGL() {
   } catch { return false }
 }
 
-export default function AtlasRoom({ active, catalogue, unsealOnArrival, onCatalogue, tallies, total, children, pick, close, hover, setHover, sourceNote, allowCanvas, onReady, ready, record, notes, folioPage, scope, from, to, onYear, region, regions, onRegion }: {
-  active: string | null; catalogue: boolean; unsealOnArrival: boolean; onCatalogue: () => void; tallies?: Tally[]; total?: number; children: ReactNode
+export default function AtlasRoom({ active, catalogue, direct, unsealOnArrival, onCatalogue, tallies, total, children, pick, close, hover, setHover, sourceNote, onReady, ready, record, notes, folioPage, scope, from, to, onYear, region, regions, onRegion, returnLink }: {
+  active: string | null; catalogue: boolean; direct: boolean; unsealOnArrival: boolean; onCatalogue: () => void; tallies?: Tally[]; total?: number; children: ReactNode
   pick: (topic: string) => void; close: () => void; hover: string | null; setHover: (topic: string | null) => void
   sourceNote: ReactNode; notes: ReactNode; record: string | null; folioPage: number; scope: string; from: string; to: string; onYear: (year: string) => void
   region: string; regions: readonly string[]; onRegion: (region: string) => void
-  allowCanvas: boolean; ready: boolean; onReady: (topic: string | null) => void
+  ready: boolean; onReady: (topic: string | null) => void; returnLink: ReactNode
 }) {
+  const [sceneFailed, setSceneFailed] = useState(false)
+  const [webgl, setWebgl] = useState<boolean>()
+  useEffect(() => {
+    if (!direct && webgl === undefined) setWebgl(supportsWebGL())
+  }, [direct, webgl])
+  const allowCanvas = !direct && !sceneFailed && webgl !== false
   const night = useRoom(s => s.evening)
   const tip = useRoom(s => s.tip)
   const drawer = useRoom(s => s.drawer)
@@ -83,8 +90,20 @@ export default function AtlasRoom({ active, catalogue, unsealOnArrival, onCatalo
 
   const [projectedTopic, setProjectedTopic] = useState<string | null>(null)
   const motion = useStageMotion()
-  const projected = ready && projectedTopic === active
+  const projected = Boolean(active && allowCanvas && ready && projectedTopic === active)
   const showPaper = catalogue || !allowCanvas || projected || (motion === 'reduced' && unsealed)
+  useEffect(() => {
+    const element = room.current
+    if (!allowCanvas || !element) return
+    const lost = () => setSceneFailed(true)
+    element.addEventListener('webglcontextlost', lost, true)
+    // If an opened book never produces a usable projection, hand off to the paper reader.
+    const fallback = unsealed && !projected ? window.setTimeout(lost, 10000) : undefined
+    return () => {
+      element.removeEventListener('webglcontextlost', lost, true)
+      window.clearTimeout(fallback)
+    }
+  }, [allowCanvas, projected, unsealed, active])
   useEffect(() => {
     if (showPaper && active && !record && allowCanvas && !openTrigger.current) {
       const target = document.activeElement
@@ -99,9 +118,9 @@ export default function AtlasRoom({ active, catalogue, unsealOnArrival, onCatalo
   const fallback = <div className="atlas-no-webgl" data-scene-unavailable=""><span>当前图形环境无法显示三维收藏室。</span></div>
   const lamp = () => useRoom.getState().toggleEvening()
 
-  return <section ref={room} className="atlas-room" aria-label="文献图鉴收藏室" data-active={reading} data-catalogue={catalogue}>
-    <div className="atlas-scene" data-hover={hover !== null && !active} onPointerLeave={() => setHover(null)}>
-      {allowCanvas ? <SceneBoundary fallback={fallback}>
+  return <section ref={room} className="atlas-room" aria-label="文献图鉴收藏室" data-active={reading} data-catalogue={catalogue} data-direct={direct}>
+    {!direct && <div className="atlas-scene" data-hover={hover !== null && !active} onPointerLeave={() => setHover(null)}>
+      {allowCanvas && webgl ? <SceneBoundary fallback={fallback} onFailure={() => setSceneFailed(true)}>
         <Suspense fallback={<div className="atlas-no-webgl">正在照亮收藏室</div>}>
           <Scene topics={topicOptions} active={active} hover={hover} still={motion !== 'running'}
             onPick={pickVolume} onHover={setHover} onReady={topic => { setProjectedTopic(topic); if (room.current) room.current.dataset.pageTurning = 'false'; onReady(topic) }} night={night} zone={zone} unsealed={unsealed} onUnseal={unlock} spinRequest={spinRequest} onSpin={spin} region={region} regions={regions} onRegion={onRegion} onMap={() => setInspectWall(true)} record={record}
@@ -115,9 +134,9 @@ export default function AtlasRoom({ active, catalogue, unsealOnArrival, onCatalo
               style.setProperty(`--${side}-h`, `${height}%`)
             }} />
         </Suspense>
-      </SceneBoundary> : fallback}
+      </SceneBoundary> : (webgl === false || sceneFailed) && fallback}
       <div className="atlas-scene-edge" aria-hidden />
-    </div>
+    </div>}
     <div className="atlas-room-inscription" data-reading={reading}>
       <div className="atlas-room-platen" aria-hidden><span /><i /><span /></div>
       <p className="atlas-room-subtitle">The Archive Room</p>
@@ -152,7 +171,7 @@ export default function AtlasRoom({ active, catalogue, unsealOnArrival, onCatalo
       </button>}
       <button type="button" className="atlas-action" onClick={shelve}>取消取册</button>
     </div>}
-    {reading && <div ref={leaf} className="atlas-spread" data-leaf-ready={showPaper} data-projected={allowCanvas && projected}>
+    {reading && <div ref={leaf} className="atlas-spread" data-leaf-ready={showPaper} data-projected={projected}>
       {!catalogue && <aside ref={leftPage} tabIndex={-1} className="atlas-left-panel" aria-label="图鉴左页">
         {notes}
         <p className="atlas-folio-number" aria-hidden>{folioNumber('left')}</p>
@@ -166,6 +185,7 @@ export default function AtlasRoom({ active, catalogue, unsealOnArrival, onCatalo
           }}>手记</button>}
           <button ref={closePage} type="button" className="atlas-action" onClick={shelve}>{catalogue ? '收起目录' : '合书归架'} <RotateCcw size={15} aria-hidden /></button>
         </div>
+        {returnLink}
         {children}
         <p className="atlas-folio-number atlas-folio-number--right" aria-hidden>{folioNumber('right')}</p>
       </div>

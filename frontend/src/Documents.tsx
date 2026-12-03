@@ -6,9 +6,10 @@ import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { displayDate, publicSource, useApi, withQuery, type Analytics, type ComplianceDocument, type DocumentList } from './api'
 import { LoadingBlock, StateBlock } from './components'
 import { changeFilter, facetOptions, filterKeys, filterLabels, filterValue, monthBounds, readFilters, type Facets } from './filters'
-import AtlasRoom, { supportsWebGL } from './atlas/AtlasRoom'
+import AtlasRoom from './atlas/AtlasRoom'
 import ExpeditionShell from './atlas/ExpeditionShell'
 import { atlasReturn, mapForLibrary } from './atlas/mining/navigation'
+import { documentReturnAddress } from './documentReturn'
 import { topicOptions } from '../../backend/src/topics'
 
 import FolioPlate from './atlas/FolioPlate'
@@ -167,6 +168,15 @@ function DeskRecord({ id, back, detail }: { id: string; back: () => void; detail
   </div>
 }
 
+function DocumentReturnLink({ query }: { query: URLSearchParams }) {
+  const veins = documentReturnAddress(query, 'veinReturn')
+  const target = veins ?? atlasReturn(query)
+  return target && <Link className="text-link detail-back atlas-origin-link" to={target}
+    state={veins ? { returnToVeins: true } : undefined}>
+    <ArrowLeft size={17} aria-hidden />{veins ? '返回证据矿脉剖面' : '返回全球勘探图'}
+  </Link>
+}
+
 export function LibraryPage() {
   const [query, setQuery] = useSearchParams()
   const { state } = useLocation()
@@ -175,15 +185,19 @@ export function LibraryPage() {
   const [settled, setSettled] = useState<string | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   const searchButton = useRef<HTMLButtonElement>(null)
-  const [allowCanvas] = useState(supportsWebGL)
+  const [shelfPick, setShelfPick] = useState<string | null>(null)
   const params = readFilters(query)
-  const active = topicOptions.find(topic => topic === params.get('topic')) ?? null
+  const topic = params.get('topic')
+  const knownTopic = topicOptions.find(option => option === topic)
+  // A URL restores a query. Only an explicit pick in this mounted room can start book transport.
+  const active = state?.fromShelf === true && knownTopic && shelfPick === knownTopic ? knownTopic : null
+  const fromOrigin = Boolean(atlasReturn(query) || documentReturnAddress(query, 'veinReturn'))
+  const direct = !active && Boolean(topic || fromOrigin) && query.get('catalog') !== '0'
   const sort = query.get('sort') ?? ''
-  const fromShelf = state?.fromShelf === true
   const catalogue = query.get('catalog') === '1' || query.get('mode') === 'research'
   const page = query.get('page')
   const hasScope = [...params.keys()].some(key => key !== 'topic')
-  const showCatalogue = !active && query.get('catalog') !== '0' && (catalogue || hasScope || Boolean(page || sort || query.get('record')))
+  const showCatalogue = !active && query.get('catalog') !== '0' && (direct || catalogue || hasScope || Boolean(page || sort || query.get('record')))
   const record = query.get('record')
   const searchInput = useRef<HTMLInputElement>(null)
   const submittedSearch = params.get('q') ?? ''
@@ -230,7 +244,9 @@ export function LibraryPage() {
   function intended(next: URLSearchParams) {
     const updated = new URLSearchParams(next)
     const mapReturn = atlasReturn(query)
+    const veinReturn = documentReturnAddress(query, 'veinReturn')
     if (mapReturn) updated.set('mapReturn', mapReturn)
+    if (veinReturn) updated.set('veinReturn', veinReturn)
     if (sort) updated.set('sort', sort)
     return updated
   }
@@ -271,11 +287,13 @@ export function LibraryPage() {
   }
   function pick(topic: string) {
     if (active === topic) return
+    setShelfPick(topic)
     setHover(null)
     setSettled(null)
     setQuery(intended(changeFilter(params, 'topic', topic)), { preventScrollReset: true, state: { fromShelf: true } })
   }
   function close() {
+    setShelfPick(null)
     setHover(null)
     setSettled(null)
     focusTarget.current = { selector: '.atlas-catalogue-trigger' }
@@ -292,7 +310,7 @@ export function LibraryPage() {
       const previous = record ? `[data-atlas-record="${CSS.escape(record)}"]` : '.atlas-index button'
       focusTarget.current = { selector: id ? '.atlas-desk-body .atlas-action' : previous, reading: Boolean(id) }
     }
-    setQuery(next, { preventScrollReset: true })
+    setQuery(next, { preventScrollReset: true, state })
   }
 
   useLayoutEffect(() => {
@@ -374,9 +392,10 @@ export function LibraryPage() {
     <ExpeditionShell surface="room" mapTo={mapForLibrary(query)}
       position={active ? `收藏室 / ${active}` : '文献图鉴 / 收藏室'} tools={dock}>
       {!active && !showCatalogue && documents.status === 'error' && <div className="expedition-room-error">{loadState}</div>}
-      <AtlasRoom active={active} catalogue={showCatalogue} unsealOnArrival={!fromShelf || catalogue || Boolean(page || sort)}
+      <AtlasRoom active={active} catalogue={showCatalogue} direct={direct} unsealOnArrival={Boolean(page || sort)}
         onCatalogue={openCatalogue} tallies={tallies} total={analytics.status === 'ready' ? analytics.data.total : undefined}
-        pick={pick} close={close} hover={hover} setHover={value => { if (!focusTarget.current || !value) setHover(value) }} allowCanvas={allowCanvas} ready={settled === active || !allowCanvas} onReady={setSettled}
+        pick={pick} close={close} hover={hover} setHover={value => { if (!focusTarget.current || !value) setHover(value) }} ready={settled === active} onReady={setSettled}
+        returnLink={<DocumentReturnLink query={query} />}
         record={record} folioPage={results?.page ?? 1} region={params.get('region') ?? ''} regions={facets?.regions.map(tally => tally.label) ?? []}
         onRegion={region => apply(changeFilter(params, 'region', region))} scope={chronologyScope.toString()} from={params.get('dateFrom') ?? ''} to={params.get('dateTo') ?? ''} onYear={filterYear}
         notes={<>
@@ -395,7 +414,7 @@ export function LibraryPage() {
         </>}
         sourceNote={hover && <ShelfSource topic={hover} scope={scope} />}>
         {record ? <DeskRecord id={record} back={() => selectRecord(null, true)} detail={detail(record)} /> :
-          <div className="atlas-desk-body" data-book-open={settled === active || !allowCanvas}
+          <div className="atlas-desk-body" data-book-open={settled === active}
             key={active}>
             <header data-carry-destination><h2 id="library-results-heading" tabIndex={-1}>图鉴目录</h2>
               {results && !outOfBounds && <span role="status">{results.total} 条文献</span>}
@@ -408,7 +427,7 @@ export function LibraryPage() {
                 <option value="published-asc">发布日期从旧到新</option>
               </select>
             </label>
-            <Link className="text-link" to={mapForLibrary(query)}>{atlasReturn(query) ? '返回勘探图' : '在风险地图核查'} <ArrowUpRight size={15} aria-hidden /></Link>
+            {!atlasReturn(query) && <Link className="text-link" to={mapForLibrary(query)}>在风险地图核查 <ArrowUpRight size={15} aria-hidden /></Link>}
             {loadState}
             {results && !outOfBounds && <div className={settled === active ? 'atlas-catalog-transition' : undefined}>
               {results.items.length ? <ol className="atlas-index">
@@ -445,7 +464,7 @@ export function DocumentPage() {
     <ExpeditionShell surface="record" position="收藏室 / 原始证据" mapTo={mapTo}>
     <div className="expedition-ledger expedition-record">
       <Link className="text-link detail-back" to={libraryUrl}><ArrowLeft size={17} aria-hidden /> 返回文献库</Link>
-      {atlasReturn(query) && <Link className="text-link detail-back" to={mapTo}>返回勘探图</Link>}
+      <DocumentReturnLink query={query} />
       {document.status === 'loading' && <LoadingBlock />}
       {document.status === 'error' && <StateBlock
         title={document.code === 404 ? '文献不可用' : '暂时无法读取详情'}
