@@ -190,15 +190,15 @@
 - E2-Final 将证据透镜定为第四站馆藏问答入口。检索覆盖全部已发布记录，证据限于已授权且带定位的公开摘录。Groq GPT-OSS 沿用原稿和透镜，额度告警区分本站与上游。[最终验收](docs/geological-expedition-atlas/e2f.md#e2-final-验收)
 
 - 第四站完成来源一致性收尾。独立编目 ESDM 第 418 号新闻稿，路线图原件转待核，发布与 AI 证据分别为 31 和 27 篇。[来源清册及模型复测状态](docs/geological-expedition-atlas/e2f.md#来源一致性收尾)
+- 第五站 A1 从抚阳阶段性通过的 `a3bc44b` 建立独立实验。Mosby's Files 的叠夹、同卷翻页及跨卷切换用于本地编目案台，六件真实资料只读，演练签单独落库。[样板与来源](docs/geological-expedition-atlas/registry-a1.md)
 
 ## 10. Next Action（动态）
 
-E2-F 本机验收入口为 [证据透镜](http://127.0.0.1:5284/reference/evidence-lens/)。第四站及旧 /copilot 已在本机确认。停在第五站档案编目室开始前；新新闻稿编号的真实模型复测等额度恢复。
-
-1. 抚阳在[证据研究室](http://127.0.0.1:3051/research)人工复核 E1-R 的分类、检索及共同文献查阅。[交付与验收材料](docs/geological-expedition-atlas/e1-r.md)
-2. 抚阳在[暖纸版证据透镜](http://127.0.0.1:5273/reference/evidence-lens/)验收艺术和业务。独立原型、移动界面、异常及附属窗口均受全站 P0 约束。实际打开五空间并核对计算样式，防止局部 CSS 覆盖 Atlas Tokens。
+抚阳在[本机编目室 A1](http://127.0.0.1:5290/reference/field-registry/)人工核对封皮、卷内换件、手机构图和归档回执。验收前停在独立原型。已验首页、收藏室、地图、矿脉、研究室和透镜继续冻结。A2、A3 及正式后台接入另行授权。
 
 ## 11. Known Issues（动态）
+
+- A1 移动证据来自浏览器触屏模拟。第四站新增印尼新闻稿的真实模型复测等待额度恢复，独立列为待验证项。[第四站来源与模型](docs/geological-expedition-atlas/e2f.md#来源一致性收尾)
 
 - E2-R 当前为本机真实馆藏取证，Gemini 密钥与账户免费资格未落实。移动交互采用 Edge 触屏模拟。[模型边界](docs/geological-expedition-atlas/e2r-model.md) · [旧入口返回模糊的复现](docs/geological-expedition-atlas/e2r-diagnostics.md)。
 - E1 使用 Edge 桌面与模拟触屏验证。实体手机上的触感、字体和帧率仍待复核。[E1 实测](docs/geological-expedition-atlas/e1.md)。此前五空间验收中原收藏室墙图曾超时，单项复跑两次通过。

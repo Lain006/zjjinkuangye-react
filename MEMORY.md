@@ -1,5 +1,7 @@
 # 项目记忆
 
+- 2026-12-03 抚阳阶段性通过 `a3bc44b` 并冻结此前六个实际页面。第五站 A1 以 Mosby's Files 的实体卷夹承载核验与编目。只读 `atlas_shared` 的旧路线图、新 ESDM 新闻稿及四篇授权待核材料；另库 `atlas_registry_a1_qa` 接归档试卷。正式后台、导入和发布仍沿用原系统；新文献模型复测另列待验。[艺术与验收](docs/geological-expedition-atlas/registry-a1.md) · [既有业务与隔离边界](docs/geological-expedition-atlas/registry-a1-data.md)
+
 - 2026-12-03 第四站来源一致性收尾。原镍路线图链接 404，legacy-31 转待核验草稿；ESDM 2024-08-05 第 418 号新闻稿独立编号 esdm-press-418-2024。31 篇公开、27 篇当前外发资格，集中核对的四篇继续人工读。新版引用生成待额度恢复复测。第五站尚未开始。[收尾记录](docs/geological-expedition-atlas/e2f.md#来源一致性收尾)
 
 - 2026-12-03 逐项复核原来未列入模型清单的 17 篇公开摘录，本机放行共 27 篇。IFRS、IFC、EITI 与世界黄金协会条目保留人工查阅。无索引 legacy-31 真实问答和原句定位通过；仅引用 ESDM 2024 年新闻稿，未核实路线图原件。实际来源与题名不一致的补证不可被归为原件引用。[授权清册](docs/geological-expedition-atlas/e2f-evidence-authorization.md)

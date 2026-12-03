@@ -16,6 +16,7 @@
 | `/map` 风险地图 | Chartogne 总图、地块显影、区域落地与完整设色 | 已通过 React Router 懒载接入 Expedition Atlas Shell。五处冻结地景共用 Terrain、测绘和镜头 | 历史课程风险、来源图版和股权关系分区显示，运输航线与正式企业评估分别报告未知状态 | [正式路由验收](mining-map-route.md)。地图和文献库读同一已发布馆藏。矿区原始材料独立登记 | 相同筛选计数同步，风险与原始资料分开，地图／文献双向下钻。深链、历史、移动、无 WebGL 和资源释放实测 |
 | `/risk-model` 风险评分 | Chronoscape 仪器读数与 Oculi 研究台 | Room 仪器位姿。Gallery 表格及读数筛选（待验） | 四维刻度、权重、热矩阵、缺项与因子说明 | 旧 `useRiskScoring.js` 四维课程模型。正式输入来自核证资料 | 分值可复算，说明缺值，保留可见的模型定义 |
 | `/intake` AI 录入 | Oculi 研究详情的图文并置 | Gallery 详情与筛选（待验） | 原文定位、草稿校验、人工核验和来源状态 | `/api/v1/admin/intake`，受保护草稿及发布流程。旧 `useLocalExtract` 供行为核对 | 错误可就地恢复，草稿、发布与出处状态明确 |
+| 第五站 A1 独立编目室 `/reference/field-registry/` | [Mosby's Files 底铰叠夹、纸签、跨卷与归位](registry-a1-mosby.md)，Letterform 工作桌及 Transkribus 核对单 | 固定版本 Codrops 悬停识别及内笺展开几何、既有 Atlas 色令、图版和暂停偏好 | 群岛附图、独立来源笺、卷内授权状态及测试卷回执 | [真实隔离库六件、只读字段与独立测试库](registry-a1-data.md)。正式管理仍走既有权限、导入、发布与审计 | [可操作样板、许可和验收材料](registry-a1.md)。桌面和手机核对开合、连续换卷、直接操作及写失败反馈 |
 | `/admin` 维护台 | Oculi Research 的目录密度和可追踪选择 | Gallery 表格、URL 与筛选（待验） | 登录、编目队列、导入、发布、归档、审计 | 现有 admin API、PostgreSQL 和会话鉴权 | 真实维护闭环、批次失败处理、移动端列和长文本可用 |
 | `/report` 报告中心 | Chronoscape 成册阅读与 Oculi 学术目录 | Room 翻阅。Gallery 筛选（待验） | 调查报告、范围、计算时间与导出模板 | 旧 `Report.vue` / `useReportExport`。正式基于同条件文献和统计 | 报告正文、导出与列表在同范围下口径一致 |
 | 合规智能体 · 独立实验 `/reference/evidence-lens/` | [Heron 专业对象批注](e2-heron.md)、[Illoca 可逆描图层](e2-illoca.md) | 直接导入站点授权的拖框几何，沿用手记 1.85× 取样与收藏室纸张，接共享 Atlas 色令 | 同一原句在玻璃、朱批、跨件配准和对读稿间流转，区分同段多出处 | PostgreSQL 馆藏编目、带定位的原段、实际命中与材料缺口 | [E2-R 复用登记与验收](e2r.md)。模型未启用，等待人工验收 |

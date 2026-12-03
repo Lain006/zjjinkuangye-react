@@ -1,0 +1,233 @@
+import { createRoot } from 'react-dom/client'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowRight, BookMarked, FilePenLine, ListFilter, Pause, Play, X } from 'lucide-react'
+import '@fontsource-variable/newsreader'
+import '../atlas/tokens.css'
+import { toggleStageMotion, useStageMotion } from '../stageMotion'
+import relief from '../expeditionHome/prologue/plates/zijinshan-print.webp'
+import { readDossiers, type Dossiers, type Exercise, type RegistryRecord } from './api'
+import { groups, inGroup, quantity, romans } from './groups'
+import { Archipelago } from './Archipelago'
+import { FolderStack } from './FolderStack'
+import { RecordSheet } from './RecordSheet'
+import { ExerciseSheet } from './ExerciseSheet'
+import './registry.css'
+
+type Panel = 'index' | 'map' | null
+const dataKey = () => new URLSearchParams(location.search).get('file')
+
+// The animated duplicate is visual only. Its live counterpart underneath owns focus and input.
+function paperImpression(element: HTMLElement) {
+  const copy = element.cloneNode(true) as HTMLElement
+  copy.setAttribute('aria-hidden', 'true')
+  copy.inert = true
+  for (const node of [copy, ...copy.querySelectorAll<HTMLElement>('[id],[data-testid],[aria-labelledby],[for]')]) {
+    for (const attr of ['id', 'data-testid', 'aria-labelledby', 'for']) node.removeAttribute(attr)
+  }
+  return copy
+}
+
+function Registry() {
+  const [data, setData] = useState<Dossiers | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const [selection, setSelection] = useState(() => ({file:dataKey(), from:null as string | null, direct:true}))
+  const {file} = selection
+  const byKeyboard = useRef(false)
+  const oldPaper = useRef<HTMLElement | null>(null)
+  const layers = useRef<HTMLDivElement>(null)
+  const [panel, setPanel] = useState<Panel>(null)
+  const [search, setSearch] = useState('')
+  const [unanimated, setUnanimated] = useState(false)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const motion = useStageMotion()
+  const newestExercise = useRef<Exercise | null>(null)
+  const activeRecord = data?.records.find(record => record.id === file)
+  const exerciseOpen = file === 'exercise' && Boolean(data)
+  const active = activeRecord ? groups.findIndex(g => inGroup([activeRecord], g).length > 0) : null
+  const opened = exerciseOpen || active !== null
+  const previous = data?.records.find(record => record.id === selection.from)
+  const sameFolder = Boolean(previous && active !== null && inGroup([previous], groups[active]).length)
+  const turn = !opened ? 'closed' : motion !== 'running' || selection.direct ? 'direct' :
+    !previous || active === null ? 'open' : sameFolder ? 'leaf' : 'folder'
+  const turnMillis = turn === 'leaf' ? 480 : turn === 'folder' ? 540 : turn === 'open' ? 650 : 0
+  const changeFile = useCallback((id: string | null, direct: boolean) => {
+    const old = document.querySelector<HTMLElement>('[data-testid="registry-sheet"]')
+    oldPaper.current = old && !direct ? paperImpression(old) : null
+    setSelection(current => current.file === id ? current : {file:id, from:current.file, direct})
+  }, [])
+  useEffect(() => {
+    const controller = new AbortController()
+    readDossiers(controller.signal).then(payload => {
+      if (!controller.signal.aborted) {newestExercise.current = payload.exercise;setData(payload); setLoadError(false)}
+    })
+      .catch(() => { if (!controller.signal.aborted) setLoadError(true) })
+    return () => controller.abort()
+  }, [attempt])
+  useEffect(() => {
+    const pop = () => {changeFile(dataKey(), true); setPanel(null)}
+    window.addEventListener('popstate', pop)
+    return () => window.removeEventListener('popstate', pop)
+  }, [changeFile])
+  useEffect(() => {
+    if (panel && dialog.current && !dialog.current.open) dialog.current.showModal()
+    if (!panel && dialog.current?.open) dialog.current.close()
+  }, [panel])
+  useLayoutEffect(() => {
+    if (opened) document.querySelector<HTMLElement>('#rg-read-title,#rg-ex-title')?.focus({preventScroll:true})
+  }, [file, opened])
+  useLayoutEffect(() => {
+    const host = layers.current
+    const paper = document.querySelector<HTMLElement>('[data-testid="registry-sheet"]')
+    const outgoing = oldPaper.current
+    oldPaper.current = null
+    if (!host || !paper || !outgoing || !previous || !activeRecord || active === null || !data || (turn !== 'leaf' && turn !== 'folder')) return
+    const groupAt = (record: RegistryRecord) => groups.findIndex(group => inGroup([record], group).length)
+    const backward = turn === 'leaf'
+      ? data.records.indexOf(previous) > data.records.indexOf(activeRecord)
+      : groupAt(previous) > active
+    host.dataset.direction = backward ? 'backward' : 'forward'
+    Object.assign(host.style, {left:paper.offsetLeft+'px', top:paper.offsetTop+'px', width:paper.offsetWidth+'px', height:paper.offsetHeight+'px'})
+    const animations: Animation[] = []
+    const animate = (element: HTMLElement, frames: Keyframe[], duration = turnMillis) => {
+      const animation = element.animate(frames, {duration,easing:'cubic-bezier(.33,1,.68,1)',fill:'forwards'})
+      animations.push(animation)
+      return animation
+    }
+    const keepUnder = () => {
+      host.append(outgoing)
+      animate(outgoing, [{opacity:1},{opacity:.94,offset:.32},{opacity:0}], turnMillis * .76)
+    }
+    let movement: Animation
+    if (turn === 'leaf') {
+      const leaf = backward ? paperImpression(paper) : outgoing
+      if (backward) keepUnder()
+      leaf.classList.add('rg-turning-leaf')
+      host.append(leaf)
+      const frames = [{transform:'rotateY(0deg)',opacity:1},{transform:'rotateY(-27deg)',opacity:1,offset:.30},
+        {transform:'rotateY(-110deg)',opacity:.84,offset:.77},{transform:'rotateY(-164deg)',opacity:0}]
+      if (backward) {
+        movement = animate(leaf, [{transform:'rotateY(-164deg)',opacity:0},{transform:'rotateY(-74deg)',opacity:1,offset:.29},{transform:'rotateY(0deg)',opacity:1}])
+      } else movement = animate(leaf, frames)
+    } else {
+      keepUnder()
+      const packet = paperImpression(paper)
+      packet.classList.add('rg-moving-packet', 'rg-' + groups[active].className)
+      host.append(packet)
+      const from = backward ? -1 : 1
+      const frames = [{transform:`translate(${from * 32}%, -4%) rotate(${from * 3}deg)`},
+        {transform:`translate(${from * 7}%, -1%) rotate(${from * .7}deg)`,offset:.5},{transform:'none'}]
+      movement = animate(packet, frames)
+      const back = document.querySelector<HTMLElement>('[data-folder][data-active=true] .rg-file-back')
+      if (back) animate(back, frames)
+    }
+    function clear() {
+      for (const animation of animations) animation.cancel()
+      host?.replaceChildren()
+    }
+    movement.addEventListener('finish', clear, {once:true})
+    return clear
+  }, [turn, turnMillis, active, previous, activeRecord, data])
+  function navigate(id: string | null) {
+    if (dialog.current?.open) dialog.current.close()
+    const url = new URL(location.href)
+    if (id) url.searchParams.set('file', id)
+    else url.searchParams.delete('file')
+    if (url.href !== location.href) history.pushState(null, '', url)
+    changeFile(id, byKeyboard.current || motion !== 'running')
+    setPanel(null)
+    if (id && id === file) requestAnimationFrame(() => document.querySelector<HTMLElement>('#rg-read-title,#rg-ex-title')?.focus({preventScroll:true}))
+    if (window.scrollY > 0) window.scrollTo({top: 0, behavior:'instant'})
+  }
+  function select(record: RegistryRecord) {navigate(record.id)}
+  function openGroup(index: number) {
+    const first = inGroup(data?.records ?? [], groups[index])[0]
+    if (first) select(first)
+  }
+  function close() {
+    navigate(null)
+    requestAnimationFrame(() => {
+      const focus = exerciseOpen ? document.querySelector<HTMLButtonElement>('[data-testid="registry-test"]') :
+        document.querySelectorAll<HTMLButtonElement>('[data-testid="folder-tab"]')[active ?? 0]
+      focus?.focus({preventScroll:true})
+    })
+  }
+  function advance(step: number) {
+    if (!data || !activeRecord) return
+    const ordered = groups.flatMap(group => inGroup(data.records, group))
+    const index = ordered.findIndex(r => r.id === file)
+    const record = ordered[(index + step + ordered.length) % ordered.length]
+    if (record) select(record)
+  }
+  const patchExercise = useCallback((next: Exercise) => {
+    if (newestExercise.current && newestExercise.current.revision > next.revision) return
+    newestExercise.current = next
+    setData(previous => previous ? {...previous, exercise: next} : previous)
+  }, [])
+  async function reloadExercise() {
+    const result = await readDossiers()
+    patchExercise(result.exercise)
+    return newestExercise.current ?? result.exercise
+  }
+  const matches = (data?.records ?? []).filter(r => [r.title,r.sourceName,r.id,r.region,r.topic].join(' ').toLowerCase().includes(search.trim().toLowerCase()))
+  return <main className="rg-room" data-design="atlas" data-open={opened} data-motion={motion} data-keyboard={unanimated}
+    onPointerDown={() => {byKeyboard.current = false; setUnanimated(false)}} onKeyDown={event => {
+      byKeyboard.current = true; setUnanimated(true)
+      if (panel || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+      if ((event.target as HTMLElement).closest('input,textarea,select,[contenteditable="true"]')) return
+      if (event.key === 'Escape' && opened) {event.preventDefault();close()}
+      if (activeRecord && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+        event.preventDefault();advance(event.key === 'ArrowRight' ? 1 : -1)
+      }
+    }}>
+    <div className="rg-room-inner">
+      <header className="rg-masthead">
+        <div className="rg-imprint"><img src="/mineral-mark.svg" alt=""/><span>紫金矿业勘探图鉴<small>GEOLOGICAL EXPEDITION ATLAS</small></span></div>
+        <nav aria-label="编目工具"><button data-testid="registry-index" onClick={() => {setSearch('');setPanel('index')}}><ListFilter size={16}/> 直接索引</button>
+          <button data-testid="registry-test" disabled={!data} onClick={() => navigate('exercise')}><FilePenLine size={16}/> 归档试卷</button>
+          <button className="rg-motion" title={motion === 'running' ? '暂停动效' : '启用动效'} aria-label={motion === 'running' ? '暂停动效' : '启用动效'}
+            aria-pressed={motion !== 'running'} disabled={motion === 'reduced'} onClick={toggleStageMotion}>{motion === 'running' ? <Pause size={15}/> : <Play size={15}/>}</button>
+        </nav>
+      </header>
+      <div className="rg-headwrap"><section className="rg-heading">
+        <div className="rg-titling"><div className="rg-kicker"><span>STATION V</span><i/> 紫金矿业勘探档案</div>
+          <h1>档案编目室</h1><p>The Field <em>Registry</em></p>
+        </div>
+        <figure className="rg-frontis"><img src={relief} alt=""/><figcaption>紫金山地貌图 <span>·</span> <a href="/GEOGRAPHY-NOTICES.txt" target="_blank" rel="noreferrer">图版来源</a></figcaption></figure>
+      </section></div>
+      <div className="rg-deskline"><span><BookMarked size={15}/> {opened ? '编目案台' : '案头卷宗'}</span><i/>
+        <small>{data ? '本次选件　' + quantity(data.records.length) : '连接隔离资料库'}</small></div>
+      {loadError && <div className="rg-data-error" role="alert">隔离资料库连接失败。<button onClick={() => {setLoadError(false);setAttempt(a => a + 1)}}>重新读取</button></div>}
+      <section className="rg-table" aria-label="实体卷宗与核验单" data-turn={turn} data-turn-ms={turnMillis}>
+        <FolderStack records={data?.records ?? []} active={active} ready={Boolean(data)} opened={opened}
+          onOpen={openGroup} onPlate={() => setPanel('map')}/>
+        {data && activeRecord && active !== null && active >= 0 && <RecordSheet key={activeRecord.id} current={activeRecord}
+          records={inGroup(data.records, groups[active])} group={groups[active]} onRecord={select} onMove={advance} onClose={close} onPlate={() => setPanel('map')}/>}
+        {data && exerciseOpen && <ExerciseSheet exercise={data.exercise} onUpdate={patchExercise} onReload={reloadExercise} onClose={close}/>}
+        <div ref={layers} className="rg-turn-layers" inert aria-hidden="true"/>
+      </section>
+      <footer className="rg-footer"><span>紫金矿业 · 勘探档案编目室</span><span>{opened ? '← → 连续换件　 ·　 Esc 合卷' : '抽取卷签，或从直接索引选件'}</span></footer>
+    </div>
+    <dialog ref={dialog} className={'rg-dialog rg-dialog-' + panel} aria-labelledby="rg-dialog-title"
+      onCancel={() => setPanel(null)} onKeyDownCapture={event => {
+        if (event.key === 'Escape') {event.preventDefault();event.stopPropagation();setPanel(null)}
+      }} onClick={event => {
+        if (event.target === dialog.current) {
+          const rect = dialog.current.getBoundingClientRect()
+          if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) setPanel(null)
+        }
+      }}>
+      <div className="rg-dialog-head"><span className="rg-eyebrow"><i/>{panel === 'map' ? 'Geographical plate' : 'Finding aid'}</span>
+        <button aria-label="关闭" onClick={() => setPanel(null)}><X size={18}/></button></div>
+      <h2 id="rg-dialog-title">{panel === 'map' ? '群岛地理索引' : '直接索引'}</h2>
+      {panel === 'map' ? <><Archipelago/><p>据 Natural Earth 海岸线与 NASA Blue Marble 地形图版编绘。此图用于定位文献涉及的地区。</p></> :
+       <><label className="rg-find"><span>查找件目</span><input autoFocus type="search" value={search} placeholder="题名、机构或档号" onChange={e => setSearch(e.target.value)}/></label>
+         <div className="rg-index-list">{matches.map(r => {
+           const i = groups.findIndex(g => inGroup([r], g).length)
+           return <button key={r.id} onClick={() => select(r)}><i>{romans[i]}</i><span>{r.title}<small>{r.sourceName} · {r.id}</small></span><ArrowRight size={16}/></button>
+         })}{!matches.length && <p>{data ? '没有符合条件的件目。' : '等待隔离资料库连接。'}</p>}</div>
+       </>}
+    </dialog>
+  </main>
+}
+createRoot(document.getElementById('root')!).render(<Registry/>)
