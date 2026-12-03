@@ -8,11 +8,12 @@ const edgeSchema = z.object({
 })
 const docSchema = z.object({
   id: z.string(), title: z.string(), sourceName: z.string(), sourceUrl: z.string(), publishDate: z.string().nullable(),
+  summary:z.string().default(''), region:z.string().default(''), category:z.string().default(''), sourceType:z.string().default(''),
   topic: z.enum(topicOptions), excerpt: z.string(), evidenceLocator: z.string(), evidenceSourceUrl: z.string().nullable(),
 })
 const indexSchema = z.object({
   keywords: z.array(z.object({ term:z.string(), count:z.number().int().nonnegative() })),
-  documents: z.array(docSchema.extend({
+  documents: z.array(docSchema.omit({region:true,sourceType:true}).extend({
     publishDate:z.string(), category:z.string(), summary:z.string(), keywords:z.array(edgeSchema),
     businessStage:z.string().nullable(), historicalRisk:z.enum(['高','中','低']).nullable(),
   })),
@@ -47,7 +48,8 @@ async function published(base:string, filter:string, value:string, signal:AbortS
   const seen = new Set<string>()
   let total:number | undefined
   for (let page=1; ;page++) {
-    const params=new URLSearchParams({[filter]:value, page:String(page),pageSize:'50'})
+    const params=new URLSearchParams({page:String(page),pageSize:'50'})
+    if(filter)params.set(filter,value)
     const data=await read(base+'/documents?'+params, pageSchema, signal,'文献目录')
     if (data.page!==page || (total!==undefined && total!==data.total) || data.items.some(doc=>seen.has(doc.id))) {
       throw new Error('馆藏分页发生变化，请重新查证。')
@@ -61,7 +63,7 @@ async function published(base:string, filter:string, value:string, signal:AbortS
 
 const relation = /同篇|共同|共现|相互印证|交叉印证|互证|同一(?:篇|份|来源)|共同出处|共同提及|同时(?:涉及|提及|出现)/
 const difference = /比较|对比|区别|差异|不同|异同|分别|相比|对照/
-const boilerplate = /请(?:问|查找|检索|核查|帮我|列出|比较|介绍|说明|总结)?|(?:已发布的?|现有的?)?馆藏|资料库|文献库|已收录的?|查一下|查找|搜索|检索|关于|有哪些|有何|哪些|什么|如何|怎样|能否|是否|可以|有没有|相互印证|交叉印证|共同(?:出处|来源|文献|材料)|共同|同篇|共现|对比|比较|区别|差异|异同|文件|文献|材料|证据|原文|资料|条目|提到|说明|描述|涉及|相关|有无|记载|记录/g
+const boilerplate = /我想知道|想了解|帮我看看|说说|讲讲|是怎么回事|有什么说法|请(?:问|查找|检索|核查|帮我|列出|比较|介绍|说明|总结)?|(?:已发布的?|现有的?)?馆藏|资料库|文献库|已收录的?|查一下|查找|搜索|检索|关于|有哪些|有何|哪些|什么|如何|怎样|能否|是否|可以|有没有|相互印证|交叉印证|共同(?:出处|来源|文献|材料)|共同|同篇|共现|对比|比较|区别|差异|异同|文件|文献|材料|证据|原文|资料|条目|提到|说明|描述|涉及|相关|有无|记载|记录/g
 function cleanPhrase(value:string) {
   return value.replace(boilerplate,' ').replace(/[？?！!。，“”‘’「」《》、：；;:]+/g,' ').replace(/^[\s的有]+|[\s的呢吗么]+$/g,'').trim()
 }
@@ -135,6 +137,45 @@ export async function investigate(question:string, signal:AbortSignal, base='/ap
   return rankEvidence(text, signal, index, (filter,value)=>published(base,filter,value,signal))
 }
 
+// Search the published catalogue independently of the optional curated term index.
+const equivalentTerms=[
+  ['跨境资金集中运营','跨境资金集中管理','跨境资金归集','ctc'],
+  ['资金池','资金归集','资金统筹'],
+  ['碳边境调节机制','碳边境税','碳关税','cbam'],
+  ['采掘业透明度倡议','采掘业透明度','eiti'],
+  ['供应链尽职调查','供应链尽调'],
+]
+function lexicalMatches(question:string, corpus:Row[], indexById:Map<string,Index['documents'][number]>) {
+  const query=cleanPhrase(normalizeTerm(question))
+  const phrases:string[]=query.match(/[\p{Script=Han}]+|[a-z0-9][a-z0-9-]+/gu)??[]
+  for(const group of equivalentTerms)if(group.some(term=>locate(query,term)>=0))
+    phrases.push(...group)
+  const fragments=new Set<string>()
+  for(const phrase of phrases){
+    if(!/^\p{Script=Han}+$/u.test(phrase)){fragments.add(phrase);continue}
+    for(let start=0;start+3<=phrase.length;start++)
+      for(let end=start+3;end<=Math.min(start+9,phrase.length);end++)fragments.add(phrase.slice(start,end))
+  }
+  const searchable=corpus.map(doc=>{
+    const edges=indexById.get(doc.id)?.keywords??[]
+    return {doc,heading:normalizeTerm(doc.title),fields:normalizeTerm([
+      doc.title,doc.summary,doc.excerpt,doc.topic,doc.region,doc.category,doc.sourceType,doc.sourceName,
+      ...edges.map(edge=>edge.term+' '+(edge.kind==='source-index'?edge.basis:'')),
+    ].join(' '))}
+  })
+  const scores=new Map<string,number>()
+  for(const fragment of fragments){
+    const matches=searchable.filter(doc=>locate(doc.fields,fragment)>=0)
+    if(!matches.length)continue
+    const significance=Math.log2(1+corpus.length/matches.length)
+    for(const {doc,heading} of matches){
+      const score=fragment.length*significance+(locate(heading,fragment)>=0?3:0)
+      if(score>(scores.get(doc.id)??0))scores.set(doc.id,score)
+    }
+  }
+  return scores
+}
+
 export async function rankEvidence(text:string, signal:AbortSignal, index:Index, lookup:(filter:string,value:string)=>Promise<Row[]>):Promise<Investigation> {
   const keys=identify(text,index)
   const active=keys.slice(0,8)
@@ -145,6 +186,7 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
   const rows=new Map<string,Row>()
   const matches=new Map<string,Set<string>>()
   const indexById=new Map(index.documents.map(doc=>[doc.id,doc]))
+  const corpus=await lookup('','')
   const comparison=await Promise.all(active.map(async key=>{
     const field=key.kind==='keyword'?'keyword':key.kind==='topic'?'topic':'q'
     if(key.term.length>160){gaps.push('一个检索片段超过馆藏接口的 160 字限制，请缩短该片段。');return {term:key.term,documentIds:[],directDocumentIds:[],fullTextDocumentIds:[],catalogueDocumentIds:[]}}
@@ -162,6 +204,17 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
   }))
   const allIndexed=active.length>=2 && active.every(key=>key.kind==='keyword')
   const sharedDocumentIds=allIndexed?comparison[0].catalogueDocumentIds.filter(id=>comparison.every(row=>row.catalogueDocumentIds.includes(id))):[]
+  const lexical=lexicalMatches(text,corpus,indexById)
+  // Preserve the intersection semantics of explicitly catalogued pairs.
+  const minimumScore=rows.size?18:13
+  const exactCoOccurrence=mode==='co-occurrence'&&allIndexed
+  if(!exactCoOccurrence){
+    for(const doc of corpus){
+      const score=lexical.get(doc.id)??0
+      const exactTitle=locate(normalizeTerm(text),doc.title)>=0
+      if((exactTitle || score>=minimumScore) && !rows.has(doc.id))rows.set(doc.id,doc)
+    }
+  }
   const documents:EvidenceDocument[]=[...rows.values()].map(doc=>{
     const lookup=indexById.get(doc.id)
     const edges=lookup?.sourceUrl===doc.sourceUrl && lookup.publishDate===doc.publishDate?lookup.keywords:[]
@@ -177,7 +230,7 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
       catalogued:edges.map(({term,kind,locator,sourceUrl})=>({term,kind,locator,sourceUrl}))}
   })
   const weight=(d:EvidenceDocument)=>Number(sharedDocumentIds.includes(d.id))*1000+
-    d.matchedTerms.length*30+new Set(d.passages.flatMap(p=>p.matchedTerms)).size*20+Number(Boolean(d.passages.length))
+    d.matchedTerms.length*30+(exactCoOccurrence?0:Math.min(30,lexical.get(d.id)??0))+new Set(d.passages.flatMap(p=>p.matchedTerms)).size*20+Number(Boolean(d.passages.length))
   documents.sort((a,b)=>weight(b)-weight(a)||(b.publishDate || '').localeCompare(a.publishDate || '')||a.id.localeCompare(b.id))
   const order=new Map(documents.map((d,i)=>[d.id,i]))
   const byRank=(a:string,b:string)=>(order.get(a)??0)-(order.get(b)??0)
@@ -198,6 +251,7 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
     gaps.push(`问题中的「${unsupported.join('、')}」未在命中段落中得到逐字核对。`)
   if(/适用|必须|应当|义务|要求|豁免|违法|合法|可否|能否|处罚|罚款|税率|多少|百分之|\d+[%％]|限额|数值|阈值|门槛|截止|期限|预测|保证|是否|原因|为何/.test(text))
     gaps.push('当前摘录的事实、时间与适用范围需要逐项对照。仅凭这些馆藏命中，不能确定具体企业的法律适用、金额或义务。')
+  gaps.push('馆藏检索覆盖已发布记录；可逐字核查的范围为馆藏摘录与已定位的原文索引。')
   signal.throwIfAborted()
   return {question:text,terms,mode,documents,comparison,sharedDocumentIds,gaps}
 }

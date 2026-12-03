@@ -61,7 +61,7 @@ export function createApp(options: AppOptions) {
   const collectionAllowed = createRateLimit(12, 60_000)
   const parseJson = express.json({ limit: '128kb' })
   const api = express.Router()
-  const researchAllowed=createRateLimit(6,60_000)
+  const researchAllowed=createRateLimit(20,60_000)
   const admin = express.Router()
 
   app.disable('x-powered-by')
@@ -103,7 +103,7 @@ export function createApp(options: AppOptions) {
   api.get('/analytics', async (request, response) => {
     response.json(await getAnalytics(pool, analyticsQuery.parse(request.query)))
   })
-  api.get('/lens/status', (_req,res)=>res.json({...modelStatus(),integrated:process.env.LENS_RESEARCH_ACCEPTED==='1'}))
+  api.get('/lens/status', (_req,res)=>res.json({...modelStatus(),integrated:process.env.LENS_RESEARCH_ACCEPTED!=='0'}))
   api.post('/lens/study', express.json({limit:'4kb'}), async (req,res)=>{
     if (!sameOrigin(req,configuredOrigin,secure)) throw new ApiError(403,'ORIGIN_NOT_ALLOWED','来源不受信任。')
     const {question,scope}=z.strictObject({question:z.string().trim().min(1).max(360),consent:z.literal(true),scope:z.strictObject({doc:documentId.optional(),term:z.string().min(1).max(160).optional(),pair:z.string().min(1).max(160).optional()}).default({})}).parse(req.body)
@@ -232,7 +232,7 @@ export function createApp(options: AppOptions) {
     app.get('/copilot',(req,res)=>{
       const params=new URLSearchParams()
       for(const key of ['q','term','pair','doc'])if(typeof req.query[key]==='string')params.set(key,req.query[key])
-      res.redirect(302,(process.env.LENS_RESEARCH_ACCEPTED==='1'?'/reference/evidence-lens/':'/research')+'?'+params)
+      res.redirect(302,(process.env.LENS_RESEARCH_ACCEPTED!=='0'?'/reference/evidence-lens/':'/research')+'?'+params)
     })
     app.get('/reference/evidence-lens/', (_req,res)=>res.sendFile(join(staticDirectory,'reference/evidence-lens/index.html')))
     app.get('/{*path}', (request, response, next) => {

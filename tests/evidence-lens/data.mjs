@@ -66,6 +66,20 @@ for(const q of ['跨境资金和火星资源税有哪些共同出处？','火星
   if(q.includes('差异'))assert.equal(result.mode,'comparison')
   check(result)
 }
+const indexed=new Set(index.documents.map(doc=>doc.id))
+assert.equal(all.total,all.items.length,'Coverage must include the current full collection')
+report.coverage=[]
+for(const doc of all.items){
+  const question=`馆里有没有《${doc.title}》可供查阅？`
+  const result=await ask(question)
+  assert.ok(result.documents.some(hit=>hit.id===doc.id),doc.id+' not found')
+  report.coverage.push({id:doc.id,question,hasResearchIndex:indexed.has(doc.id),rank:result.documents.findIndex(hit=>hit.id===doc.id)+1})
+}
+for(const [question,term] of [['这个碳关税是怎么回事？','CBAM'],['馆里有 CTC 的政策吗？','资金集中运营']]){
+  assert.ok((await ask(question)).documents.some(doc=>doc.catalogued.some(edge=>edge.term.includes(term))),question)
+}
+const unindexed=await ask('想了解印尼镍矿下游产业怎么发展')
+assert.ok(unindexed.documents.some(hit=>!indexed.has(hit.id) && hit.title.includes('镍矿')))
 let failure='none'
 const visits=[]
 const proxy=createServer(async(req,res)=>{

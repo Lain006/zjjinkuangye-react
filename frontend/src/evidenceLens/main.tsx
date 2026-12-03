@@ -60,7 +60,9 @@ function App(){
   const clips=data?verifyClips(data,field.clips):[]
   function change(f:Field,push=false){persist(f,push);setField(f)}
   function ask(raw:string,context:Origin|null=null){
-    const question=(raw.trim() + (context&&!raw.includes(context.term)?'（沿用线索「'+context.term+'」）':'')).trim()
+    const currentQuestion=raw.trim()
+    const citation=context?'（沿用馆藏线索「'+context.term+'」，所选摘录「'+context.quote.text.slice(0,80)+'」）':''
+    const question=currentQuestion && currentQuestion+citation.slice(0,Math.max(0,360-currentQuestion.length))
     if(!question){prompt.current?.focus();return}
     if(question.length>360){prompt.current?.setCustomValidity('研究问题和沿用线索合计最多 360 个字符。');prompt.current?.reportValidity();return}
     const next:Field={q:question,a:'',b:'',view:'read',clips:storedClips(question),origin:context||undefined}
@@ -105,7 +107,7 @@ function App(){
   }
   function follow(){
     if(!clip||!active)return
-    const term=data?.terms.find(t=>clip.text.toLowerCase().includes(t.toLowerCase())) || active.matchedTerms[0] || clip.text.slice(0,32)
+    const term=active.title.length<=130?active.title:active.title.slice(0,130)
     setAnchor({question:topic,quote:clip,term});setInput('');prompt.current?.focus();prompt.current?.scrollIntoView({block:'center',behavior:'instant'})
   }
   function returnToOrigin(origin:Origin){
@@ -122,6 +124,7 @@ function App(){
         <div className="lens-title"><div className="series">GEOLOGICAL EXPEDITION ATLAS</div><h1>证据透镜<span>The Evidence Lens</span></h1></div>
         <form className="inquiry" onSubmit={submit}><label htmlFor="research-question"><Feather/> 研究问题</label>
           <div className="inquiry-line"><textarea id="research-question" ref={prompt} rows={2} maxLength={360} value={input} onChange={e=>{e.target.setCustomValidity('');setInput(e.target.value)}} placeholder="提出问题，寻找可逐字核对的出处…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();ask(input,anchor)}}}/><button className="submit" disabled={!input.trim()}><span>调阅</span><ArrowRight/></button></div>
+          {Object.values(entryScope()).some(Boolean)&&<a className="anchor" href={location.pathname+'?'+new URLSearchParams({q:topic})}>改为全馆检索</a>}
           {anchor&&<button type="button" className="anchor" onClick={()=>{setAnchor(null);prompt.current?.setCustomValidity('')}}>沿用引文 · {anchor.term} <X/></button>}
           <div className="prompt-meta"><button type="button" aria-expanded={examples} onClick={()=>setExamples(!examples)}>换一道考题 <ChevronDown/></button><span><i/> {messages[study.status]??'模型状态未知'}</span></div>
           {study.status==='ready'&&<label><input type="checkbox" checked={consent} onChange={e=>{setConsent(e.target.checked);if(!e.target.checked)study.cancel()}}/> 自动研究 · 同意将本次问题及授权公开摘录发送给 {study.provider} 处理。请仅输入公开信息。</label>}

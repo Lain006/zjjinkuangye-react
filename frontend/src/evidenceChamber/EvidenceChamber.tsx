@@ -51,7 +51,8 @@ export default function EvidenceChamber() {
     if (queryTopic) params.set('topic', queryTopic)
     return withQuery('/documents', params)
   }
-  const lensScope=new URLSearchParams({term:selected})
+  const lensScope=new URLSearchParams()
+  if(query.has('term')||view==='pair')lensScope.set('term',selected)
   const pairTerm=view==='pair'?query.get('pair'):null
   const document=docs.find(d=>d.id===query.get('doc'))
   if(pairTerm)lensScope.set('pair',pairTerm)

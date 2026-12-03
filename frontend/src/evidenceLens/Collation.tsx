@@ -181,7 +181,7 @@ export function Manuscript({data,clips,conclusions,onConclusion,onRemove,onRead,
     <h3 className="report-question">{data.question}</h3>
     {conclusions.length>0&&<section aria-label="馆藏研究结论">
       <h4>馆藏研究结论</h4>
-      <ol className="cited manuscript-conclusions">{conclusions.map(({doc,passage,text,conclusion},i)=><li key={passage.id}>
+      <ol className="cited manuscript-conclusions">{conclusions.map(({doc,passage,text,conclusion},i)=><li key={passage.id+conclusion}>
         <b>[{i+1}]</b><div>
           <p><button type="button" onClick={()=>onConclusion(doc.id,{doc:doc.id,passage:passage.id,text})}>{conclusion}</button></p>
           <p>{doc.title} · {doc.sourceName} · {passage.locator}</p>

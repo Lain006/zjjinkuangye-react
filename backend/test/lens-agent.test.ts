@@ -30,10 +30,10 @@ test('站点额度跨进程；同时约束频率与并发',()=>{
   const second=reserve(db,'b',5)
   assert.equal(reserve(db,'c',5).reason,'busy')
   first.release!();second.release!()
-  reserve(db,'a',5).release!()
-  assert.equal(reserve(db,'a',5).reason,'user-rate')
+  for(let i=0;i<5;i++)reserve(db,'a',15).release!()
+  assert.equal(reserve(db,'a',15).reason,'user-rate')
   const module=new URL('../src/lensAgent.ts',import.meta.url).href
-  const check=spawnSync(process.execPath,['--input-type=module','-e',`import {reserve} from ${JSON.stringify(module)};console.log(reserve(process.argv[1],'other',3).reason)`,db],{encoding:'utf8'})
+  const check=spawnSync(process.execPath,['--input-type=module','-e',`import {reserve} from ${JSON.stringify(module)};console.log(reserve(process.argv[1],'other',7).reason)`,db],{encoding:'utf8'})
   assert.equal(check.stdout.trim(),'site-quota')
 })
 
@@ -74,7 +74,7 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
       assert.equal(url,'https://api.groq.com/openai/v1/chat/completions')
       const request=JSON.parse(String(init?.body))
       assert.equal(request.model,model)
-      assert.equal(request.response_format.type,'json_object')
+      assert.equal(request.response_format.type,model==='openai/gpt-oss-120b'?'json_schema':'json_object')
       assert.ok(!JSON.stringify(request.messages).includes('不得外发'))
       return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,claims:[{index:1,conclusion:"该段仅作为故障测试的证据来源。"}]})}}],usage:{total_tokens:15,prompt_tokens:10,completion_tokens:5}})
     })

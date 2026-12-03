@@ -35,3 +35,7 @@
 ## E2-F 证据透镜
 
 920eb41 为排字、光学和图版基线。Animorio 许可允许站点使用，对原动画、代码合集和模板再分发设限，未取得公开组件源码的单独授权。本轮 selection.ts 使用矩形投影区间交集和方向向量独立实现；此前适配的来源记录归入历史版本。公开仓库若连同历史提交分发，仍需另行复核历史对象。回归共享 atlas-theme、E1-R 编目索引与 PostgreSQL 查询；Google REST 接入和验收状态见 [E2-F](e2f.md) 与 [Animorio 官方许可](https://animorio.com/en/license/)。
+
+### E2-Final
+
+复用 eb5ada3 的 Groq 对读稿、黄铜透镜、纸张排字、朱砂引线和 Atlas Tokens。第四站入口默认全馆，也承接显式研究词、词对及文献范围，限域时可回到全馆检索。/copilot 兼容旧入口。检索增加公开 PostgreSQL 目录全量扫描和中文短语召回，E1-R 的真实关系继续保留，模型引用只绑定已定位、获准发送的摘录。[最终验收](e2f.md#e2-final-验收)
