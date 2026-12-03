@@ -82,6 +82,18 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
   }
   const bad=await generate(data,randomUUID(),new AbortController().signal,async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,claims:[{index:99,conclusion:"该段仅作为故障测试的证据来源。"}]})}}]}))
   assert.equal(bad.reason,'invalid-citation')
+  const supplemental={...source,passages:[{...source.passages[0],locator:'主管部门新闻稿（同主题官方补证）'}]}
+  const attributed=await generate({...data,documents:[supplemental]},randomUUID(),new AbortController().signal,async(_,init)=>{
+    const outbound=JSON.parse(String(init?.body))
+    const [material]=JSON.parse(outbound.messages[1].content).materials
+    assert.equal(material.catalogueTitle,undefined)
+    assert.equal(material.date,undefined)
+    assert.match(material.location,/新闻稿/)
+    return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({sufficient:true,claims:[
+      {index:1,conclusion:'这就是原路线图中明确规定的目标。'},
+    ]})}}]})
+  })
+  assert.equal(attributed.reason,'invalid-citation')
   let calls=0
   const denied=await generate(data,randomUUID(),new AbortController().signal,async()=>{calls++;return Response.json({error:{message:'rate limit'}},{status:429})})
   assert.equal(calls,1)
