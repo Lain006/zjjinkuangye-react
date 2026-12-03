@@ -4,8 +4,9 @@ import { execFileSync } from 'node:child_process'
 import { readFile, writeFile } from 'node:fs/promises'
 import pg from 'pg'
 
-const [repository, reportPath] = process.argv.slice(2)
+const [repository, reportPath, port = '3051'] = process.argv.slice(2)
 if (!repository || !reportPath) throw new Error('Pass the Vue repository and output JSON filename.')
+assert.match(port, /^\d{1,5}$/)
 const revision = '06e241c051702d3d02b219ed16a640fe23a7c443'
 const file = 'src/data/complianceDocs.json'
 const old = JSON.parse(execFileSync('git', ['-C', repository, 'show', revision + ':' + file]))
@@ -13,7 +14,7 @@ const sourceRecords = JSON.parse(await readFile(new URL('../data/research-passag
 const expected = new Map()
 const noCatalogueRecord = new Set([2, 14, 15, 18])
 const unconfirmedVersion = 31
-const base = 'http://127.0.0.1:3051/api/v1'
+const base = `http://127.0.0.1:${port}/api/v1`
 let requests = 0
 async function get(path, params = {}) {
   const url = new URL(base + path)
@@ -58,7 +59,7 @@ try {
       businessStage: indexed?.businessStage ?? null, courseRisk: indexed?.historicalRisk ?? null })
     if (!indexed) continue
     for (const field of ['id', 'title', 'sourceUrl', 'sourceName', 'publishDate', 'summary', 'excerpt',
-      'category', 'evidenceSourceUrl', 'evidenceLocator']) assert.deepEqual(indexed[field], detail[field])
+      'category', 'topic', 'evidenceSourceUrl', 'evidenceLocator']) assert.deepEqual(indexed[field], detail[field])
     const historical = old.find(d => d.id === detail.legacyId)
     assert.equal(indexed.businessStage, historical?.businessStage ?? null)
     assert.equal(indexed.historicalRisk, historical?.riskLevel ?? null)
@@ -97,7 +98,15 @@ try {
     const narrowedIds = rows.filter(d => d.publishDate === date && d.region === rows[0].region).map(i => i.id).sort()
     const narrowed = await get('/documents', { keyword: term, dateFrom: date, dateTo: date, region: rows[0].region })
     assert.deepEqual(narrowed.items.map(i => i.id).sort(), narrowedIds)
-    drills.push({ term, count, ids, months: monthCounts })
+    const topics = {}
+    for (const doc of list.items) (topics[doc.topic] ??= []).push(doc.id)
+    for (const [topic, topicIds] of Object.entries(topics)) {
+      topicIds.sort()
+      const scoped = await get('/documents', { keyword: term, topic, pageSize: '50' })
+      assert.equal(scoped.total, topicIds.length)
+      assert.deepEqual(scoped.items.map(i => i.id).sort(), topicIds)
+    }
+    drills.push({ term, count, ids, months: monthCounts, topics })
   }
   assert.equal((await get('/documents', { keyword: '跨境资金集中运营中心政企对接座谈会' })).total, 0)
   assert.equal((await get('/documents', { keyword: '跨境资金', page: '2', pageSize: '4' })).items.length, 1)

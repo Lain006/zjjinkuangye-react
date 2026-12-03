@@ -11,7 +11,7 @@ const aliases = [
   ['数据跨境', '数据与隐私', '数据出境', '个人信息保护'],
   ['企业动态', '透明度与反腐败', '负责任商业行为', '出海服务'],
 ]
-type Topic = (typeof topicOptions)[number]
+export type Topic = (typeof topicOptions)[number]
 export const topicAliases = new Map<string, Topic>(topicOptions.flatMap((topic, index) =>
   [topic, ...(aliases[index] ?? [])].map(alias => [alias, topic] as const)))
 export const otherTopic = topicOptions[6]

@@ -128,6 +128,7 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-03 抚阳阶段性验收 `f3c316c` 的证据手稿艺术。[E1-R](docs/geological-expedition-atlas/e1-r.md) 将研究词按七个馆藏主题组织，可按来源核对别名和共同文献，保留原图版及阅读回程。
 - 2026-12-03 抚阳验收跨模块直接查询 `4734a45`。第四站 [E1 证据研究室](docs/geological-expedition-atlas/e1.md) 已接入原五空间和图鉴总索引，正式入口 `/research`，旧 `/keywords`、`/graph` 同址兼容。
 - 第四站的二部图从隔离馆藏发布视图取数。精确研究词 `keyword` 与全文查询 `q` 各自保留语义，目录与正文通过限本站的 `researchReturn` 恢复研究现场。[数据核验](docs/geological-expedition-atlas/e1-data.md)
 - 2026-12-03 抚阳阶段性验收手记、收藏室、风险地图与全局一致性，冻结 `59cc70f`。标准构建 `/` 已直接运行同一个 Explorer’s Journal，与 5233 保留同一展开、轨道与背景。
@@ -185,8 +186,8 @@
 
 ## 10. Next Action（动态）
 
-1. 抚阳在[证据研究室](http://127.0.0.1:3051/research)人工验收图版构图、空间聚焦与逐条证据。[交付与验收材料](docs/geological-expedition-atlas/e1.md)
-2. 开发停在 E1。后续模块及生产发布另候授权。
+1. 抚阳在[证据研究室](http://127.0.0.1:3051/research)人工复核 E1-R 的分类、检索及共同文献查阅。[交付与验收材料](docs/geological-expedition-atlas/e1-r.md)
+2. 开发停在 E1-R。后续模块及生产发布另候授权。
 
 ## 11. Known Issues（动态）
 

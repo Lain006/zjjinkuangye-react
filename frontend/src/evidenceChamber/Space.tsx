@@ -37,10 +37,11 @@ function useInclination(target: number, still: boolean) {
 }
 
 function Leaf({ doc, term, index, point, depth, width, camera, focused, muted, still, dragging,
-  onFocus, onClose, onDrag, read }: {
+  onFocus, onClose, onDrag, read, onExplore, onCompare }: {
     doc: ResearchDocument; term: string; index: number; point: Point; depth: number; width: number; camera: Camera
     focused: boolean; muted: boolean; still: boolean; dragging: boolean
     onFocus: () => void; onClose: () => void; onDrag: (p: Point | null, commit?: boolean) => void; read: Reader
+    onExplore: (term: string, id: string) => void; onCompare: (term: string) => void
   }) {
   const root = useRef<HTMLDivElement>(null)
   const present = useIsPresent()
@@ -78,12 +79,20 @@ function Leaf({ doc, term, index, point, depth, width, camera, focused, muted, s
         </details>}
         <details className="ec-basis-details"><summary>文献编目</summary>
           <dl className="ec-record-fields">
+            <dt>馆藏主题</dt><dd>{doc.topic}</dd>
             <dt>政策类别</dt><dd>{doc.category || '未编目'}</dd>
             <dt>业务环节</dt><dd>{doc.businessStage || '未编目'}</dd>
             <dt>历史课程风险标签</dt><dd>{doc.historicalRisk || '未评估'}</dd>
           </dl>
           {doc.historicalRisk && <small>此标签源自课程编目，企业风险评级须另行核查。</small>}
         </details>
+        {doc.keywords.some(edge => edge.term !== term) && <details className="ec-basis-details">
+          <summary>本篇其他研究词</summary>
+          <ul className="ec-reference-terms">{doc.keywords.filter(edge => edge.term !== term).map(edge => <li key={edge.term}>
+            <button onClick={() => onExplore(edge.term,doc.id)}>{edge.term}<ArrowRight size={13}/></button>
+            <button onClick={() => onCompare(edge.term)} aria-label={`查看与${edge.term}的共同文献`}>共同文献</button>
+          </li>)}</ul>
+        </details>}
         <div className="ec-read-row"><Link to={read(doc.id)}><BookOpen size={15}/> 阅读文献正文 <ArrowRight size={15}/></Link></div>
       </section>}
     </div>
@@ -96,8 +105,9 @@ function curve(center: Point, target: Point) {
   return `M${cx},${cy} C${cx + bend},${cy} ${x - bend * .65},${y} ${x},${y}`
 }
 
-export default function Space({term, documents, query, edit, read, still, onRelations}: {
+export default function Space({term, documents, query, edit, read, still, onRelations, onExplore, onCompare}: {
   term: string; documents: ResearchDocument[]; query: URLSearchParams; edit: Edit; read: Reader; still: boolean; onRelations: () => void
+  onExplore: (term: string, id: string) => void; onCompare: (term: string) => void
 }) {
   const stage = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ width: 1000, height: 440 })
@@ -212,7 +222,7 @@ export default function Space({term, documents, query, edit, read, still, onRela
                 point={active ? focusPoint : spots[i]} depth={depth} camera={camera} width={active ? Math.min(450,width - 20) : arrangement.leaf}
                 focused={active} muted={!!selected && !active} still={still} dragging={held?.id === d.id}
                 onDrag={(p,c) => dragNode(d.id,p ? project(p,1/depth) : null,c)} onFocus={() => {setHover(null); edit({ doc:d.id,edge:null })}}
-                onClose={clearFocus} read={read}/>
+                onClose={clearFocus} read={read} onExplore={onExplore} onCompare={onCompare}/>
             })}
           </AnimatePresence>
         </div>
