@@ -1,3 +1,5 @@
+import { mapRegionLabel } from '../../../../backend/src/geography'
+export { mapRegionLabel } from '../../../../backend/src/geography'
 import kamoaElevation from './assets/kamoa-surface.png'
 import kamoaOsm from './assets/kamoa-osm.png'
 import kamoaProvenance from './assets/kamoa-metadata.json'
@@ -127,11 +129,13 @@ export const sites:readonly AtlasSite[]=[{
 const namedRegions:Record<string,GeoPoint>={
   '三亚·海南':{lon:109.5,lat:18.25}, '海南':{lon:110,lat:19.15}, '中国':{lon:104,lat:35},
   '海南自贸港':{lon:110,lat:19.15},
+  '欧洲':{lon:15,lat:50}, '北美':{lon:-105,lat:46}, '东南亚':{lon:106,lat:10},
+  '中国台湾':{lon:120.95,lat:23.7},
   '印尼':{lon:117,lat:-2}, '印度尼西亚':{lon:117,lat:-2},
   '澳大利亚':{lon:133,lat:-25}, '美国':{lon:-101,lat:39}, '加拿大':{lon:-104,lat:58},
   '巴西':{lon:-52,lat:-12}, '南非':{lon:25,lat:-29}, '俄罗斯':{lon:99,lat:61},
 }
-export function regionPosition(label:string){return namedRegions[label]}
+export function regionPosition(label:string){return namedRegions[mapRegionLabel(label)]}
 export function atlasPoint(point:GeoPoint){
   return {x:(point.lon+180)*3.6,y:(85-point.lat)*3.6}
 }

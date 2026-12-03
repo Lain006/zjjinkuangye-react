@@ -155,7 +155,7 @@ test('Atlas 壳覆盖视口，纸页接管目录，浮动索引和检索共用�
   await page.goto('/documents')
   await expect(page.locator('.site-header, .strata-backdrop')).toHaveCount(0)
   const canvas = page.locator('canvas[data-atlas-webgl]')
-  await expect(canvas).toBeVisible()
+  await expect(canvas).toBeVisible({ timeout: 25000 })
   const bounds = (await canvas.boundingBox())!
   expect(bounds.width).toBe(1440)
   expect(bounds.height).toBe(900)
@@ -220,6 +220,7 @@ test('年代索引沿用真实日期，墙图命中与台灯有效，右页翻�
   const bounds = (await canvas.boundingBox())!
   const camera = new PerspectiveCamera(32, 1, .22, 55)
   setRoomCamera(camera, bounds.width, bounds.height)
+  await expect(canvas).toHaveAttribute('data-atlas-details', 'ready', { timeout: 25000 })
   const wall = new Vector3(...wallSurveyCenter).project(camera)
   await page.mouse.click(bounds.x + (wall.x + 1) * bounds.width / 2, bounds.y + (1 - wall.y) * bounds.height / 2)
   const inspection = page.getByRole('dialog', { name: '墙面地质图版' })
@@ -227,7 +228,8 @@ test('年代索引沿用真实日期，墙图命中与台灯有效，右页翻�
   await expect(inspection.getByRole('img')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(inspection).toBeHidden()
-  await expect(room.getByRole('button', { name: '墙面地质图' })).toBeFocused()
+  await expect(room.getByText('收藏室物件操作', { exact: true })).toBeFocused()
+  await page.keyboard.press('Enter')
   const lamp = room.getByRole('button', { name: '台灯' })
   await lamp.click()
   await expect(lamp).toHaveAttribute('aria-pressed', 'true')

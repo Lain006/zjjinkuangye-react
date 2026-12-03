@@ -128,6 +128,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-03 [全站精修 R1](docs/geological-expedition-atlas/refinement-r1.md) 在 `86f26fd` 的五空间收尾工作树实施收藏室减法及 `/map` 文献地理关系。目录直入使用纸面，实体取阅沿用原书柜。地区和一级主题关系以已发布馆藏为依据，地图本地化显示「中国台湾」。五处实地踏勘供继续探索。
+
 - 全站收尾以抚阳已阶段性验收的 `d7c42bf` 为基线，交付工作树为 `_worktrees/zjjinkuangye-evidence-lens`。正式导航只保留 I 图鉴收藏室、II 全球勘探图、III 证据矿脉图、IV 证据研究室（含透镜）和 V 档案编目室。管理入口为 `/registry`，`/admin` 带原查询进入同一卷宗。当前功能边界、旧入口归属和 QA 证据以[全站收尾](docs/geological-expedition-atlas/final-closeout.md)为准。
 
 - [E2-R 证据透镜](docs/geological-expedition-atlas/e2r.md) 从冻结的 `b8b7c0e` 分出。矿地考证台已被人工否决。新实验让研究者直接校读真实引文、配准不同文献并形成带出处的对读稿。
@@ -196,7 +198,7 @@
 
 ## 10. Next Action（动态）
 
-新增功能范围正式冻结。下一步由抚阳进行全站人工艺术与业务验收。本阶段仅收尾五站内既有任务，沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
+R1 停在本机检查点，由抚阳进行人工艺术验收。新增功能范围正式冻结。本阶段仅收尾五站内既有任务，沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
 
 ## 11. Known Issues（动态）
 

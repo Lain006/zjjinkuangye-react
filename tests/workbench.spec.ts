@@ -10,7 +10,7 @@ test('正式手记连接收藏室，专题深链接可核对原始出处', async
   await page.goto('/?view=gallery&object=library')
   await page.locator('.journal-destination').getByRole('link', { name: '进入文献收藏室' }).click()
   await expect(page).toHaveURL('/documents')
-  await expect(page.getByRole('heading', { name: '文献图鉴收藏室，合规文献库' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '文献图鉴收藏室', exact: true })).toBeVisible()
   await page.getByRole('button', { name: '检索', exact: true }).click()
   await page.getByRole('searchbox', { name: '检索文献关键词' }).fill('紫金')
   await page.getByRole('searchbox', { name: '检索文献关键词' }).press('Enter')
@@ -175,7 +175,7 @@ test('窄屏筛选、键盘关闭、可访问性和视口宽度', async ({ page 
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 850 })
     await page.goto('/documents')
-    await expect(page.getByRole('heading', { name: '文献图鉴收藏室，合规文献库' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '文献图鉴收藏室', exact: true })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
   }
   const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()

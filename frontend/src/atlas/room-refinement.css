@@ -223,3 +223,26 @@
 .atlas-index li > button { flex: 1; min-width: 0; }
 .atlas-index .result-original { min-height: var(--atlas-target); display: inline-flex; align-items: center; gap: 2px; padding-inline: 4px; white-space: nowrap; font-size: .72rem; }
 .atlas-order select, .atlas-era-heading select { max-width: 100%; }
+
+.atlas-room-heading,
+.atlas-keyboard-objects:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.atlas-keyboard-objects:focus-within {
+  position: absolute;
+  z-index: 5;
+  top: 14px;
+  left: 14px;
+  max-width: calc(100% - 28px);
+  padding: 8px 12px;
+  background: var(--atlas-parchment);
+  border: 1px solid var(--atlas-rule);
+}
+.atlas-keyboard-objects :is(summary, button) { min-height: var(--atlas-target); }
+.expedition-shell[data-resume=true] .expedition-surface,
+.expedition-shell[data-surface=room]:has(.atlas-room[data-direct=true]) .expedition-surface,
+.atlas-room[data-direct=true] .atlas-catalog-transition { animation: none; }

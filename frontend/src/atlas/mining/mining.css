@@ -302,7 +302,7 @@ body:has(.mining-atlas) {
   padding: 10px;
 }
 .atlas-controls { min-height: 70px; }
-.atlas-flight-tools, .atlas-viewpoints { display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; }
+.atlas-flight-tools { display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; }
 .atlas-flight-tools button.atlas-primary:not(:disabled) { color: var(--atlas-cream); background: var(--atlas-walnut); padding-inline: 16px; }
 .atlas-flight-tools button.atlas-primary:hover:not(:disabled) { background: var(--atlas-oxide); }
 .atlas-provenance { text-align: right; color: #554b34; font-size: 12px; letter-spacing: .035em; }
@@ -386,20 +386,24 @@ body:has(.mining-atlas) {
 .atlas-graticule, .atlas-map-labels { pointer-events: none; }
 .atlas-countries path { fill: transparent; stroke: #6c604c78; stroke-width: .6; vector-effect: non-scaling-stroke; cursor: crosshair; }
 .atlas-countries path:hover, .atlas-countries path[data-visited=true] { fill: #8f48302b; stroke: #884333; }
-.atlas-relation-track path { fill: none; vector-effect: non-scaling-stroke; }
-.atlas-relation-hit { stroke: transparent; stroke-width: 20; pointer-events: stroke; cursor: pointer; }
-.atlas-relation-line { stroke: #794183; stroke-width: 1.25; stroke-dasharray: 4 5; pointer-events: none; }
-.atlas-relation-trace { stroke: #6f337c; stroke-width: 2.2; stroke-linecap: round; stroke-dasharray: 3 134; pointer-events: none; }
-.atlas-relation-track[data-motion=true] .atlas-relation-trace { animation: atlas-investment 4.8s linear infinite; }
-@keyframes atlas-investment { to { stroke-dashoffset: -137; } }
-.atlas-map-instruments {
-  position: absolute; right: 4%; bottom: 4.2%; display: flex; gap: 5px; align-items: center;
-  color: var(--ink); background: var(--atlas-parchment); border-block: 1px solid var(--atlas-rule); z-index: 3;
+.atlas-document-arc path { fill: none; vector-effect: non-scaling-stroke; }
+.atlas-relation-hit { stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+.atlas-document-line { stroke: #87482f; stroke-width: 1.35; stroke-dasharray: 4 3; pointer-events: none; }
+.atlas-document-arc[data-active=true] .atlas-document-line { stroke: #873326; stroke-width: 2.5; }
+.atlas-document-flow { stroke: #a34e30; stroke-width: 2.7; stroke-linecap: round; stroke-dasharray: 3 97; pointer-events: none; display: none; }
+.atlas-document-arc[data-motion=true] .atlas-document-flow { display: inline; animation: atlas-document-flow 4.2s linear infinite; }
+@keyframes atlas-document-flow { to { stroke-dashoffset: -100; } }
+.atlas-map-slip {
+  position: absolute; left: 4.5%; bottom: 10%; z-index: 4; display: grid; gap: 3px;
+  max-width: min(375px,91%); pointer-events: none; padding: 8px 12px;
+  color: var(--atlas-ink); background: var(--atlas-parchment); border-block: 1px solid var(--atlas-rule);
+  font-size: 13px;
 }
-.atlas-map-instruments button { min-width: 44px; padding-inline: 6px; }
-.atlas-map-instruments label span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.atlas-map-instruments select { width: clamp(105px,12vw,168px); min-height: 44px; background: var(--atlas-sheet); border: 1px solid var(--atlas-rule); }
-.atlas-country-readout { padding-inline: 9px; max-width: 180px; font-size: 13px; }
+.atlas-theme-evidence { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; border-top: 1px solid var(--atlas-rule); }
+.atlas-theme-evidence strong { flex-basis: 100%; padding-top: 6px; }
+.atlas-theme-evidence a { display: inline-flex; align-items: center; min-height: 44px; color: var(--atlas-link); }
+.atlas-investment-index { min-height: 44px; text-align: start; }
+.atlas-countries path:focus-visible { fill: #8f48302b; stroke: #884333; stroke-width: 2; outline: none; }
 .atlas-map-legend { z-index: 4; align-items: center; gap: 9px; pointer-events: auto; }
 .atlas-map-legend button, .atlas-map-legend summary { min-height: 44px; color: var(--atlas-link); cursor: pointer; }
 .atlas-map-legend summary { display: flex; align-items: center; }
@@ -427,14 +431,9 @@ body:has(.mining-atlas) {
 .atlas-course-record small { display:block; }
 .atlas-mobile-locations { display:none; }
 @media(max-width:900px) {
-  .atlas-map-instruments { bottom: 12%; }
   .atlas-map-legend { bottom: 3.5%; }
-  .atlas-country-readout { max-width: 132px; }
 }
 @media(max-width:520px) {
-  .atlas-map-instruments { left:4%; right:4%; justify-content: flex-end; }
-  .atlas-country-readout { margin-right:auto; max-width:100px; padding-inline:4px; }
-  .atlas-map-instruments button { min-width:44px; }
   .atlas-map-legend { gap: 3px; left:3.5%; }
   .atlas-map-legend button { padding-inline:7px; }
   .atlas-risk-legend { right: -4px; }
@@ -443,19 +442,17 @@ body:has(.mining-atlas) {
     display:flex; position:absolute; inset-inline:4%; align-items:center; justify-content:center;
     flex-wrap:wrap; z-index:2; gap:0 3px;
   }
-  .atlas-mobile-sites { top:34%; }
   .atlas-mobile-regions { top:68%; }
   .atlas-mobile-locations button {
     font-size:12px; padding-inline:5px; background:#f5ecd8; white-space:nowrap; box-shadow:inset 0 -1px var(--atlas-rule);
   }
-  .atlas-mobile-sites button { color:#772c22; }
   .atlas-mobile-regions button::before {
     content:''; display:inline-block; width:5px; height:5px; margin-right:4px;
     vertical-align:middle; transform:rotate(45deg); background:var(--risk-color);
   }
 }
 @media(prefers-reduced-motion:reduce) {
-  .atlas-relation-track .atlas-relation-trace { animation:none !important; }
+  .atlas-document-arc[data-motion=true] .atlas-document-flow { display:none; }
 }
 
 .atlas-site-register {
@@ -474,12 +471,8 @@ body:has(.mining-atlas) {
 .atlas-site-register section h2 { margin:9px 0 0; font-size:13px; }
 .atlas-site-register section button { display:block; width:100%; text-align:left; color:#772c22; }
 @media(max-width:520px) {
-  .atlas-site-register { top:max(119px,24%); right:4%; }
+  .atlas-site-register { top:max(125px,22%); right:4%; }
   .atlas-site-register > div { max-height:42vh; }
-}
-
-@media(max-width:360px) {
-  .atlas-mobile-sites { display:none; }
 }
 
 .atlas-site-register-note { font-size:13px; line-height:1.55; }
@@ -493,3 +486,22 @@ body:has(.mining-atlas) {
 .mining-evidence-desk [role=alert] {
   border-color: var(--atlas-error); background: var(--atlas-error-paper); color: var(--atlas-error);
 }
+
+.expedition-shell[data-resume=true] .atlas-plate[data-visible=true] :is(.atlas-relief, .atlas-world-wrap, .atlas-world-sheet) { transition: none; }
+@media(max-width:520px) {
+  .atlas-map-slip { bottom: 11%; font-size: 12px; }
+}
+
+.atlas-world-pins button.atlas-region-pin::before {
+  width: 10px; height: 10px; top: calc(50% - 5px); left: calc(50% - 5px);
+  border: 1px solid var(--atlas-parchment); border-radius: 50%; background: var(--atlas-oxide);
+}
+.atlas-world-pins .atlas-region-pin span { font-weight: 600; }
+.atlas-world-pins button[data-region="海南自贸港"] span { right: 30px; top: 5px; }
+.atlas-world-pins button[data-region="东南亚"] span { right: 35px; top: 32px; }
+.atlas-world-pins .atlas-site-pin::before { background: var(--atlas-parchment); border: 1px solid var(--atlas-oxide); }
+.atlas-site-pin i { opacity: 0; }
+.atlas-site-pin span { display: none; }
+.atlas-site-pin:is(:hover,:focus-visible) { z-index: 3; }
+.atlas-site-pin:is(:hover,:focus-visible) i { opacity: 1; }
+.atlas-world-pins .atlas-site-pin:is(:hover,:focus-visible) span { display: block; }

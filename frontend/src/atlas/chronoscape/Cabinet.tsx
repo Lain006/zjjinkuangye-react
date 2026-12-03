@@ -1,13 +1,15 @@
 /* Chronoscape, Copyright (c) 2026 Ijlal Ahmad. MIT. See /atlas/CHRONOSCAPE-LICENSE.txt.
  * Adapted from upstream at 488c861f9720a22b54f07192f7d936ce3759316b. */
-import { useEffect, useMemo, useRef } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import { Outlines } from "@react-three/drei";
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { BRASS, cartoucheTexture, GILT, inlayTexture, labelTexture, OUTLINE, toon, toonGradient, WOOD, WOOD_DARK, WOOD_LIGHT } from "./toon";
 import { tipHandlers, useRoom } from "./roomState";
-import { DrawerBoard, MeasureTools, WritingTools, type DrawerKind } from "./DrawerTools";
+import type { DrawerKind } from "./DrawerTools";
+
+const DrawerContents = lazy(() => import("./DrawerTools").then(module => ({ default: module.DrawerContents })));
 
 /**
  * The map press: a carved walnut library cabinet. Fluted pilasters with gilt
@@ -276,6 +278,9 @@ function Drawers({ w }: { w: number }) {
 function Drawer({ kind, x, fw, label, seed }: { kind: DrawerKind; x: number; fw: number; label: string; seed: number }) {
   const g = useRef<THREE.Group>(null);
   const open = useRoom((s) => s.drawer === kind);
+  const [loaded, setLoaded] = useState(false);
+  const contents = useRef<THREE.Group>(null);
+  useEffect(() => { if (open) setLoaded(true); }, [open]);
   const inlay = useMemo(() => inlayTexture(seed), [seed]);
   const plate = useMemo(() => labelTexture(label, 512, 80, { bg: BRASS, fg: "#3d2a1c", size: 40, spacing: 6 }), [label]);
   useEffect(() => () => (inlay.dispose(), plate.dispose()), [inlay, plate]);
@@ -293,8 +298,9 @@ function Drawer({ kind, x, fw, label, seed }: { kind: DrawerKind; x: number; fw:
   useFrame((_, dt) => {
     if (!g.current) return;
     const want = open ? 0.62 : 0;
-    if (useRoom.getState().still) { g.current.position.z = want; return; }
-    g.current.position.z += (want - g.current.position.z) * (1 - Math.exp(-8 * Math.min(dt, 0.05)));
+    if (useRoom.getState().still) g.current.position.z = want;
+    else g.current.position.z += (want - g.current.position.z) * (1 - Math.exp(-8 * Math.min(dt, 0.05)));
+    if (contents.current) contents.current.visible = open || g.current.position.z > 0.015;
   });
   const tip =
     kind === "writing"
@@ -332,15 +338,9 @@ function Drawer({ kind, x, fw, label, seed }: { kind: DrawerKind; x: number; fw:
         {tray.map((p, i) => (
           <mesh key={i} geometry={p.geom} material={toon(p.color)} receiveShadow />
         ))}
-        {kind === "writing" ? (
-          <DrawerBoard kind="writing" color="#5a2a22">
-            <WritingTools />
-          </DrawerBoard>
-        ) : (
-          <DrawerBoard kind="instruments" color="#2f4a3a">
-            <MeasureTools />
-          </DrawerBoard>
-        )}
+        {loaded && <group ref={contents} visible={open}>
+          <Suspense fallback={null}><DrawerContents kind={kind} /></Suspense>
+        </group>}
       </group>
     </group>
   );

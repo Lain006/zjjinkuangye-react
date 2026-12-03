@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ACESFilmicToneMapping, BoxGeometry, BufferGeometry, Euler, Group, PCFShadowMap, PerspectiveCamera,
   Quaternion, Vector3, Mesh, CylinderGeometry, PlaneGeometry, type DirectionalLight, type HemisphereLight, type Texture,
@@ -11,14 +11,24 @@ import { damp } from './easing'
 import { volumes } from './edition'
 import { cabinetColumns, cabinetRows, cabinetWidth, cabinetX, cabinetZ, deskAt, portraitBounds, shelfScale, shelfSlot } from './roomLayout'
 import { Cabinet, merge, sealHalves } from './chronoscape/Cabinet'
-import { Furnishings } from './chronoscape/Furnishings'
 import { Desk, GLOBE_AT, LAMP_AT } from './chronoscape/Desk'
 import { LightShaft } from './chronoscape/LightShaft'
 import { Globe } from './chronoscape/Globe'
-import { Portraits } from './chronoscape/Portraits'
 import { labelTexture } from './chronoscape/toon'
 import { useRoom } from './chronoscape/roomState'
 import PaperTurn from './PaperTurn'
+
+const Furnishings = lazy(() => import('./chronoscape/Furnishings').then(module => ({ default: module.Furnishings })))
+const Portraits = lazy(() => import('./chronoscape/Portraits').then(module => ({ default: module.Portraits })))
+const paperTextures = new Map<string, Texture>()
+function roomTexture(key: string, make: () => Texture) {
+  let template = paperTextures.get(key)
+  if (!template) {
+    template = make()
+    paperTextures.set(key, template)
+  }
+  return template.clone()
+}
 
 type At = [number, number, number]
 export type RoomProps = {
@@ -35,7 +45,6 @@ export type RoomProps = {
   onUnseal: () => void
   spinRequest: number
   onSpin: () => void
-  zone: number
   region: string
   regions: readonly string[]
   onRegion: (region: string) => void
@@ -115,7 +124,7 @@ const furnishings: Part[] = [
 ]
 
 function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick, onReady, onLeaf, record, onTurn, unsealed, onUnseal, paper, pages }: RoomProps & {
-  index: number; topic: string; leaves: Texture; paper: { left: Texture; right: Texture }; pages: { left: PlaneGeometry; right: PlaneGeometry }
+  index: number; topic: string; leaves: Texture; paper?: { left: Texture; right: Texture }; pages?: { left: PlaneGeometry; right: PlaneGeometry }
 }) {
   const out = useRef<Group>(null)
   const hinge = useRef<Group>(null)
@@ -129,10 +138,13 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
   }), [])
   const state = useRef({ cover: 0, transport: 0, release: 0, sent: false })
   const isOpen = active === topic
+  const [hasOpened, setHasOpened] = useState(false)
+  useEffect(() => { if (isOpen && unsealed) setHasOpened(true) }, [isOpen, unsealed])
   const isHovered = hover === topic && active === null
   const textures = useMemo(() => ({
-    spine: bookTexture(index, topic, 'spine'), cover: bookTexture(index, topic, 'cover'),
-    label: labelTexture(String(index + 1).padStart(2, '0'), 128, 64, { bg: '#d4a653', fg: '#54371f', size: 36 }),
+    spine: roomTexture(topic+'-spine', () => bookTexture(index, topic, 'spine')),
+    cover: roomTexture(topic+'-cover', () => bookTexture(index, topic, 'cover')),
+    label: roomTexture(topic+'-label', () => labelTexture(String(index + 1).padStart(2, '0'), 128, 64, { bg: '#d4a653', fg: '#54371f', size: 36 })),
   }), [index, topic])
   const bindings = useMemo(() => {
     const width = bookWidth + .018, back = -.017, face = .27, depth = face - back
@@ -160,22 +172,26 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
     } else {
       s.sent = false
       if (s.transport < .015 || still) s.release = 0
+      if (hasOpened && (s.cover < .015 || still)) setHasOpened(false)
     }
+    if (!isOpen && !isHovered && s.transport < .0001 && s.cover < .0001 && root.position.distanceToSquared(home) < .000001 && Math.abs(root.scale.x - shelfScale) < .0001) return
     const travelTarget = isOpen ? 1 : 0
     s.transport = still ? travelTarget : damp(s.transport, travelTarget, !isOpen && s.cover > .29 ? 2.6 : 7, dt)
     const opening = isOpen && unsealed && (still || (s.release > .31 && s.transport > .74))
     s.cover = still ? Number(opening) : damp(s.cover, Number(opening), opening ? 5 : 9, dt)
     if (s.cover > .998) s.cover = 1
     const base = isHovered ? 1.04 : 1
-    const pose = temp.held(camera as PerspectiveCamera, size, s.cover, still ? 0 : clock.elapsedTime, pointer)
+    const pose = s.transport > .0001 ? temp.held(camera as PerspectiveCamera, size, s.cover, still ? 0 : clock.elapsedTime, pointer) : null
     temp.to.copy(home).addScaledVector(hoverTravel, isHovered && !still ? 1 : 0)
     temp.rot.copy(temp.home)
-    temp.to.lerp(pose.p, s.transport)
-    temp.rot.slerp(pose.q, s.transport)
+    if (pose) {
+      temp.to.lerp(pose.p, s.transport)
+      temp.rot.slerp(pose.q, s.transport)
+    }
     const k = still ? 1 : 1 - Math.exp(-14 * dt)
     root.position.lerp(temp.to, k)
     root.quaternion.slerp(temp.rot, k)
-    root.scale.lerp(temp.scale.setScalar(shelfScale * base + (pose.scale - shelfScale * base) * s.transport), k)
+    root.scale.lerp(temp.scale.setScalar(shelfScale * base + ((pose?.scale ?? shelfScale * base) - shelfScale * base) * s.transport), k)
     // The reading hinge ends flatter than upstream so both printed pages have the same reading plane.
     cover.rotation.y = -Math.PI * s.cover
     cover.position.z = .235 - .049 * s.cover
@@ -229,9 +245,10 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
         <boxGeometry args={[bookWidth * .94, bookHeight * .945, .187]} />
         <meshStandardMaterial map={leaves} roughness={.91} />
       </mesh>
-      <mesh position={[.012, 0, .211]} geometry={pages.right}>
+      {hasOpened && pages && paper && <mesh position={[.012, 0, .211]} >
+        <primitive object={pages.right} attach="geometry" />
         <meshBasicMaterial map={paper.right} toneMapped={false} />
-      </mesh>
+      </mesh>}
       <group ref={hinge} position={[-hw, 0, .235]}>
         <mesh position={[hw, 0, 0]} receiveShadow>
           <boxGeometry args={[bookWidth, bookHeight, coverDepth]} />
@@ -241,19 +258,20 @@ function RoomBook({ index, topic, active, hover, still, leaves, onHover, onPick,
           <planeGeometry args={[bookWidth, bookHeight]} />
           <meshStandardMaterial map={textures.cover} roughness={.72} />
         </mesh>
-        <mesh position={[hw, 0, -coverDepth / 2 - .001]} rotation={[0, Math.PI, 0]} geometry={pages.left}>
+        {hasOpened && pages && paper && <mesh position={[hw, 0, -coverDepth / 2 - .001]} rotation={[0, Math.PI, 0]} >
+          <primitive object={pages.left} attach="geometry" />
           <meshBasicMaterial map={paper.left} toneMapped={false} />
-        </mesh>
+        </mesh>}
       </group>
       <mesh ref={band} geometry={bindings.ribbon}><meshStandardMaterial color={color} roughness={.65} /></mesh>
-      {bindings.halves.map((half, i) => <mesh key={i} ref={mesh => { wax.current[i] = mesh }} geometry={half}>
+      {bindings.halves.map((half, i) => <mesh key={i} ref={mesh => { wax.current[i] = mesh }} geometry={half} position={[.222, -.385, .287]}>
         <meshStandardMaterial color={index % 2 ? '#77342e' : '#843e24'} roughness={.55} />
       </mesh>)}
       {isOpen && !unsealed && <mesh position={[0, 0, .30]}
         onClick={e => { e.stopPropagation(); onUnseal() }}>
         <planeGeometry args={[bookWidth, bookHeight]} /><meshBasicMaterial visible={false} />
       </mesh>}
-      {isOpen && unsealed && <PaperTurn page={record} still={still} visible={state.current.sent} ink={paper.right} onTurn={onTurn} />}
+      {isOpen && unsealed && paper && <PaperTurn page={record} still={still} visible={state.current.sent} ink={paper.right} onTurn={onTurn} />}
     </group>
     <mesh position={[at[0], at[1] - bookHeight * shelfScale / 2 + .014, cabinetZ + .445]}>
       <planeGeometry args={[.17,.067]} /><meshBasicMaterial map={textures.label} />
@@ -299,53 +317,75 @@ function Daylight({ night, still }: Pick<RoomProps, 'night' | 'still'>) {
 function Room(props: RoomProps) {
   const { camera, size, invalidate, gl } = useThree()
   useEffect(() => useRoom.getState().setStill(props.still), [props.still])
-  const textures = useMemo(() => ({
-    wood: materialTexture('wood'), plaster: materialTexture('plaster'),
-    leaves: materialTexture('leaves'), stone: materialTexture('stone'),
-  }), [])
-  const paper = useMemo(() => ({ left: folioPaper('left'), right: folioPaper('right') }), [])
-  const pages = useMemo(() => ({ left: pageShape(true), right: pageShape(false) }), [])
-  useEffect(() => () => [...Object.values(textures), ...Object.values(paper), ...Object.values(pages)]
-    .forEach(resource => resource.dispose()), [textures, paper, pages])
+  const [details, setDetails] = useState(false)
   useEffect(() => {
-    setRoomCamera(camera as PerspectiveCamera, size.width, size.height, props.zone)
+    let next = 0
+    const frame = requestAnimationFrame(() => { next = requestAnimationFrame(() => setDetails(true)) })
+    return () => { cancelAnimationFrame(frame); cancelAnimationFrame(next) }
+  }, [])
+  const textures = useMemo(() => ({
+    wood: roomTexture('wood', () => materialTexture('wood')),
+    plaster: roomTexture('plaster', () => materialTexture('plaster')),
+    leaves: roomTexture('leaves', () => materialTexture('leaves')),
+    stone: roomTexture('stone', () => materialTexture('stone')),
+  }), [])
+  useEffect(() => () => Object.values(textures).forEach(texture => texture.dispose()), [textures])
+  const [paper, setPaper] = useState<{ left: Texture; right: Texture }>()
+  const [pages, setPages] = useState<{ left: PlaneGeometry; right: PlaneGeometry }>()
+  useEffect(() => {
+    if (!props.active || !props.unsealed || paper) return
+    setPaper({ left: roomTexture('folio-left', () => folioPaper('left')), right: roomTexture('folio-right', () => folioPaper('right')) })
+    setPages({ left: pageShape(true), right: pageShape(false) })
+  }, [props.active, props.unsealed, paper])
+  useEffect(() => () => {
+    if (paper && pages) [...Object.values(paper), ...Object.values(pages)].forEach(resource => resource.dispose())
+  }, [paper, pages])
+  useEffect(() => {
+    setRoomCamera(camera as PerspectiveCamera, size.width, size.height, 0)
     gl.shadowMap.needsUpdate = true
     invalidate()
-  }, [camera, size, invalidate, gl, props.zone])
+  }, [camera, size, invalidate, gl])
   return <>
     <color attach="background" args={['#d5b991']} />
     <Daylight night={props.night} still={props.still} />
     <Batch parts={furnishings} textures={textures} />
     <LightShaft night={props.night} still={props.still} />
     <group position={[cabinetX, 0, cabinetZ]}><Cabinet cols={cabinetColumns} rows={cabinetRows} /></group>
-    <group position={[cabinetX, 0, 0]}>
-      <Furnishings cabW={cabinetWidth} desk={new Vector3(deskAt[0] - cabinetX, deskAt[1], deskAt[2])} />
-    </group>
     <Desk at={deskAt} />
-    <group position={shelfSlot(7)}>
-      <mesh position={[0, -.48, .11]} castShadow>
-        <boxGeometry args={[.72,.076,.42]} /><meshStandardMaterial color="#513428" roughness={.87} />
-      </mesh>
-      {[-.22, .015, .24].map((x, i) => <mesh key={x} position={[x, -.29 - .03 * i, .09]}
-        rotation={[.66 + i * .44,.34,i * .47]} scale={[1,1.5,1]} castShadow>
-        <dodecahedronGeometry args={[.113,0]} />
-        <meshStandardMaterial color={['#a38045','#587650','#9c8981'][i]} metalness={.24} roughness={.51} flatShading />
-      </mesh>)}
-    </group>
+    {details && <Suspense fallback={null}>
+      <group position={[cabinetX, 0, 0]}><Furnishings cabW={cabinetWidth} /></group>
+      <Portraits {...portraitBounds}
+        pick={index => {
+          if (props.active) return
+          if (index === undefined) props.onMap()
+          else props.onPick(props.topics[index])
+        }} />
+      <RefreshRoomShadows />
+    </Suspense>}
     <Globe at={globeAt} region={props.region} regions={props.regions} onRegion={props.onRegion}
       onSpin={props.onSpin} spinRequest={props.spinRequest} still={props.still} />
-    <Portraits {...portraitBounds}
-      pick={index => {
-        if (props.active) return
-        if (index === undefined) props.onMap()
-        else props.onPick(props.topics[index])
-      }} />
     {props.topics.map((topic, index) => <RoomBook key={topic} topic={topic} index={index} leaves={textures.leaves} paper={paper} pages={pages} {...props} />)}
   </>
 }
 
+function RefreshRoomShadows() {
+  const { gl, invalidate } = useThree()
+  useEffect(() => {
+    gl.domElement.dataset.atlasDetails = 'ready'
+    gl.shadowMap.needsUpdate = true
+    invalidate()
+  }, [gl, invalidate])
+  return null
+}
+
 export default function RoomScene(props: RoomProps) {
-  return <Canvas className="atlas-canvas" aria-hidden="true" frameloop={props.still ? 'demand' : 'always'} fallback={null} shadows={{ type: PCFShadowMap, autoUpdate: false, needsUpdate: true }}
+  const [hidden, setHidden] = useState(() => document.hidden)
+  useEffect(() => {
+    const visibility = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', visibility)
+    return () => document.removeEventListener('visibilitychange', visibility)
+  }, [])
+  return <Canvas className="atlas-canvas" aria-hidden="true" frameloop={hidden ? 'never' : props.still ? 'demand' : 'always'} fallback={null} shadows={{ type: PCFShadowMap, autoUpdate: false, needsUpdate: true }}
     camera={{ near: .22, far: 55, fov: 32, position: [0, 3, 9.6] }}
     dpr={window.devicePixelRatio || 1}
     gl={{ antialias: true, toneMapping: ACESFilmicToneMapping, toneMappingExposure: .98 }}

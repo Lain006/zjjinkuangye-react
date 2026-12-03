@@ -1,3 +1,4 @@
+import { mapRegionLabel, taiwanAliases } from './geography.ts'
 import { randomUUID } from 'node:crypto'
 import type { Pool, PoolClient } from 'pg'
 import { applyRegistryChange, registryMetadata, RegistryValidation, VersionConflict, type RegistryChange } from './registry.ts'
@@ -83,14 +84,24 @@ function baseFilter(filters: Filters, status?: DocumentStatus) {
     WHERE e.document_id = documents.id AND e.term = ${param(filters.keyword)})`)
   if (filters.dateFrom) where.push(`publish_date >= ${param(filters.dateFrom)}::date`)
   if (filters.dateTo) where.push(`publish_date <= ${param(filters.dateTo)}::date`)
-  if (filters.q) {
+  if (filters.q && mapRegionLabel(filters.q) === '中国台湾') {
+    // A regional alias is exact metadata. In running text the English phrase also occurs in references to the PRC.
+    const textAliases = taiwanAliases.filter(label => label !== 'twn' && label !== 'republic of china')
+    where.push(`(lower(btrim(region)) = ANY(${param(taiwanAliases)}::text[]) OR EXISTS (
+      SELECT 1 FROM unnest(${param(textAliases)}::text[]) alias
+      WHERE strpos(lower(concat_ws(' ', title, original_title, summary, excerpt, analysis, source_name, ${topicColumn})), alias) > 0))`)
+  } else if (filters.q) {
     const terms = param(filters.q.toLowerCase().split(/\s+/))
     where.push(`NOT EXISTS (SELECT 1 FROM unnest(${terms}::text[]) term
       WHERE strpos(lower(concat_ws(' ', title, original_title, summary, excerpt, analysis, source_name, region, category, ${topicColumn})), term) = 0)`)
   }
   const dimensions = {
     topic: filters.topic ? `resolved_topic = ${param(filters.topic)}` : 'TRUE',
-    region: filters.region ? `region = ${param(filters.region)}` : 'TRUE',
+    region: filters.region
+      ? mapRegionLabel(filters.region) === '中国台湾'
+        ? `lower(btrim(region)) = ANY(${param(taiwanAliases)}::text[])`
+        : `region = ${param(filters.region)}`
+      : 'TRUE',
     category: filters.category ? `category = ${param(filters.category)}` : 'TRUE',
     source_type: filters.sourceType ? `source_type = ${param(filters.sourceType)}` : 'TRUE',
   }
@@ -163,6 +174,18 @@ export async function getAnalytics(pool: Pool, filters: Filters): Promise<Analyt
     FROM filtered`, values)
   const row = result.rows[0]
   return { ...row, latestCollectedAt: row.latestCollectedAt && new Date(row.latestCollectedAt).toISOString() }
+}
+
+export async function getAtlasGeography(pool: Pool, filters: Filters) {
+  const { values, topicColumn, where, dimensions } = baseFilter(filters, 'published')
+  const { region, category, topic, source_type: sourceType } = dimensions
+  const result = await pool.query<{ region: string; topic: string; count: number }>(`WITH base AS (
+    SELECT region, category, source_type, ${topicColumn} AS resolved_topic FROM documents WHERE ${where}
+  )
+  SELECT region, resolved_topic AS topic, count(*)::int AS count FROM base
+  WHERE ${region} AND ${category} AND ${topic} AND ${sourceType}
+  GROUP BY region, resolved_topic ORDER BY region, resolved_topic`, values)
+  return result.rows
 }
 
 export async function getDocument(pool: Pool, id: string, publishedOnly: boolean): Promise<Document | null> {

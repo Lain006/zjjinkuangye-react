@@ -199,13 +199,13 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   resize()
 
   return {
-    go(next:RegionView,index=0){
+    go(next:RegionView,index=0,immediate=false){
       view=next
       const now=performance.now()
       move(now)
       const goal=destination(next,index)
       const atGoal=pose.yaw===goal.yaw&&pose.pitch===goal.pitch&&pose.range===goal.range&&pose.fov===goal.fov&&pose.target.equals(goal.target)
-      if(reduced||atGoal){pose=goal;transition=undefined}
+      if(immediate||reduced||atGoal){pose=goal;transition=undefined}
       else transition={start:now,duration:next==='survey'?1420:1850,from:pose,to:goal}
       invalidate()
     },
@@ -219,9 +219,10 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
       if(value&&transition){pose=transition.to;transition=undefined}
       invalidate()
     },
-    setPaint(value:boolean){
+    setPaint(value:boolean,immediate=false){
       washTarget=value?1:0
-      if(value&&!reduced&&pigment===undefined){
+      if(immediate)wash=washTarget
+      if(value&&!immediate&&!reduced&&pigment===undefined){
         pigment=createWetPaint(renderer,ground,target)
         if(pigment)overlay.add(pigment.points)
       }

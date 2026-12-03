@@ -9,7 +9,7 @@ import type { ErrorRequestHandler, Request, RequestHandler, Response } from 'exp
 import type { Pool } from 'pg'
 import { z } from 'zod'
 import { createRateLimit, sessions } from './auth.ts'
-import { IncompletePublication, createDocument, getAnalytics, getAtlasRisk, getAtlasRiskRecord, getDocument, importDocuments, listAudit, listDocuments, reviseDocument } from './documents.ts'
+import { IncompletePublication, createDocument, getAnalytics, getAtlasGeography, getAtlasRisk, getAtlasRiskRecord, getDocument, importDocuments, listAudit, listDocuments, reviseDocument } from './documents.ts'
 import { registryChange, registryMetadata, RegistryValidation, VersionConflict } from './registry.ts'
 import { collectDraft, sources } from './intake.ts'
 import { adminListQuery, auditQuery, analyticsQuery, documentId, documentInput, documentPatch, listQuery } from './model.ts'
@@ -148,6 +148,9 @@ export function createApp(options: AppOptions) {
   })
   api.get('/research', async (_request, response) => {
     response.json(await getResearchIndex(pool))
+  })
+  api.get('/atlas/geography', async (request, response) => {
+    response.json(await getAtlasGeography(pool, analyticsQuery.parse(request.query)))
   })
   api.get('/atlas/risk', async (request, response) => {
     response.json(await getAtlasRisk(pool, analyticsQuery.parse(request.query)))

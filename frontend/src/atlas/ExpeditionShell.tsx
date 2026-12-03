@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
 import { BookOpen, Compass, Pause, Play, X } from 'lucide-react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { toggleStageMotion, useStageMotion } from '../stageMotion'
 import { journalSpaces } from '../expeditionJournal/spaces'
 import '@fontsource-variable/newsreader'
@@ -26,6 +26,8 @@ export default function ExpeditionShell({ surface, position, tools, mapTo = '/ma
   const motion = useStageMotion()
   const location = useLocation()
   const navigate = useNavigate()
+  const navigation = useNavigationType()
+  const resume = Boolean(location.state?.archiveReturn) || (navigation === 'POP' && location.key !== 'default')
   const stage = useRef<HTMLDivElement>(null)
   const departure = useRef<Animation>(null)
   const dialog = useRef<HTMLDialogElement>(null)
@@ -70,17 +72,17 @@ export default function ExpeditionShell({ surface, position, tools, mapTo = '/ma
 
   const dock = tools && <div className="expedition-dock">{tools}</div>
   const motionLabel = motion === 'reduced' ? '已减少动效' : motion === 'paused' ? '播放全站动效' : '暂停全站动效'
-  return <div className="expedition-shell" data-surface={surface} data-motion={motion}>
+  return <div className="expedition-shell" data-surface={surface} data-motion={motion} data-resume={resume}>
     <div className="expedition-frame" aria-hidden>
       <i /><i /><i /><i />
     </div>
-    <div className="expedition-inscription">
+    {surface !== 'room' && <div className="expedition-inscription">
       <Link className="expedition-brand" to="/">
         <span className="expedition-seal"><Compass aria-hidden size={24} strokeWidth={1.1} /></span>
         <span><strong>Expedition Atlas</strong><small>紫金矿业 · 地质勘探图鉴</small></span>
       </Link>
       <span className="expedition-location" aria-label="当前位置">{position}</span>
-    </div>
+    </div>}
     <div className="expedition-controls">
       <button className="expedition-motion" type="button" aria-label={motionLabel} title={motionLabel}
         disabled={motion === 'reduced'} onClick={toggleStageMotion}>

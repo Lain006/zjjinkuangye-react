@@ -1,11 +1,12 @@
-import { useEffect, useEffectEvent, useRef, useState, type PointerEvent as ReactPointer } from 'react'
-import { useNavigationType, useSearchParams } from 'react-router-dom'
-import { type Analytics, type DocumentList, useApi, withQuery } from '../../api'
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointer } from 'react'
+import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
+import { type Analytics, type DocumentList, type Tally, useApi, withQuery } from '../../api'
 import { useStageMotion } from '../../stageMotion'
 import type { AtlasScene } from '../terrain/geographic/atlasScene'
-import { atlasPoint, sites, type AtlasSite, type AtlasView, type GeoPoint } from './catalogue'
+import { atlasPoint, mapRegionLabel, sites, type AtlasSite, type AtlasView, type GeoPoint } from './catalogue'
 import { EvidenceDesk, evidenceParams, type EvidenceFilter } from './EvidenceDesk'
 import { WorldPlate } from './WorldPlate'
+import { documentRelations, type RegionTopic } from './documentRelations'
 import { atlasRelations, type AtlasRelation } from './relations'
 import type { AtlasRisk } from './risk'
 import geographicNotices from '../../../reference/mining-atlas/GEOGRAPHY-NOTICES.md?url'
@@ -20,20 +21,33 @@ function readFilters(query:URLSearchParams,siteRegion?:string):EvidenceFilter{
   const year=query.get('year')??''
   const formerYear=/^[1-9]\d{3}$/.test(year)?year:''
   return {
-    q:(query.get('q')??'').slice(0,160),region:(query.get('region')??siteRegion??'').slice(0,80),
+    q:(query.get('q')??'').slice(0,160),region:mapRegionLabel((query.get('region')??siteRegion??'').slice(0,80)),
     topic:(query.get('topic')??'').slice(0,80), category:(query.get('category')??'').slice(0,80),sourceType:(query.get('sourceType')??'').slice(0,80),
     dateFrom:query.get('dateFrom')??(formerYear?formerYear+'-01-01':''),
     dateTo:query.get('dateTo')??(formerYear?formerYear+'-12-31':''),
   }
 }
 
+function localizeTallies(tallies: readonly Tally[]) {
+  const counts = new Map<string, number>()
+  for (const { label: raw, count } of tallies) {
+    const label = mapRegionLabel(raw)
+    counts.set(label, (counts.get(label) ?? 0) + count)
+  }
+  return Array.from(counts, ([label, count]) => ({ label, count }))
+}
+
 export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   const [query,setQuery]=useSearchParams()
   const navigationType=useNavigationType()
+  const location=useLocation()
   const selection=sites.find(candidate=>candidate.id===query.get('site'))
   const site=selection??firstSite
   const explicitView=query.get('view')
   const view:AtlasView=explicitView==='world'?'world':explicitView==='field'?'field':explicitView==='survey'||selection?'survey':'world'
+  const returning=Boolean(location.state?.archiveReturn)||(navigationType==='POP'&&location.key!=='default')
+  const restoreScene=useRef(view!=='world'&&returning)
+  const restorePaint=useRef(view==='field'&&returning)
   const filter=readFilters(query,view!=='world'?selection?.region:undefined)
   const page=/^[1-9]\d{0,5}$/.test(query.get('page')??'')?Number(query.get('page')):1
   const selected=query.get('record')??''
@@ -54,6 +68,8 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   const scene=useRef<AtlasScene|null>(null)
   const lastHover=useRef(0)
   const drag=useRef<{x:number;y:number;distance:number}|null>(null)
+  const touches=useRef(new Map<number,{x:number;y:number}>())
+  const usedPinch=useRef(false)
   const ready=load?.site===site.id?load.status:'loading'
   const canExplore=ready==='ready'
   const requested=view!=='world'||load?.site===site.id
@@ -62,9 +78,14 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   const geography=useApi<Analytics>(withQuery('/analytics',evidenceParams({...filter,region:''})))
   const mapRisk=useApi<AtlasRisk>(withQuery('/atlas/risk',evidenceParams({...filter,region:''})))
   const deskRisk=useApi<AtlasRisk>(withQuery('/atlas/risk',evidenceParams(filter)))
-  const displayed=geography.status==='ready'?geography.data.regions:[]
+  const relationStats=useApi<RegionTopic[]>(withQuery('/atlas/geography',evidenceParams({...filter,region:''})))
+  const relationRows=relationStats.status==='ready'?relationStats.data:undefined
+  const documentLinks=useMemo(()=>documentRelations(relationRows??[]),[relationRows])
+  const relationId=query.get('documentRelation')??''
+  const documentLink=documentLinks.find(item=>item.id===relationId)
+  const displayed=geography.status==='ready'?localizeTallies(geography.data.regions):[]
   const total=geography.status==='ready'?(filter.region?displayed.find(item=>item.label===filter.region)?.count??0:geography.data.total):null
-  const allRegions=all.status==='ready'?all.data.regions:displayed
+  const allRegions=all.status==='ready'?localizeTallies(all.data.regions):displayed
   const regions=allRegions.map(item=>({...item,count:displayed.find(row=>row.label===item.label)?.count??0}))
   const yearSummary=all.status==='ready'?all.data:undefined
 
@@ -86,6 +107,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   useEffect(()=>{
     setPin(null)
     drag.current=null
+    touches.current.clear()
   },[site.id])
   useEffect(()=>{setHover(null)},[site.id,view])
 
@@ -140,12 +162,13 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
     if(!canExplore)return
     const engine=scene.current
     engine?.show(view!=='world')
-    if(view!=='world')engine?.go(view,angle)
+    if(view!=='world'){engine?.go(view,angle,restoreScene.current);restoreScene.current=false}
     else engine?.mark(null)
   },[canExplore,view,angle])
   useEffect(()=>{
     if(!canExplore)return
-    scene.current?.setPaint(view==='field'&&paint)
+    scene.current?.setPaint(view==='field'&&paint,restorePaint.current)
+    restorePaint.current=false
   },[canExplore,paint,view])
 
   const advanceTour=useEffectEvent(()=>{
@@ -162,7 +185,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   },[tour,canExplore,motion])
 
   function updateFilter(patch:Partial<EvidenceFilter>,replace=false){
-    updateRoute({...patch,page:'',record:'',
+    updateRoute({...patch,page:'',record:'',documentRelation:'',
       ...(patch.dateFrom!==undefined||patch.dateTo!==undefined?{year:''}:{})},replace)
   }
   function clearReadout(){
@@ -179,25 +202,37 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   function openSite(next:AtlasSite){
     setTour(0)
     clearReadout()
-    updateRoute({site:next.id,view:'survey',region:next.region,paint:'',angle:'',relation:'',page:'',record:''})
+    updateRoute({site:next.id,view:'survey',region:next.region,paint:'',angle:'',relation:'',documentRelation:'',page:'',record:''})
   }
   function handleStartTour(){
     if(tour){setTour(0);scene.current?.holdFlight();return}
     clearReadout()
-    updateRoute({site:site.id,view:'survey',region:site.region,desk:'',paint:'',angle:'',record:'',relation:'',page:''})
+    updateRoute({site:site.id,view:'survey',region:site.region,desk:'',paint:'',angle:'',record:'',relation:'',documentRelation:'',page:''})
     setTour(1)
   }
   function pickRegion(region:string){
-    updateRoute({region,desk:'1',relation:'',page:'',record:''})
+    updateRoute({region,desk:'1',relation:'',documentRelation:'',page:'',record:''})
   }
   function closeIndex(){
-    updateRoute({desk:'',record:'',relation:''})
+    updateRoute({desk:'',record:'',relation:'',documentRelation:''})
     indexButton.current?.focus()
   }
   function openRelation(value:AtlasRelation){
-    updateRoute({desk:'1',relation:value.id})
+    updateRoute({desk:'1',relation:value.id,documentRelation:''})
   }
   function pointerMove(event:ReactPointer<HTMLCanvasElement>){
+    if(event.pointerType==='touch'){
+      const pointers=touches.current
+      const prior=pointers.get(event.pointerId)
+      const other=[...pointers].find(([id])=>id!==event.pointerId)?.[1]
+      if(prior)pointers.set(event.pointerId,{x:event.clientX,y:event.clientY})
+      if(prior&&other){
+        const before=Math.hypot(prior.x-other.x,prior.y-other.y)
+        const next=Math.hypot(event.clientX-other.x,event.clientY-other.y)
+        if(before>0&&next>0){setTour(0);scene.current?.zoom(Math.log(before/next)/.0017)}
+        return
+      }
+    }
     if(drag.current&&view==='field'){
       const dx=event.clientX-drag.current.x,dy=event.clientY-drag.current.y
       drag.current={x:event.clientX,y:event.clientY,distance:drag.current.distance+Math.abs(dx)+Math.abs(dy)}
@@ -213,17 +248,12 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   }
   function pointerUp(event:ReactPointer<HTMLCanvasElement>){
     const wasDrag=(drag.current?.distance??0)>4
+    touches.current.delete(event.pointerId)
     drag.current=null
-    if(wasDrag)return
+    if(wasDrag||usedPinch.current)return
     const hit=scene.current?.hit(event.clientX,event.clientY)
     if(hit){setTour(0);setPin(hit);scene.current?.mark(hit)}
   }
-  function changeAngle(i:number){
-    setTour(0)
-    if(i===angle&&view==='field')scene.current?.go('field',i)
-    else updateRoute({angle:i?String(i):''})
-  }
-
   const readableSite=view!=='world'||(selection&&filter.region===selection.region)?site:undefined
   const field=view==='field'&&canExplore
   const regionShown=view!=='world'&&canExplore
@@ -256,12 +286,18 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
         tabIndex={regionShown?0:-1}
         onPointerDown={event=>{
           if(event.button!==0)return
+          if(event.pointerType==='touch'){
+            if(!touches.current.size)usedPinch.current=false
+            touches.current.set(event.pointerId,{x:event.clientX,y:event.clientY})
+            event.currentTarget.setPointerCapture(event.pointerId)
+            if(touches.current.size>1){usedPinch.current=true;drag.current=null;return}
+          }else usedPinch.current=false
           drag.current={x:event.clientX,y:event.clientY,distance:0}
-          if(view==='field')event.currentTarget.setPointerCapture(event.pointerId)
+          if(view==='field'&&event.pointerType!=='touch')event.currentTarget.setPointerCapture(event.pointerId)
         }}
         onPointerMove={pointerMove}
         onPointerLeave={()=>{setHover(null);if(view!=='field')drag.current=null}}
-        onPointerCancel={()=>{drag.current=null;setHover(null)}}
+        onPointerCancel={event=>{touches.current.delete(event.pointerId);drag.current=null;setHover(null)}}
         onPointerUp={pointerUp}
         onWheel={event=>{if(regionShown){setTour(0);scene.current?.zoom(event.deltaY)}}}
         onKeyDown={event=>{
@@ -274,8 +310,9 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
       <div className="atlas-world-wrap" inert={regionShown} aria-hidden={regionShown}
         style={{'--loupe-x':loupe.x/1296*100+'%','--loupe-y':loupe.y/540*100+'%'} as React.CSSProperties}>
         <WorldPlate regions={geography.status==='ready'?regions:[]} sites={sites} selected={filter.region}
-          risk={mapRisk.status==='ready'?mapRisk.data:undefined} motion={!reduced}
-          relations={atlasRelations} onRelation={openRelation} onSite={openSite} onRegion={pickRegion}/>
+          risk={mapRisk.status==='ready'?mapRisk.data:undefined} motion={!reduced&&view==='world'}
+          relations={documentLinks} relationId={relationId} search={filter.q}
+          onRelation={link=>updateRoute({documentRelation:link.id,relation:'',desk:'1',record:'',page:''})} onSite={openSite} onRegion={pickRegion}/>
       </div>
       <div className="atlas-engraved-frame" aria-hidden="true"/>
       {regionShown&&<div className="atlas-survey-grid" aria-hidden="true"/>}
@@ -300,7 +337,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
         <div className="atlas-coordinate">WGS84 · {pin||hover?'':'约 '}{formatCoordinate(scaleLabel.lat,'N','S')}{'  '}{formatCoordinate(scaleLabel.lon,'E','W')}</div>
       </>}
       {view==='world'&&<div className="atlas-map-legend">
-        <span><b>◇</b>可踏勘矿区</span><button onClick={()=>openRelation(atlasRelations[0])}>⋯ 股权投资关系</button>
+        <span><b>●</b>地区馆藏</span><span><b>⌁</b>共同主题</span><span><b>◇</b>可踏勘矿区</span>
         <details><summary>课程风险图例</summary><div className="atlas-risk-legend">
           <span data-risk="high">≥80</span><span data-risk="higher">60–79</span><span data-risk="medium">40–59</span>
           <span data-risk="lower">20–39</span><span data-risk="lowest">＜20</span><span data-risk="unassessed">未评估</span>
@@ -315,12 +352,9 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
         {field&&<button type="button" aria-pressed={paint} onClick={()=>{setTour(0);updateRoute({paint:paint?'':'1'})}}>{paint?'回到版画':'铺开彩色地景'}</button>}
         <button type="button" aria-pressed={Boolean(tour)} onClick={handleStartTour} disabled={ready==='failed'||motion==='paused'}>{tour?'手动接管':'引导踏勘'}</button>
       </div>
-      {field&&<div className="atlas-viewpoints" role="group" aria-label="地景观察点">
-        {site.viewpoints.map((point,i)=><button type="button" key={point.name} aria-pressed={angle===i} onClick={()=>changeAngle(i)}>{point.name}</button>)}
-      </div>}
       {view==='world'&&<div className="atlas-unmapped">
-        {all.status==='error'?<span role="alert">馆藏服务暂不可用。 <button onClick={()=>{all.retry();geography.retry();mapRisk.retry();deskRisk.retry()}}>重试</button></span>:
-          <button onClick={()=>updateRoute({desk:'1',relation:''})}>地区文献索引{allRegions.length>0?' · '+allRegions.length+' 个入档地区':''} ↗</button>}
+        {all.status==='error'?<span role="alert">馆藏服务暂不可用。 <button onClick={()=>{all.retry();geography.retry();mapRisk.retry();deskRisk.retry();relationStats.retry()}}>重试</button></span>:
+          <button onClick={()=>updateRoute({desk:'1',relation:'',documentRelation:''})}>地区文献索引{allRegions.length>0?' · '+allRegions.length+' 个入档地区':''} ↗</button>}
       </div>}
       <div className="atlas-provenance">{view==='world'?'Natural Earth · 地区点为文献索引':<>
         Copernicus GLO-30 · ESA WorldCover · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
@@ -330,6 +364,9 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
     {index&&<EvidenceDesk filter={filter} summary={yearSummary} regions={geography.status==='ready'?regions:undefined}
       sourceTypes={sources.status==='ready'?sources.data.facets.sourceTypes:[]}
       risk={deskRisk.status==='ready'?deskRisk.data:undefined} openRisk={query.get('risk')==='1'} relation={relation}
+      documentLink={documentLink} related={filter.region ? documentLinks.filter(link=>link.from===filter.region||link.to===filter.region) : []}
+      onRelation={link=>updateRoute({documentRelation:link.id,relation:'',record:'',page:''})}
+      onInvestment={()=>openRelation(atlasRelations[0])}
       site={readableSite} page={page} selected={selected} integrated={integrated} mapReturn={mapReturn}
       onFilter={updateFilter} onPage={value=>updateRoute({record:'',page:value===1?'':String(value)})}
       onSelected={record=>updateRoute({record,desk:'1'})} onClose={closeIndex}/>}

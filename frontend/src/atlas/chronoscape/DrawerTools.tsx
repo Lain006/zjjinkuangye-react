@@ -615,3 +615,10 @@ function Candle({ at }: { at: V3 }) {
     </group>
   );
 }
+
+
+export function DrawerContents({ kind }: { kind: DrawerKind }) {
+  return kind === "writing"
+    ? <DrawerBoard kind={kind} color="#5a2a22"><WritingTools /></DrawerBoard>
+    : <DrawerBoard kind={kind} color="#2f4a3a"><MeasureTools /></DrawerBoard>;
+}

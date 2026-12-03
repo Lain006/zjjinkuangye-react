@@ -17,8 +17,9 @@ function visibleTicks(years: number[], width: number, span: number) {
   return [...ticks, last]
 }
 
-export default function AtlasChronology({ scope, focus, from, to, onYear, onHover, onPick }: {
+export default function AtlasChronology({ scope, focus, from, to, onYear, onHover, onPick, onCatalogue }: {
   scope: string; focus: string | null; from: string; to: string
+  onCatalogue: () => void
   onYear: (year: string) => void; onHover: (topic: string | null) => void; onPick: (topic: string) => void
 }) {
   const result = useApi<Analytics>(withQuery('/analytics', new URLSearchParams(scope)))
@@ -66,6 +67,7 @@ export default function AtlasChronology({ scope, focus, from, to, onYear, onHove
         {!isYear && (from || to) && <option value="custom" disabled>自定义日期范围</option>}
         {years.map(year => <option key={year} value={year}>{year} 年 · {counts.get(year)} 条</option>)}
       </select>
+      <button className="atlas-action atlas-catalogue-trigger" type="button" onClick={onCatalogue}>馆藏目录</button>
     </div>
     <div className="atlas-era-track" ref={track}>
       {years.length > 0 ? <>

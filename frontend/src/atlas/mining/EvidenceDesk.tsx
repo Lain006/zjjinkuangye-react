@@ -1,7 +1,8 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { displayDate, publicSource, type Analytics, type ComplianceDocument, type DocumentList, type Tally, useApi, withQuery } from '../../api'
-import { regionPosition, type AtlasSite } from './catalogue'
+import { mapRegionLabel, regionPosition, type AtlasSite } from './catalogue'
+import type { DocumentRelation } from './documentRelations'
 import type { AtlasRelation } from './relations'
 import type { AtlasRisk, RiskRecord } from './risk'
 
@@ -46,7 +47,7 @@ function CourseRecord({record}:{record:RiskRecord}){
     <p>课程标签 · {record.level} · 四维得分 {record.score}</p>
     <p>{record.rationale}</p>
     <p>法律 {record.legal} · 财务 {record.financial} · 运营 {record.operational} · 声誉 {record.reputation}</p>
-    <small>旧编目 {record.originalRegion} / {record.originalCountry} · {record.originalPublishDate??'原日期未记录'} · 旧 ID {record.legacyId}</small>
+    <small>旧编目 {mapRegionLabel(record.originalRegion)} / {mapRegionLabel(record.originalCountry)} · {record.originalPublishDate??'原日期未记录'} · 旧 ID {record.legacyId}</small>
     {oldSource&&<p><a href={oldSource} target="_blank" rel="noreferrer">旧稿原始出处 ↗</a></p>}
   </>
 }
@@ -59,6 +60,10 @@ type EvidenceProps={
   risk:AtlasRisk|undefined
   openRisk:boolean
   relation:AtlasRelation|null
+  documentLink?:DocumentRelation
+  related:DocumentRelation[]
+  onRelation:(link:DocumentRelation)=>void
+  onInvestment:()=>void
   site:AtlasSite|undefined
   page:number
   selected:string
@@ -70,7 +75,7 @@ type EvidenceProps={
   onClose:()=>void
 }
 
-export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,relation,site,page,selected,integrated,mapReturn,onFilter,onPage,onSelected,onClose}:EvidenceProps){
+export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,relation,documentLink,related,onRelation,onInvestment,site,page,selected,integrated,mapReturn,onFilter,onPage,onSelected,onClose}:EvidenceProps){
   const typing=useRef(false)
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
@@ -86,7 +91,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,r
   const year=years.find(y=>filter.dateFrom===y+'-01-01'&&filter.dateTo===y+'-12-31')??''
   const regionOptions=regions??summary?.regions??[]
   const unlocated=regionOptions.filter(item=>!regionPosition(item.label))
-  const regionLabel=(item:Tally)=>regions?item.label+' · '+item.count+' 条':item.label
+  const regionLabel=(item:Tally)=>mapRegionLabel(item.label)+(regions?' · '+item.count+' 条':'')
   const tally=risk?.overall
   const riskNote=useRef<HTMLDetailsElement>(null)
   const riskReady=openRisk && Boolean(tally) && results.status==='ready'
@@ -95,7 +100,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,r
   },[riskReady])
   return <aside className="mining-evidence-desk" aria-label="证据索引">
     <header><div><span>FIELD REGISTER</span><h2 ref={heading} tabIndex={-1}>证据索引</h2></div><button onClick={onClose} aria-label="收起证据索引">关闭</button></header>
-    <label className="atlas-search">文献检索<input value={filter.q} maxLength={160} placeholder="标题、来源或正文关键词"
+    <label className="atlas-search">文献检索<input value={mapRegionLabel(filter.q)} maxLength={160} placeholder="标题、来源或正文关键词"
       onBlur={()=>{typing.current=false}}
       onChange={event=>{onFilter({q:event.target.value},typing.current);typing.current=true}}/></label>
     <div className="atlas-filter-row">
@@ -140,6 +145,29 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,r
         onClick={()=>onFilter({region:item.label})}>{regionLabel(item)}</button>)}
     </details>}
 
+    {documentLink && <section className="atlas-index-group" role="region" aria-label="文献关联依据">
+      <h3>{mapRegionLabel(documentLink.from)} ↔ {mapRegionLabel(documentLink.to)}</h3>
+      <p className="atlas-index-note">共同主题 {documentLink.themes.length} 个 · 涉及 {documentLink.count} 条已发布文献</p>
+      {documentLink.themes.map(theme => <div key={theme.topic} className="atlas-theme-evidence">
+        <strong>{theme.topic}</strong>
+        {[{region:documentLink.from,count:theme.fromCount},{region:documentLink.to,count:theme.toCount}].map(item=>{
+          const target=evidenceParams({...filter,region:item.region,topic:theme.topic})
+          target.set('catalog','1')
+          if(integrated)target.set('mapReturn',mapReturn)
+          const href=withQuery('/documents',target)
+          const label=mapRegionLabel(item.region)+' · '+item.count+' 条 ↗'
+          return integrated?<Link key={item.region} to={href}>{label}</Link>:<a key={item.region} href={href}>{label}</a>
+        })}
+      </div>)}
+    </section>}
+    {!documentLink && related.length>0 && <details className="atlas-index-group atlas-index-directory">
+      <summary>共同主题关联 · {related.length} 个地区</summary>
+      {related.map(link=><button key={link.id} type="button" onClick={()=>onRelation(link)}>
+        {mapRegionLabel(link.from===filter.region?link.to:link.from)} · {link.count} 条文献 ↗
+      </button>)}
+    </details>}
+    {!relation && <button className="atlas-investment-index" type="button" onClick={onInvestment}>已核实股权投资关系 ↗</button>}
+
     {relation&&<section className="atlas-index-group" aria-label="跨境业务关系">
       <h3>{relation.title}</h3>
       <p className="atlas-index-note">已核实股权投资 · {relation.date}</p>
@@ -159,7 +187,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,r
     </section>}
 
     <section aria-label="已发布馆藏文献" className="atlas-index-group">
-      <h3>{filter.region||'全部地区'} · 已发布馆藏</h3>
+      <h3>{mapRegionLabel(filter.region)||'全部地区'} · 已发布馆藏</h3>
       {results.status==='loading'&&<p role="status">查阅发布目录…</p>}
       {results.status==='error'&&<p role="alert">{results.message} <button onClick={results.retry}>重试</button></p>}
       {results.status==='ready'&&<>

@@ -4,6 +4,17 @@ import type { AtlasSite, GeoPoint } from './types'
 export const extent=23
 export const verticalExaggeration=1.65
 
+// Cache decoded pixels for these five fixed plates. Each renderer owns its textures and geometry.
+const rasters = new Map<string, ReturnType<typeof decodeRaster>>()
+function cachedRaster(url: string) {
+  let raster = rasters.get(url)
+  if (!raster) {
+    raster = decodeRaster(url).catch(error => { rasters.delete(url); throw error })
+    rasters.set(url, raster)
+  }
+  return raster
+}
+
 async function decodeRaster(url:string){
   const image=new Image()
   image.src=url
@@ -17,7 +28,7 @@ async function decodeRaster(url:string){
 }
 
 export async function loadGround(site:AtlasSite){
-  const [{packed,width,height},osm]=await Promise.all([decodeRaster(site.raster),decodeRaster(site.geography)])
+  const [{packed,width,height},osm]=await Promise.all([cachedRaster(site.raster),cachedRaster(site.geography)])
   if(osm.width!==width||osm.height!==height)throw new Error('Terrain raster dimensions differ')
   const data=new THREE.DataTexture(packed,width,height)
   const geography=new THREE.DataTexture(osm.packed,width,height)

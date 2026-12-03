@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import land from './assets/world-path.json'
 import countries from './assets/country-outlines.json'
-import { atlasPoint, regionPosition, type AtlasSite } from './catalogue'
+import { atlasPoint, mapRegionLabel, regionPosition, type AtlasSite } from './catalogue'
 import { type AtlasRisk, riskBand } from './risk'
-import type { AtlasRelation } from './relations'
+import type { DocumentRelation } from './documentRelations'
 import type { Tally } from '../../api'
 
 const WIDTH=1296,HEIGHT=540
@@ -19,7 +19,8 @@ const zoomAt=(old:typeof HOME,factor:number,x=WIDTH/2,y=HEIGHT/2)=>{
   const ratio=k/old.k
   return limit({k,x:x-(x-old.x)*ratio,y:y-(y-old.y)*ratio})
 }
-const countriesByName=[...countries].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'))
+const countryLabel = (place: Country) => mapRegionLabel(place.name, place.id)
+const countriesByName=[...countries].sort((a,b)=>countryLabel(a).localeCompare(countryLabel(b),'zh-CN'))
 type Country=typeof countries[number]
 const legacyPlaceNotes:Record<string,string>={
   BRA:'上学期巴西散点为示意定位，暂无可归属的项目坐标。',
@@ -30,13 +31,16 @@ const legacyPlaceNotes:Record<string,string>={
 const hasSite=(sites:readonly AtlasSite[],place:Country)=>sites.some(site=>site.countryCode===place.id)
 type WorldProps={
   regions:Tally[]; sites:readonly AtlasSite[]; selected:string; risk:AtlasRisk|undefined
-  relations:readonly AtlasRelation[]; motion:boolean
-  onSite:(site:AtlasSite)=>void; onRegion:(label:string)=>void; onRelation:(relation:AtlasRelation)=>void
+  relations:readonly DocumentRelation[]; motion:boolean; relationId:string; search:string
+  onSite:(site:AtlasSite)=>void; onRegion:(label:string)=>void; onRelation:(relation:DocumentRelation)=>void
 }
 
-export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,onRegion,onRelation}:WorldProps){
+export function WorldPlate({regions,sites,selected,risk,relations,motion,relationId,search,onSite,onRegion,onRelation}:WorldProps){
   const [pose,setPose]=useState(HOME)
   const [hover,setHover]=useState('')
+  const [activeRegion, setActiveRegion] = useState('')
+  const [activeArc, setActiveArc] = useState('')
+  const touches = useRef(new Map<number, { x: number; y: number }>())
   const [directory,setDirectory]=useState(false)
   const [country,setCountry]=useState<Country>()
   const sheet=useRef<HTMLDivElement>(null)
@@ -57,6 +61,16 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
     return ()=>element.removeEventListener('wheel',wheel)
   },[])
 
+  const fromRegion = activeRegion || selected
+  const focusRelation = relations.find(relation => relation.id === (activeArc || relationId))
+  const visibleRelations = relations.filter(relation =>
+    !fromRegion || relation.from === fromRegion || relation.to === fromRegion).slice(0, 4)
+  if (focusRelation && !visibleRelations.includes(focusRelation)) {
+    visibleRelations.splice(3, 1, focusRelation)
+  }
+  const arcReadout = relations.find(relation => relation.id === activeArc)
+  const regionReadout = regions.find(region => region.label === activeRegion)
+  const foundTaiwan=search && mapRegionLabel(search)==='中国台湾'
   const placeNote=country?legacyPlaceNotes[country.id]:undefined
   const lookup=new Map(risk?.regions.map(item=>[item.label,item]))
   const showCountry=(place:Country)=>{
@@ -71,6 +85,25 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
     if(place.id==='CHN'&&regions.some(item=>item.label==='中国'))onRegion('中国')
   }
   function move(event:PointerEvent<HTMLDivElement>){
+    const pointers = touches.current
+    const previous = pointers.get(event.pointerId)
+    if (previous && pointers.size === 2) {
+      const other = [...pointers].find(([id]) => id !== event.pointerId)?.[1]
+      if (other) {
+        const distance = Math.hypot(previous.x - other.x, previous.y - other.y)
+        const box = event.currentTarget.getBoundingClientRect()
+        const x = ((event.clientX + other.x) / 2 - box.left) / box.width * WIDTH
+        const y = ((event.clientY + other.y) / 2 - box.top) / box.height * HEIGHT
+        const dx = (event.clientX - previous.x) / 2 * WIDTH / box.width
+        const dy = (event.clientY - previous.y) / 2 * HEIGHT / box.height
+        if (distance > 0) setPose(value => zoomAt(limit({...value, x:value.x+dx, y:value.y+dy}),
+          Math.hypot(event.clientX - other.x, event.clientY - other.y) / distance, x, y))
+      }
+      pointers.set(event.pointerId, {x:event.clientX, y:event.clientY})
+      consumed.current=true
+      return
+    }
+    if (previous) pointers.set(event.pointerId, {x:event.clientX, y:event.clientY})
     const track=drag.current
     if(!track||track.id!==event.pointerId)return
     const dx=event.clientX-track.x,dy=event.clientY-track.y
@@ -87,16 +120,39 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
     return {visible:x>10&&x<WIDTH-10&&y>10&&y<HEIGHT-10,left:x/WIDTH*100+'%',top:y/HEIGHT*100+'%'}
   }
 
+  const release = (event: PointerEvent<HTMLDivElement>) => {
+    touches.current.delete(event.pointerId)
+    drag.current=null
+  }
   return <>
-    <div className="atlas-world-sheet" ref={sheet} onPointerDown={event=>{
+    <div className="atlas-world-sheet" ref={sheet} tabIndex={0} role="region" aria-label="全球文献地图"
+      onKeyDown={event=>{
+        if(event.target!==event.currentTarget)return
+        const key=event.key
+        const offset:Record<string, [number, number]>={ArrowLeft:[64,0],ArrowRight:[-64,0],ArrowUp:[0,54],ArrowDown:[0,-54]}
+        if (!(Object.hasOwn(offset,key) || ['+','=','-','Home'].includes(key))) return
+        event.preventDefault()
+        if(key==='Home')setPose(HOME)
+        else if(offset[key])setPose(value=>limit({...value,x:value.x+offset[key][0],y:value.y+offset[key][1]}))
+        else setPose(value=>zoomAt(value,key==='-'?1/1.22:1.22))
+      }} onPointerDown={event=>{
       if(event.button!==0)return
+      if(event.pointerType==='touch'){
+        touches.current.set(event.pointerId,{x:event.clientX,y:event.clientY})
+        if(touches.current.size>1){
+          event.currentTarget.setPointerCapture(event.pointerId)
+          consumed.current=true
+          drag.current=null
+          return
+        }
+      }
       consumed.current=false
       drag.current={x:event.clientX,y:event.clientY,id:event.pointerId,moved:false}
-    }} onPointerMove={move} onPointerUp={()=>{drag.current=null}} onPointerCancel={()=>{drag.current=null}}
+    }} onPointerMove={move} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}
        onPointerLeave={()=>setHover('')} onClickCapture={event=>{
          if(consumed.current&&event.detail!==0){event.preventDefault();event.stopPropagation();consumed.current=false}
        }}>
-      <svg className="atlas-world-map" viewBox="0 0 1296 540" aria-label="全球地理底图" role="img">
+      <svg className="atlas-world-map" viewBox="0 0 1296 540" aria-label="全球地理底图" role="group">
         <defs>
           <pattern id="atlas-land-ink" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(-37)">
             <path d="M 0 0 V 5" stroke="#51493a" strokeWidth=".75" opacity=".49"/>
@@ -104,9 +160,6 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
           <pattern id="atlas-sea-grid" width="21" height="21" patternUnits="userSpaceOnUse">
             <circle cx="1" cy="1" r=".64" fill="#675a41" opacity=".38"/>
           </pattern>
-          <marker id="atlas-investment-arrow" viewBox="0 0 10 8" refX="7" refY="4" markerWidth="5" markerHeight="5" orient="auto">
-            <path d="M1 1 8 4 1 7" fill="none" stroke="#794183" strokeWidth="1.1"/>
-          </marker>
         </defs>
         <rect x="1" y="1" width="1294" height="537" fill="url(#atlas-sea-grid)"/>
         <g transform={`translate(${pose.x} ${pose.y}) scale(${pose.k})`}>
@@ -116,9 +169,13 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
           </g>
           <path d={land} className="atlas-coasts" fillRule="evenodd"/>
           <path d={land} fill="url(#atlas-land-ink)" fillRule="evenodd" opacity=".70"/>
-          <g className="atlas-countries" aria-hidden="true">
+          <g className="atlas-countries">
             {countries.map(place=><path key={place.id} d={place.path} fillRule="evenodd"
-              data-visited={country?.id===place.id} onPointerEnter={()=>setHover(place.name)} onPointerLeave={()=>setHover('')}
+              data-visited={country?.id===place.id} data-place={place.id}
+              role={place.id==='TWN'?'button':undefined} tabIndex={place.id==='TWN'?0:undefined} aria-label={place.id==='TWN'?countryLabel(place):undefined}
+              onFocus={()=>setHover(countryLabel(place))} onBlur={()=>setHover('')}
+              onPointerEnter={()=>setHover(countryLabel(place))} onPointerLeave={()=>setHover('')}
+              onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();showCountry(place)}}}
               onClick={()=>showCountry(place)}/>)}
           </g>
           <g className="atlas-map-labels" aria-hidden="true">
@@ -127,14 +184,22 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
             <text x="851" y="431">I N D I A N &nbsp; O C E A N</text>
             <text x="454" y="472">S O U T H &nbsp; A T L A N T I C</text>
           </g>
-          {relations.map(relation=>{
-            const from=atlasPoint(relation.from),to=atlasPoint(relation.to)
-            const path=`M${from.x},${from.y} Q${(from.x+to.x)*.5},${Math.min(from.y,to.y)-72} ${to.x},${to.y}`
-            return <g key={relation.id} className="atlas-relation-track" data-motion={motion}
-              onClick={()=>onRelation(relation)} aria-hidden="true">
+          {visibleRelations.map((relation, index)=>{
+            const from=atlasPoint(regionPosition(relation.from)),to=atlasPoint(regionPosition(relation.to))
+            const span=Math.hypot(from.x-to.x,from.y-to.y)
+            const path=`M${from.x},${from.y} Q${(from.x+to.x)*.5},${Math.min(from.y,to.y)-Math.min(80,20+span*.11)-index*3} ${to.x},${to.y}`
+            const title=mapRegionLabel(relation.from)+' ↔ '+mapRegionLabel(relation.to)
+            const label=title+'，共同主题 '+relation.themes.length+' 个，涉及 '+relation.count+' 条文献'
+            return <g key={relation.id} className="atlas-document-arc" data-motion={motion} data-active={activeArc===relation.id||relationId===relation.id}
+              data-relation={relation.id} role="button" tabIndex={0} aria-label={label}
+              onFocus={()=>setActiveArc(relation.id)} onBlur={()=>setActiveArc('')}
+              onPointerEnter={()=>setActiveArc(relation.id)} onPointerLeave={()=>setActiveArc('')}
+              onClick={()=>onRelation(relation)} onKeyDown={event=>{
+                if(event.key==='Enter'||event.key===' '){event.preventDefault();onRelation(relation)}
+              }}>
               <path className="atlas-relation-hit" d={path}/>
-              <path className="atlas-relation-line" d={path} markerEnd="url(#atlas-investment-arrow)"/>
-              <path className="atlas-relation-trace" d={path}/>
+              <path className="atlas-document-line" d={path}/>
+              <path className="atlas-document-flow" d={path} pathLength="100" style={{animationDelay:`${-index*.9}s`}}/>
             </g>
           })}
         </g>
@@ -142,14 +207,16 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
       <div className="atlas-world-pins">
         {regions.map(region=>{
           const point=regionPosition(region.label)
-          if(!point)return null
+          if(!point || !region.count)return null
           const {visible,left,top}=anchor(point)
           if(!visible)return null
           const tally=lookup.get(region.label)
           return <button key={region.label} className="atlas-region-pin" data-selected={selected===region.label} data-region={region.label}
             data-risk={riskBand(tally?.mapIndex)} style={{left,top}} onClick={()=>onRegion(region.label)}
-            aria-label={'查看'+region.label+'文献，'+region.count+'条'}>
-            <span>{region.label} <b>{region.count}</b></span></button>
+            onPointerEnter={()=>setActiveRegion(region.label)} onPointerLeave={()=>setActiveRegion('')}
+            onFocus={()=>setActiveRegion(region.label)} onBlur={()=>setActiveRegion('')}
+            aria-label={'查看'+mapRegionLabel(region.label)+'文献，'+region.count+'条'}>
+            <span>{mapRegionLabel(region.label)} <b>{region.count}</b></span></button>
         })}
         {sites.filter((site,i)=>!sites.slice(0,i).some(other=>
           Math.hypot(site.point.lon-other.point.lon,site.point.lat-other.point.lat)<.8)).map(site=>{
@@ -160,38 +227,28 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
         })}
       </div>
     </div>
-    <div className="atlas-mobile-locations atlas-mobile-sites" role="group" aria-label="可踏勘矿区">
-      {sites.slice(0,2).map(site=><button key={site.id} type="button" onClick={()=>onSite(site)}>{site.label} ↗</button>)}
-    </div>
+    {(arcReadout || regionReadout || hover || foundTaiwan || country?.id==='TWN') && <div className="atlas-map-slip" role="status">
+      {arcReadout ? <>
+        <strong>{mapRegionLabel(arcReadout.from)} ↔ {mapRegionLabel(arcReadout.to)}</strong>
+        <span>共同主题 · {arcReadout.themes.map(theme=>theme.topic).join('、')} · {arcReadout.count} 条文献</span>
+        <span>点击墨线核对文献 ↗</span>
+      </> : regionReadout ? <>
+        <strong>{mapRegionLabel(regionReadout.label)} · {regionReadout.count} 条文献</strong>
+        <span>点击地区打开馆藏 ↗</span>
+      </> : <strong>{hover||(foundTaiwan?'中国台湾':countryLabel(country!))}</strong>}
+    </div>}
     <div className="atlas-mobile-locations atlas-mobile-regions" role="group" aria-label="地图馆藏地区">
-      {regions.filter(region=>regionPosition(region.label)).map(region=><button key={region.label} type="button"
+      {regions.filter(region=>region.count && regionPosition(region.label)).map(region=><button key={region.label} type="button"
         data-risk={riskBand(lookup.get(region.label)?.mapIndex)} onClick={()=>onRegion(region.label)}>
-        {region.label} · {region.count}
+        {mapRegionLabel(region.label)} · {region.count}
       </button>)}
-    </div>
-    <div className="atlas-map-instruments">
-      <div className="atlas-country-readout" role="status">{hover||country?.name||'全球测绘'}{
-        !hover&&country&&country.id!=='CHN'?' · 无独立国家编目':''}
-      </div>
-      <label><span>选国家或地区</span><select aria-label="选国家或地区" value={country?.id??''}
-        onChange={event=>{
-          const place=countries.find(value=>value.id===event.target.value)
-          consumed.current=false
-          if(place)showCountry(place)
-        }}>
-        <option value="" disabled>国家／地区</option>
-        {countriesByName.map(place=><option key={place.id} value={place.id}>{place.name}</option>)}
-      </select></label>
-      <button aria-label="放大全球地图" onClick={()=>setPose(value=>zoomAt(value,1.33))} disabled={pose.k>=6}>＋</button>
-      <button aria-label="缩小全球地图" onClick={()=>setPose(value=>zoomAt(value,1/1.33))} disabled={pose.k<=1}>−</button>
-      <button aria-label="复位全球地图" onClick={()=>{setPose(HOME);setCountry(undefined);setDirectory(false)}}>复位</button>
     </div>
     <div className="atlas-site-register">
       <button type="button" aria-controls="atlas-site-register-list" aria-expanded={directory}
         onClick={()=>setDirectory(value=>!value)}>踏勘目录 · {sites.length} 处</button>
       <div id="atlas-site-register-list" hidden={!directory}>
-        {placeNote&&<section className="atlas-site-register-note" aria-label={country?.name}>
-          <h2>{country?.name}</h2>
+        {placeNote&&<section className="atlas-site-register-note" aria-label={country && countryLabel(country)}>
+          <h2>{country && countryLabel(country)}</h2>
           <p>{placeNote}</p>
           {country?.id==='IDN'&&<a href="https://www.vale.com/w/pt-sustainable-ev-industry" target="_blank" rel="noreferrer">波马拉项目原始披露 ↗</a>}
           <button type="button" onClick={()=>onRegion(country?.id==='IDN'&&regions.some(item=>item.label==='东南亚')?'东南亚':'')}>
@@ -200,8 +257,8 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,onSite,
         </section>}
         {!placeNote&&countriesByName.filter(place=>hasSite(sites,place))
           .filter(place=>!country||!hasSite(sites,country)||place.id===country.id)
-          .map(place=><section key={place.id} aria-label={place.name}>
-            <h2>{place.name}</h2>
+          .map(place=><section key={place.id} aria-label={countryLabel(place)}>
+            <h2>{countryLabel(place)}</h2>
             {sites.filter(site=>site.countryCode===place.id).map(site=><button key={site.id}
               type="button" onClick={()=>onSite(site)}>{site.label} <span aria-hidden="true">↗</span></button>)}
           </section>)}
