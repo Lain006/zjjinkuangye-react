@@ -7,10 +7,21 @@ export interface Clip { doc: string; passage: string; text: string }
 export type View = 'read' | 'compare' | 'report'
 export interface Origin { question: string; quote: Clip; term: string }
 export interface Field { q: string; a: string; b: string; view: View; clips: Clip[]; origin?: Origin }
+export function entryScope() {
+  const p=new URLSearchParams(location.search)
+  return {term:p.get('term')||undefined,pair:p.get('pair')||undefined,doc:p.get('doc')||undefined}
+}
+export function sessionKey(question:string) { return JSON.stringify([question,entryScope()]) }
+export function savedSelection(q:string):Clip|null {
+  try {
+    const c=JSON.parse(sessionStorage.getItem('lens-selection/'+sessionKey(q))??'null')
+    return c && typeof c.doc==='string' && typeof c.passage==='string' && typeof c.text==='string'?c:null
+  }catch{return null}
+}
 export function storedClips(question: string): Clip[] {
   let clips: Clip[] = []
   try {
-    const data: unknown = JSON.parse(sessionStorage.getItem('atlas-lens/quotes/' + question) || '[]')
+    const data: unknown = JSON.parse(sessionStorage.getItem('atlas-lens/quotes/' + (Object.values(entryScope()).some(Boolean)?sessionKey(question):question)) || '[]')
     if (Array.isArray(data)) clips = data.filter((x):x is Clip => x && typeof x.doc==='string' && typeof x.passage==='string' && typeof x.text==='string').slice(0,12)
   } catch { /* The reading desk also works without storage. */ }
   return clips
@@ -18,10 +29,12 @@ export function storedClips(question: string): Clip[] {
 export function readField(): Field {
   const params = new URLSearchParams(location.search)
   const view = params.get('view') || ''
-  const clips = storedClips(params.get('q') || initialQuestion)
+  const scope=entryScope()
+  const question=params.get('q')||[scope.term,scope.pair].filter(Boolean).join('与')||initialQuestion
+  const clips = storedClips(question)
   const origin: unknown = history.state?.lensOrigin
   const from = isOrigin(origin) ? origin : undefined
-  return {origin: from, q: (params.get('q') || initialQuestion).slice(0,500), a:params.get('a')||'', b:params.get('b')||'', view: view==='compare'||view==='report'? view : 'read', clips}
+  return {origin: from, q: question.slice(0,500), a:params.get('a')||'', b:params.get('b')||'', view: view==='compare'||view==='report'? view : 'read', clips}
 }
 function isOrigin(value: unknown): value is Origin {
   if (!value || typeof value !== 'object' || !('question' in value) || !('term' in value) || !('quote' in value)) return false
@@ -32,6 +45,7 @@ function isOrigin(value: unknown): value is Origin {
 }
 export function persist(next: Field, push = false) {
   const p = new URLSearchParams({q: next.q})
+  for(const [k,v] of Object.entries(entryScope()))if(v)p.set(k,v)
   if(next.a) p.set('a',next.a)
   if(next.b) p.set('b',next.b)
   if(next.view !== 'read') p.set('view',next.view)
@@ -41,7 +55,7 @@ export function persist(next: Field, push = false) {
     if(push) history.pushState(routeState,'',url)
     else history.replaceState(routeState,'',url)
   }
-  try {sessionStorage.setItem('atlas-lens/quotes/' + next.q,JSON.stringify(next.clips))} catch { /* Optional session persistence. */ }
+  try {sessionStorage.setItem('atlas-lens/quotes/' + (Object.values(entryScope()).some(Boolean)?sessionKey(next.q):next.q),JSON.stringify(next.clips))} catch { /* Optional session persistence. */ }
 }
 export function verifyClips(inquiry: Investigation, clips: Clip[]) {
   return clips.flatMap(clip=>{
@@ -57,7 +71,8 @@ export function catalogueLink(doc:EvidenceDocument, term?:string) {
     p.set('keyword',term)
     p.set('researchReturn','/research?'+new URLSearchParams({term}))
   }
-  return 'http://127.0.0.1:3051/documents?'+p
+  p.set('lensReturn','/reference/evidence-lens/'+location.search)
+  return '/documents?'+p
 }
 export function safeSource(url:string) {
   try {const u=new URL(url);return /^https?:$/.test(u.protocol)?u.href:undefined} catch {return undefined}

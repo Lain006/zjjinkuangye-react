@@ -7,7 +7,7 @@ import {build} from 'esbuild'
 
 const compiled=await build({entryPoints:['frontend/src/evidenceLens/retrieval.ts'],platform:'node',format:'esm',bundle:true,write:false})
 const {investigate}=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].contents).toString('base64'))
-const base='http://127.0.0.1:3051/api/v1'
+const base=process.env.LENS_API_BASE||'http://127.0.0.1:3051/api/v1'
 const signal=()=>AbortSignal.timeout(15000)
 const ask=question=>investigate(question,signal(),base)
 const api=async path=>{

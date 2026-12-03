@@ -6,43 +6,50 @@ import '../atlas/tokens.css'
 import './lens.css'
 import { SourcePlate } from './SourcePlate'
 import { Collation, Manuscript } from './Collation'
-import { investigate } from './retrieval'
+import { investigate, scopeEvidence } from './retrieval'
 import type { Investigation } from './types'
-import { storedClips, letter, openQuestions, persist, readField, sameSelection, verifyClips, type Field, type Origin, type Clip } from './folio'
+import { sessionKey, savedSelection, entryScope, storedClips, letter, openQuestions, persist, readField, sameSelection, verifyClips, type Field, type Origin, type Clip } from './folio'
 import azurite from '../expeditionJournal/art/prints/azurite.webp'
+
+import { useStageMotion } from '../stageMotion'
+import { useStudy, messages } from './useStudy'
 
 type Load = {q:string; phase:'loading'} | {q:string;phase:'error';message:string} | {q:string;phase:'ready';data:Investigation}
 function App(){
   const [field,setField]=useState(readField)
   const [input,setInput]=useState(field.q),[refresh,setRefresh]=useState(0)
   const [state,setState]=useState<Load>({q:field.q,phase:'loading'})
-  const [choice,setChoice]=useState<Clip|null>(null),[anchor,setAnchor]=useState<Origin|null>(null)
+  const [choice,setChoice]=useState<Clip|null>(()=>savedSelection(field.q)),[anchor,setAnchor]=useState<Origin|null>(null)
   const [examples,setExamples]=useState(false),[listOpen,setListOpen]=useState(false),[toast,setToast]=useState('')
-  const [modelState,setModelState]=useState('checking')
+  const study=useStudy(field.q)
+  const [consent,setConsent]=useState(false)
+  const manual=useRef(false)
   const prompt=useRef<HTMLTextAreaElement>(null)
+  const motion=useStageMotion()
+  useEffect(()=>{document.documentElement.dataset.motion=motion},[motion])
+  const restoreStudy=study.restore
   const topic=field.q
+  const scopeKey=JSON.stringify(entryScope())
   useEffect(()=>{
     const controller=new AbortController()
     setState({q:topic,phase:'loading'})
+    const scope=entryScope()
     investigate(topic,controller.signal).then(data=>{
-      if(!controller.signal.aborted)setState({q:topic,phase:'ready',data})
+      if(!controller.signal.aborted)setState({q:topic,phase:'ready',data:scopeEvidence(data,scope)})
     }).catch(e=>{
       if(!controller.signal.aborted)setState({q:topic,phase:'error',message:e instanceof Error?e.message:'馆藏服务暂时无法连接。'})
     })
     return ()=>controller.abort()
-  },[topic,refresh])
+  },[topic,refresh,scopeKey])
   useEffect(()=>{
-    function restore(){const f=readField();setField(f);setInput(f.q);setAnchor(null);setChoice(null);setExamples(false);setListOpen(false)}
+    function restore(){const f=readField();restoreStudy(f.q);setField(f);setInput(f.q);setAnchor(null);setChoice(savedSelection(f.q));setExamples(false);setListOpen(false)}
     addEventListener('popstate',restore)
-    const ac=new AbortController()
-    fetch('/reference/evidence-lens/api/model-status',{signal:ac.signal}).then(async r=>{
-      if(!r.ok)throw Error()
-      const s=await r.json()
-      if(!ac.signal.aborted)setModelState(s.mode==='evidence-only'?'evidence-only':'unknown')
-    }).catch(()=>{if(!ac.signal.aborted)setModelState('unknown')})
-    return ()=>{removeEventListener('popstate',restore);ac.abort()}
-  },[])
+    return ()=>removeEventListener('popstate',restore)
+  },[restoreStudy])
   useEffect(()=>{if(!toast)return;const t=setTimeout(()=>setToast(''),2600);return()=>clearTimeout(t)},[toast])
+  useEffect(()=>{
+    if(choice)try{sessionStorage.setItem('lens-selection/'+sessionKey(topic),JSON.stringify(choice))}catch{/* optional */}
+  },[topic,choice])
   const data=state.q===topic&&state.phase==='ready'?state.data:null
   const docs=data?.documents||[]
   const active=docs.find(d=>d.id===field.a)||docs[0]
@@ -59,10 +66,24 @@ function App(){
     if(question!==field.q){
       change(next,true)
     }else {change({...field,view:'read'});setRefresh(n=>n+1)}
+    manual.current=false
+    study.restore(question)
+    if(consent && study.status==='ready') void study.ask(question,clips=>{
+      if(manual.current || !clips.length)return
+      const first=clips[0], second=clips.find(c=>c.doc!==first.doc)
+      setField(f=>{
+        if(f.q!==question)return f
+        const merged=[...f.clips,...clips.filter(c=>!f.clips.some(k=>sameSelection(k,c)))]
+        const selected={...f,a:first.doc,b:second?.doc??'',clips:merged.slice(0,12)}
+        persist(selected)
+        return selected
+      })
+      setChoice(first)
+    })
     setInput(question);setChoice(null);setAnchor(null);setExamples(false);setListOpen(false);setToast('')
   }
   function submit(e:FormEvent){e.preventDefault();ask(input,anchor)}
-  function read(id:string,selection?:Clip){setChoice(selection||null);setListOpen(false);change({...field,a:id,view:'read'})}
+  function read(id:string,selection?:Clip){manual.current=true;setChoice(selection||null);setListOpen(false);change({...field,a:id,view:'read'})}
   function addQuotes(incoming:Clip[],report=false){
     const next=[...field.clips]
     for(const c of incoming)if(!next.some(x=>sameSelection(x,c))&&next.length<12)next.push(c)
@@ -81,40 +102,44 @@ function App(){
   function editQuestion(){prompt.current?.focus();prompt.current?.select()}
   return <div className="lens-app" data-design="atlas">
     <a className="skip" href="#research-question">跳至研究问题</a>
-    <header className="lens-nav"><a className="atlas-sign" href="http://127.0.0.1:3051/"><span className="sign-mark" aria-hidden="true">⌖</span>紫金勘探手记</a>
-      <span className="nav-divider"/><span className="nav-context">跨境合规研究</span><nav><a href="http://127.0.0.1:3051/research"><span className="nav-full">证据</span>研究室 <ArrowUpRight/></a><a href="http://127.0.0.1:3051/documents?catalog=1">文献馆藏 <ArrowUpRight/></a></nav></header>
+    <header className="lens-nav"><a className="atlas-sign" href="/"><span className="sign-mark" aria-hidden="true">⌖</span>紫金勘探手记</a>
+      <span className="nav-divider"/><span className="nav-context">跨境合规研究</span><nav><a href="/research"><span className="nav-full">证据</span>研究室 <ArrowUpRight/></a><a href="/documents?catalog=1">文献馆藏 <ArrowUpRight/></a></nav></header>
     <main>
       <section className="lens-head" aria-label="提出研究问题">
         <div className="lens-title"><div className="series">GEOLOGICAL EXPEDITION ATLAS</div><h1>证据透镜<span>The Evidence Lens</span></h1></div>
         <form className="inquiry" onSubmit={submit}><label htmlFor="research-question"><Feather/> 研究问题</label>
           <div className="inquiry-line"><textarea id="research-question" ref={prompt} rows={2} maxLength={360} value={input} onChange={e=>{e.target.setCustomValidity('');setInput(e.target.value)}} placeholder="提出问题，寻找可逐字核对的出处…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing){e.preventDefault();ask(input,anchor)}}}/><button className="submit" disabled={!input.trim()}><span>调阅</span><ArrowRight/></button></div>
           {anchor&&<button type="button" className="anchor" onClick={()=>{setAnchor(null);prompt.current?.setCustomValidity('')}}>沿用引文 · {anchor.term} <X/></button>}
-          <div className="prompt-meta"><button type="button" aria-expanded={examples} onClick={()=>setExamples(!examples)}>换一道考题 <ChevronDown/></button><span><i/> {modelState==='evidence-only'?'馆藏检索 · 无生成式 AI':modelState==='checking'?'正在核对模式':'本机馆藏检索 · 模型状态未知'}</span></div>
+          <div className="prompt-meta"><button type="button" aria-expanded={examples} onClick={()=>setExamples(!examples)}>换一道考题 <ChevronDown/></button><span><i/> {messages[study.status]??'模型状态未知'}</span></div>
+          {study.status==='ready'&&<label><input type="checkbox" checked={consent} onChange={e=>{setConsent(e.target.checked);if(!e.target.checked)study.cancel()}}/> 自动研究 · 同意将本次问题及授权公开摘录发送给 Google。免费服务可能用于产品改进，请仅输入公开信息。</label>}
+          {study.entry.q===topic&&study.entry.value?.reason==='working'&&<button type="button" onClick={study.cancel}>取消自动研究</button>}
           {examples&&<div className="questions">{openQuestions.map(q=><button type="button" key={q} onClick={()=>ask(q)}>{q} <ArrowRight/></button>)}</div>}
           {field.origin&&!anchor&&<details className="follow-origin"><summary>追问起点 · {field.origin.term}</summary><blockquote>{field.origin.quote.text}</blockquote><button type="button" onClick={()=>field.origin&&returnToOrigin(field.origin)}>回到起始引文 ↗</button></details>}
         </form>
       </section>
       <div className="workspace">
-        <div className="work-heading"><h2><CircleDot/> 考证台</h2><nav aria-label="研究视图">{(['read','compare','report'] as const).map((v,i)=><button key={v} aria-pressed={(docs.length?field.view:'read')===v} onClick={()=>{setListOpen(false);change({...field,view:v})}} disabled={v!=='read'&&!active}>
+        <div className="work-heading"><h2><CircleDot/> 考证台</h2><nav aria-label="研究视图">{(['read','compare','report'] as const).map((v,i)=><button key={v} aria-pressed={(docs.length?field.view:'read')===v} onClick={()=>{manual.current=true;setListOpen(false);change({...field,view:v})}} disabled={v!=='read'&&!active}>
           {i===0?<Search/>:i===1?<Layers/>:<Feather/>}{['校读原件','跨件对读','对读稿'][i]}{v==='report'&&clips.length>0&&<sup>{clips.length}</sup>}</button>)}</nav></div>
+        {study.entry.q===topic&&study.entry.value&&<section className="finding-basis" aria-live="polite"><strong>{messages[study.entry.value.reason]??'服务暂不可用'}</strong>
+          {data&&study.entry.value.reason==='verified'&&verifyClips(data,(study.entry.value.claims??[]).map(c=>({doc:c.doc,passage:c.passage,text:c.text}))).map(({doc,passage,text},i)=><div key={i}><p>{study.entry.value?.claims?.find(c=>c.doc===doc.id&&c.passage===passage.id)?.conclusion}</p><button onClick={()=>read(doc.id,{doc:doc.id,passage:passage.id,text})}>核查 [{i+1}] {doc.title} · {passage.locator}</button></div>)}</section>}
         {!data?(state.phase==='error'&&state.q===topic?<section className="desk-state" role="alert"><h2>{topic.length>360?'研究问题过长':'馆藏暂未送达'}</h2><p>{state.message}</p><button className="brass-button" onClick={()=>topic.length>360?editQuestion():setRefresh(n=>n+1)}>{topic.length>360?'修改问题':'重新调阅'}</button></section>:<section className="desk-state" role="status"><h2>正在调阅馆藏</h2><p>读取已发布文献与编目关系…</p></section>):
         !docs.length?<section className="desk-state empty" role="status"><i>Open question</i><h2>这个问题仍缺原始材料。</h2><p>{data.gaps[0]||'本次查询在已发布馆藏中没有找到可核对的文献。'}</p><p className="question-echo">“{data.question}”</p><button className="brass-button" onClick={editQuestion}>修改问题</button></section>:
         field.view==='report'?<Manuscript data={data} clips={clips} onRead={read} onRemove={c=>change({...field,clips:field.clips.filter(x=>!sameSelection(c,x))})} onReturn={()=>change({...field,view:'read'})}/>:
-        field.view==='compare'?<Collation data={data} a={active} b={alt} onB={b=>change({...field,b})} onRead={read} onPin={c=>addQuotes(c,true)}/>:
-        <div className="reading-station">
+        field.view==='compare'?<Collation data={data} a={active} b={alt} onB={b=>{manual.current=true;change({...field,b})}} onRead={read} onPin={c=>addQuotes(c,true)}/>:
+        <div className="reading-station" onPointerDownCapture={()=>{manual.current=true}}>
           <aside className="document-rail" data-open={listOpen}><div className="rail-title"><span><LibraryBig/>调阅卷宗</span><small>{docs.length} 件</small><button aria-label="展开或收起文献目录" aria-expanded={listOpen} onClick={()=>setListOpen(!listOpen)}><ChevronDown/></button></div>
             <ol>{docs.map((d,i)=><li key={d.id}><button onClick={()=>read(d.id)} aria-current={active.id===d.id?'true':undefined}><i>{letter(i)}</i><span>{d.title}<small>{d.sourceName}</small></span></button></li>)}</ol>
             <div className="rail-index"><img src={azurite} alt=""/><span>Azurite <i>·</i> Kurr, 1859<small>图鉴藏版 · 蓝铜矿</small></span></div>
           </aside>
           <div className="active-document">
             <div className="plate-bar"><span><i>{letter(docs.indexOf(active))}</i> 文献校读</span><div><button aria-label="上一份文献" disabled={docs.indexOf(active)===0} onClick={()=>read(docs[docs.indexOf(active)-1].id)}><ChevronLeft/></button><span>{docs.indexOf(active)+1} / {docs.length}</span><button aria-label="下一份文献" disabled={docs.indexOf(active)===docs.length-1} onClick={()=>read(docs[docs.indexOf(active)+1].id)}><ChevronRight/></button></div></div>
-            <SourcePlate key={active.id} doc={active} number={docs.indexOf(active)} clip={clip} onClip={setChoice} pinned={!!clip&&clips.some(c=>c.doc.id===clip.doc&&c.passage.id===clip.passage&&c.text===clip.text)} onPin={()=>clip&&addQuotes([clip])} onFollow={follow}/>
+            <SourcePlate key={active.id} doc={active} number={docs.indexOf(active)} clip={clip} onClip={c=>{manual.current=true;setChoice(c)}} pinned={!!clip&&clips.some(c=>c.doc.id===clip.doc&&c.passage.id===clip.passage&&c.text===clip.text)} onPin={()=>clip&&addQuotes([clip])} onFollow={follow}/>
           </div>
         </div>}
-        {data&&docs.length>0&&field.view==='read'&&<details className="finding-basis"><summary>检索依据与材料边界 <span>{data.terms.join(' · ')}</span></summary><p>{data.terms.length>1&&data.comparison.every(row=>row.catalogueDocumentIds.length>0)&&<>共同编目涉及 {data.sharedDocumentIds.length} 篇。</>}计数以本次发布馆藏中的文献为单位。</p>{data.comparison.map(c=><p key={c.term}>{c.term} · {c.documentIds.length} 件命中，{c.directDocumentIds.length} 件含可匹配的原句。</p>)}{data.gaps.map(g=><p key={g}>{g}</p>)}</details>}
+        {data&&docs.length>0&&field.view==='read'&&<details className="finding-basis"><summary>检索依据与材料边界 <span>{data.terms.join(' · ')}</span></summary><p>{data.terms.length>1&&data.comparison.every(row=>row.catalogueDocumentIds.length>0)&&<>共同编目涉及 {data.sharedDocumentIds.length} 篇。</>}计数以本次发布馆藏中的文献为单位。</p>{data.comparison.map(c=><p key={c.term}>{c.term} · 精确编目 {c.catalogueDocumentIds.length} 件，全文候选 {c.fullTextDocumentIds.length} 件，联合候选 {c.documentIds.length} 件，{c.directDocumentIds.length} 件含可匹配的原句。</p>)}{data.gaps.map(g=><p key={g}>{g}</p>)}</details>}
       </div>
     </main>
-    <footer className="lens-footer"><span>紫金矿业跨境合规研究 · 独立实验</span><a href="http://127.0.0.1:3051/documents?catalog=1"><BookOpen/>查阅馆藏</a></footer>
+    <footer className="lens-footer"><span>紫金矿业跨境合规研究 · 独立实验</span><a href="/documents?catalog=1"><BookOpen/>查阅馆藏</a></footer>
     {toast&&<div className="status-toast" role="status">{toast}</div>}
   </div>
 }

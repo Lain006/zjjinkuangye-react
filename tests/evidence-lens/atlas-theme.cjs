@@ -11,6 +11,7 @@ async function run(page, width) {
   const observations = []
   const problems = []
   async function inspect(state) {
+    await require('../atlas-theme.cjs').checkAtlas(page)
     const sample = await page.evaluate(() => {
       const app = document.querySelector('.lens-app')
       const style = getComputedStyle(app)

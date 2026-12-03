@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -11,6 +12,7 @@ export default defineConfig({
       return [{ tag: 'style', children: pageTurn, injectTo: 'head-prepend' }]
     },
   }],
+  build: {rollupOptions:{input:['frontend/index.html','frontend/reference/evidence-lens/index.html'].map(p=>fileURLToPath(new URL('../'+p,import.meta.url)))}},
   server: {
     proxy: {
       '/api': {

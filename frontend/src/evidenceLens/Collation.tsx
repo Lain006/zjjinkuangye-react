@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react'
 import { ArrowLeft, ArrowUpRight, BookOpen, BookmarkPlus, Trash2 } from 'lucide-react'
 import { catalogueLink, letter, safeSource, type Clip, type VerifiedClip } from './folio'
 import type { EvidenceDocument, EvidencePassage, Investigation } from './types'
@@ -51,9 +51,18 @@ function highlights(text:string, terms:string[]) {
   return [...runs,text.slice(from)]
 }
 
+function useDeskValue<T>(key:string,initial:T) {
+  const [value,setValue]=useState<T>(()=>{
+    try{return JSON.parse(sessionStorage.getItem(key)??'null')??initial}catch{return initial}
+  })
+  useEffect(()=>{try{sessionStorage.setItem(key,JSON.stringify(value))}catch{/* Optional. */}},[key,value])
+  return [value,setValue] as const
+}
+
 function RegisteredPlane({first,second}:{first:Sheet;second:Sheet}) {
   const instructionId=useId()
-  const [percent,setPercent]=useState(50), [picked,setPicked]=useState<string>()
+  const pairKey='lens-pair/'+location.search+'/'+first.passage!.id+'/'+second.passage!.id
+  const [percent,setPercent]=useDeskValue(pairKey+'/position',50), [picked,setPicked]=useDeskValue<string|undefined>(pairKey+'/term',undefined)
   const drag=useRef<{id:number;initial:number;offset:number}|null>(null)
   const presetTouch=useRef<{id:number;x:number;y:number}|null>(null)
   const common=first.passage!.matchedTerms.filter(t=>
@@ -132,7 +141,7 @@ function RegisteredPlane({first,second}:{first:Sheet;second:Sheet}) {
 }
 
 export function Collation({data,a,b,onB,onPin,onRead}:CollationProps){
-  const [selected,setSelected]=useState<Record<string,string>>({})
+  const [selected,setSelected]=useDeskValue<Record<string,string>>('lens-passages/'+data.question,{})
   function sheet(doc:EvidenceDocument,side:Sheet['side']):Sheet{
     return {doc,side,folio:letter(data.documents.indexOf(doc)),passage:doc.passages.find(p=>p.id===selected[doc.id])||doc.passages[0]}
   }

@@ -185,7 +185,11 @@
   - 管理端：视觉层重做为编目工作台 + 暗色登录标本板（业务逻辑未改）；全站岩芯断裂转场、悬停/微交互体系。
 - 2026-12-01 **验证结果（真实执行）**：`typecheck`、`lint`、`build` 通过；后端 PostgreSQL 测试 4/4；新 E2E `tests/v2-platform.spec.ts` 8/8；axe WCAG A/AA 7 路由 × 1440/390 共 14 次扫描 0 违规；生产构建 LCP ≤ 0.68s、CLS ≤ 0.015；地球仪 Canvas backing = CSS×DPR（720×430 CSS → 1440×860@DPR2）、自转 rAF 中位 16.7ms / p95 17.2ms；减动效下地球仪静止。证据见 `docs/V2-VERIFICATION.md`。
 
+- E2-F 沿用暖纸版 920eb41。研究室正式入口以真实模型及核心业务验收为开放条件。只使用经核验免费项目与明确授权的公开摘录；引用、故障注入、真实账户和录屏分别登记。[本机启动、用量与验收](docs/geological-expedition-atlas/e2f.md)
+
 ## 10. Next Action（动态）
+
+E2-F 本机验收入口为 [证据透镜](http://127.0.0.1:5284/reference/evidence-lens/)。下一项外部依赖为后端密钥与该项目免费资格核实。
 
 1. 抚阳在[证据研究室](http://127.0.0.1:3051/research)人工复核 E1-R 的分类、检索及共同文献查阅。[交付与验收材料](docs/geological-expedition-atlas/e1-r.md)
 2. 抚阳在[暖纸版证据透镜](http://127.0.0.1:5273/reference/evidence-lens/)验收艺术和业务。独立原型、移动界面、异常及附属窗口均受全站 P0 约束。实际打开五空间并核对计算样式，防止局部 CSS 覆盖 Atlas Tokens。

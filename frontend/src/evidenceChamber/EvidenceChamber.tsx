@@ -13,6 +13,7 @@ import './chamber.css'
 
 export default function EvidenceChamber() {
   const api = useApi<ResearchIndex>('/research')
+  const lens=useApi<{integrated:boolean}>('/lens/status')
   const [query,setQuery] = useSearchParams()
   const loc = useLocation()
   const motion = useStageMotion()
@@ -50,11 +51,17 @@ export default function EvidenceChamber() {
     if (queryTopic) params.set('topic', queryTopic)
     return withQuery('/documents', params)
   }
+  const lensScope=new URLSearchParams({term:selected})
+  const pairTerm=view==='pair'?query.get('pair'):null
+  const document=docs.find(d=>d.id===query.get('doc'))
+  if(pairTerm)lensScope.set('pair',pairTerm)
+  if(document){lensScope.set('doc',document.id);lensScope.set('q',document.title)}
   return <ExpeditionShell surface="research" position="第四站 · 证据研究室">
     <article className="ec-manuscript" aria-labelledby="ec-title">
       <header className="ec-mast">
         <div className="ec-identity"><span className="ec-en">The Evidence Chamber</span><h1 id="ec-title">证据研究室</h1></div>
         <div className="ec-register"><span className="ec-plate-sign">Plate IV</span>
+          {lens.status==='ready'&&lens.data.integrated&&word&&<a className="atlas-action" href={'/reference/evidence-lens/?'+lensScope}>证据透镜 · 智能研究</a>}
           <button ref={openIndex} onClick={() => edit({view:'terms',pair:null})} disabled={!data} aria-haspopup="dialog"><Search size={16}/> 研究词索引</button></div>
       </header>
       <nav className="ec-termstrip" aria-label="切换研究词">

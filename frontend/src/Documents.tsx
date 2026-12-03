@@ -171,6 +171,8 @@ function DeskRecord({ id, back, detail }: { id: string; back: () => void; detail
 function DocumentReturnLink({ query }: { query: URLSearchParams }) {
   const research = documentReturnAddress(query, 'researchReturn')
   const veins = documentReturnAddress(query, 'veinReturn')
+  const lens = documentReturnAddress(query,'lensReturn')
+  if(lens) return <a className="text-link detail-back atlas-origin-link" href={lens}><ArrowLeft size={17}/> 返回证据透镜</a>
   const target = research ?? veins ?? atlasReturn(query)
   return target && <Link className="text-link detail-back atlas-origin-link" to={target}
     state={veins ? { returnToVeins: true } : undefined}>
@@ -249,6 +251,8 @@ export function LibraryPage() {
     const researchReturn = documentReturnAddress(query, 'researchReturn')
     if (mapReturn) updated.set('mapReturn', mapReturn)
     if (veinReturn) updated.set('veinReturn', veinReturn)
+    const lensReturn=documentReturnAddress(query,'lensReturn')
+    if(lensReturn) updated.set('lensReturn',lensReturn)
     if (researchReturn) updated.set('researchReturn', researchReturn)
     if (sort) updated.set('sort', sort)
     return updated
@@ -496,6 +500,8 @@ function DocumentDetail({ doc, inline = false }: { doc: ComplianceDocument; inli
   const [query] = useSearchParams()
   const topicQuery = new URLSearchParams(doc.topic ? { topic: doc.topic } : {})
   const researchReturn = documentReturnAddress(query, 'researchReturn')
+  const lensReturn=documentReturnAddress(query,'lensReturn')
+  if(lensReturn) topicQuery.set('lensReturn',lensReturn)
   if (researchReturn) topicQuery.set('researchReturn', researchReturn)
   return (
     <article className="evidence-record">

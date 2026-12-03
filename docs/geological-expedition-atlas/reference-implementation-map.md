@@ -31,3 +31,7 @@
 | Gallery Engine | [手记轨道](../../frontend/src/expeditionMotion/orbit.ts)、[正式五空间](../../frontend/src/expeditionJournal/spaces.ts)、[历史 H1](../../frontend/src/expeditionHome/gallery/GalleryEngine.ts) | 正式手记沿用 R1 校准的轨道与输入。H1 的六空间注册表仅供独立原型对照。[Oculi 运行证据](../h1-oculi-research.md) |
 
 原路线与组件可迁移性均须服从[项目总纲的 P0 约束](../../AGENTS.md#p0-全站强制艺术约束)。
+
+## E2-F 证据透镜
+
+920eb41 为排字、光学和图版基线。Animorio 许可允许站点使用，对原动画、代码合集和模板再分发设限，未取得公开组件源码的单独授权。本轮 selection.ts 使用矩形投影区间交集和方向向量独立实现；此前适配的来源记录归入历史版本。公开仓库若连同历史提交分发，仍需另行复核历史对象。回归共享 atlas-theme、E1-R 编目索引与 PostgreSQL 查询；Google REST 接入和验收状态见 [E2-F](e2f.md) 与 [Animorio 官方许可](https://animorio.com/en/license/)。

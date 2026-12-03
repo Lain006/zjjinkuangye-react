@@ -158,3 +158,5 @@ button:disabled,.submit:disabled,.brass-button:disabled,.witness-buttons button:
 @media(max-width:660px){.lens-nav{height:48px}.lens-head:before{left:42%;width:63%;bottom:38%;opacity:.16}.lens-title h1{font-size:39px}.print-face{min-height:290px}.workspace:before{background-size:100% auto}.source-sheet{--r:46px}.witness-tab{padding-top:11px}.lens-title h1 span{font-size:18px}.plate-bar button,.rail-title button{min-height:44px}.inquiry{margin-top:0}}
 @media(max-width:350px){.lens-title h1{font-size:35px}.lens-title h1 span{font-size:16px;letter-spacing:-.03em}}
 .witness-buttons button:first-child:not(:disabled):active,.submit:not(:disabled):active,.brass-button:not(:disabled):active{background:var(--ui-button-primary-active)}
+
+html:is([data-motion="paused"],[data-motion="reduced"]) .lens-app * { animation-duration: 0s !important; transition-duration: 0s !important; }

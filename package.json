@@ -19,6 +19,7 @@
     "migrate": "npm run migrate -w backend",
     "seed": "npm run seed -w backend",
     "test": "npm test -w backend",
+    "test:atlas-theme": "node tests/atlas-theme.cjs",
     "test:e2e": "playwright test"
   },
   "devDependencies": {

@@ -12,9 +12,11 @@
 | 配额 | RPM、输入 TPM、RPD 均可能限制一次请求。速率限制按项目计算，受模型、层级及账户状态影响。实际值由 AI Studio 的项目限额页显示，容量也可能变化。[计算口径](https://aistudio.google.com/docs/rate-limits#current-rate-limits) · [项目限额](https://aistudio.google.com/rate-limit) | 没有该项目的有效额度读数。“可免费使用”无法换算成该账户的每日请求数。 |
 | 材料范围 | 未付费服务通常可能将提交内容用于产品改进，条款说明可能由人工审阅，并列出欧洲经济区、瑞士和英国的差异。[免费服务数据条款](https://aistudio.google.com/docs/terms#data-use-unpaid) | 本轮查询、问题和文献摘录均留在本机。在资格已核验且具备授权的未来接入中，只向服务提交获准的公开字段。 |
 
-## 程序入口
+## 920eb41 历史程序入口
 
-[实验 Vite 插件](../../frontend/reference/evidence-lens/model.ts) 只在服务器注册，开发与构建预览共用同一路径。它接受回环连接和本机 Host；浏览器带 Origin 时还需与请求的 Host 同源。状态读取无需发送问题、文献正文或密钥，响应禁用缓存。
+当前 Express 入口、资格和用量边界见 [E2-F](e2f.md)。
+
+920eb41 中的实验 Vite 插件 只在服务器注册，开发与构建预览共用同一路径。它接受回环连接和本机 Host；浏览器带 Origin 时还需与请求的 Host 同源。状态读取无需发送问题、文献正文或密钥，响应禁用缓存。
 
 ```http
 GET /reference/evidence-lens/api/model-status

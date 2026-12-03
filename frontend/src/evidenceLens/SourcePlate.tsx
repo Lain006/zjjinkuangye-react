@@ -39,6 +39,7 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
   const sheet=useRef<HTMLDivElement>(null), print=useRef<HTMLDivElement>(null)
   const work=useRef<HTMLElement>(null), guide=useRef<SVGPathElement>(null)
   const box=useRef<HTMLDivElement>(null), spot=useRef({x:0,y:0})
+  const handPosition=useRef('')
   const gesture=useRef<{mode:'glass'|'brush';id:number;start:PlatePoint;offset:PlatePoint}|null>(null)
   const [brush,setBrush]=useState(false),[message,setMessage]=useState('')
   const current=doc.passages.find(p=>p.id===clip?.passage) || doc.passages[0]
@@ -59,7 +60,8 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
     const target=sheet.current!, real=print.current!
     const measure=()=>{
       target.style.setProperty('--sheet-width', target.clientWidth+'px')
-      const focus=real.querySelector<HTMLElement>('.printed-passage mark') || real.querySelector<HTMLElement>('.printed-passage [data-run]')
+      if(current?.id && handPosition.current===current.id)return
+      const focus=real.querySelector<HTMLElement>('[data-focus=true] mark') || real.querySelector<HTMLElement>('[data-focus=true] [data-run]')
       const sr=target.getBoundingClientRect(), line=focus?.getClientRects()[0]
       // Set the lens on the first line, leaving most of the passage available for reading.
       locate(line?line.left-sr.left+line.width*.5:target.clientWidth*.67,line?line.top-sr.top+line.height*.5:target.clientHeight*.60)
@@ -68,7 +70,7 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
     const ro=new ResizeObserver(measure);ro.observe(real);measure()
     void document.fonts.ready.then(()=>{if(live)measure()})
     return ()=>{live=false;ro.disconnect()}
-  },[doc.id])
+  },[doc.id,current?.id])
   useLayoutEffect(()=>{
     const root=work.current!, el=sheet.current!, real=print.current!
     const note=root.querySelector<HTMLElement>('.tab-head')!
@@ -86,7 +88,7 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
     return ()=>{live=false;observer.disconnect()}
   },[current?.id,doc.id,clip?.text])
   function local(e:ReactPointerEvent){const r=sheet.current!.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-  function select(p:EvidencePassage,text=p.text){onClip({doc:doc.id,passage:p.id,text});setMessage('')}
+  function select(p:EvidencePassage,text=p.text){if(gesture.current?.mode!=='glass')handPosition.current='';onClip({doc:doc.id,passage:p.id,text});setMessage('')}
   function clearBox(){if(box.current)box.current.hidden=true;print.current?.querySelectorAll('[data-brushed]').forEach(n=>n.removeAttribute('data-brushed'))}
   function cancel(){
     const g=gesture.current;gesture.current=null
@@ -112,7 +114,7 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
   function move(e:ReactPointerEvent) {
     const g=gesture.current;if(!g||g.id!==e.pointerId)return
     const end=local(e)
-    if(g.mode==='glass'){locate(end.x-g.offset.x,end.y-g.offset.y);return}
+    if(g.mode==='glass'){handPosition.current=current?.id??'';locate(end.x-g.offset.x,end.y-g.offset.y);return}
     clearBox()
     const b=selectionBox(g.start,end)
     if(!b||!box.current)return
@@ -140,7 +142,7 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
       const rect=sheet.current!.getBoundingClientRect(), y=rect.top+spot.current.y
       const hit=Array.from(print.current!.querySelectorAll<HTMLElement>('.printed-passage')).find(n=>{const b=n.getBoundingClientRect();return y>=b.top&&y<=b.bottom})
       const p=doc.passages.find(s=>s.id===hit?.dataset.passage)
-      if(p&&current?.text!==p.text)select(p)
+      if(p&&current?.text!==p.text){handPosition.current=p.id;select(p)}
       cancel();return
     }
     const p=doc.passages.find(s=>s.id===target.closest<HTMLElement>('[data-passage]')?.dataset.passage)
