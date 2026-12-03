@@ -62,12 +62,12 @@ const validRange = (value: { dateFrom?: string; dateTo?: string }) => (
 const rangeMessage = '起始日期应早于或等于结束日期'
 
 export const analyticsQuery = filters.refine(validRange, rangeMessage)
-export const listQuery = filters.extend({ page, pageSize }).refine(validRange, rangeMessage)
+export const listQuery = filters.extend({ page, pageSize, sort: z.enum(['published-desc', 'published-asc']).optional() }).refine(validRange, rangeMessage)
 export const adminListQuery = filters.extend({ page, pageSize, status: z.enum(statuses).optional() })
   .refine(validRange, rangeMessage)
 
 export type Filters = z.infer<typeof filters>
-export type ListFilters = Filters & { page?: number; pageSize?: number }
+export type ListFilters = Filters & { page?: number; pageSize?: number; sort?: 'published-desc' | 'published-asc' }
 export type DocumentInput = z.infer<typeof documentInput>
 export type Document = Required<DocumentInput> & {
   id: string

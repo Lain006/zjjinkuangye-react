@@ -236,7 +236,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   const returnQuery=new URLSearchParams(query)
   evidenceParams(filter).forEach((value,key)=>returnQuery.set(key,value))
   const mapReturn=withQuery('/map',returnQuery)
-  return <Surface className="mining-atlas" onKeyDown={event=>{
+  return <Surface className="mining-atlas" data-design="atlas" onKeyDown={event=>{
     if(event.key!=='Escape'||event.defaultPrevented)return
     if(index)closeIndex()
     else if(tour){setTour(0);scene.current?.holdFlight()}

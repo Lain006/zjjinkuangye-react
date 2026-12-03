@@ -42,7 +42,7 @@ export function SurveyGlobe() {
           <image href={terrain} x="392" y="312" width="100" height="41" preserveAspectRatio="xMidYMid slice"/>
           <path d="m463 299 3 72m-66-13h58" stroke="#8c805b" fill="none" strokeWidth="1"/>
           <text x="397" y="310" fontSize="6.2" letterSpacing="1.4" fill="#453b29" stroke="none">ZIJINSHAN</text>
-          <text x="400" y="365" fontSize="4.9" fill="#55462b" stroke="none" fontFamily="Georgia,serif">TOPOGRAPHIC SURVEY</text>
+          <text x="400" y="365" fontSize="4.9" fill="#55462b" stroke="none" fontFamily="Georgia,serif">紫金山地形测绘</text>
         </g>
       </g>
     </g>

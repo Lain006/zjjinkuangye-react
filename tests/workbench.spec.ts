@@ -12,7 +12,7 @@ test('首页搜索、专题深链接与来源详情', async ({ page }) => {
   await search.fill('紫金')
   await search.press('Enter')
   await expect(page).toHaveURL(/\/documents\?.*q=/)
-  await expect(page.getByRole('heading', { name: '合规文献库' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '文献图鉴收藏室，合规文献库' })).toBeVisible()
   await page.goto('/documents?category=' + encodeURIComponent('跨境资金') + '&page=999999')
   await expect(page).toHaveURL((url) => url.searchParams.get('category') === '跨境资金' && !url.searchParams.has('page'))
   const response = await page.request.get('/api/v1/documents?category=' + encodeURIComponent('跨境资金'))
@@ -189,7 +189,8 @@ test('检索故障有重试入口并重新载入实际结果', async ({ page }) 
   await expect(retry).toBeVisible()
   await retry.click()
   await expect(retry).toBeHidden()
-  await expect(page.getByRole('link', { name: /伴企扬帆出海/ })).toBeVisible()
+  await page.getByRole('button', { name: '馆藏目录', exact: true }).click()
+  await expect(page.getByRole('button', { name: /伴企扬帆出海/ })).toBeVisible()
 })
 
 test('窄屏筛选、键盘关闭、可访问性和视口宽度', async ({ page }) => {
@@ -197,7 +198,7 @@ test('窄屏筛选、键盘关闭、可访问性和视口宽度', async ({ page 
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 850 })
     await page.goto('/documents')
-    await expect(page.getByRole('heading', { name: '合规文献库' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '文献图鉴收藏室，合规文献库' })).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width + 1)
   }
   const scan = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()

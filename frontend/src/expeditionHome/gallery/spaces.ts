@@ -24,8 +24,7 @@ export const spaces: ResearchSpace[] = [
     specimen: '矿物图鉴 · 对开本',
     description: '从七册专题图鉴抽取一册，沿文献目录查到原文与出处。',
     links: [
-      { title: '进入文献收藏室', href: '/documents?mode=explore' },
-      { title: '检索馆藏文献', href: '/documents?mode=research' },
+      { title: '进入文献收藏室', href: '/documents' },
     ],
     planned: ['智能检索专项'],
   }, {

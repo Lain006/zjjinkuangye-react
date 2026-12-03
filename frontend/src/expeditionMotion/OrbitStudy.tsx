@@ -11,7 +11,7 @@ import './study.css'
 
 const specimens = [
   { id: 'library', title: '图鉴收藏室', object: '矿物图鉴 · 对开本', image: libraryPlate,
-    w: 534, h: 386, action: '进入文献收藏室', route: '/documents?mode=explore' },
+    w: 534, h: 386, action: '进入文献收藏室', route: '/documents' },
   { id: 'map', title: '全球勘探图', object: '设色舆图 · 折页', image: mapPlate,
     w: 522, h: 362, action: '展开风险地图', route: '/map' },
   { id: 'instruments', title: '测绘仪器台', object: '黄铜经纬仪 · 三脚架', image: instrumentPlate,

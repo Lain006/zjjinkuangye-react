@@ -31,6 +31,7 @@ type Analytics = Omit<Facets, 'sourceTypes'> & {
   total: number
   latestCollectedAt: Date | string | null
   months: Facet[]
+  topicYears: { topic: string; first: number; last: number }[]
 }
 
 const columns = `id, title, source_name, source_url, source_type, region, category,
@@ -92,6 +93,11 @@ export async function listDocuments(pool: Pool, filters: ListFilters, status?: D
   const { values, param, topicColumn, where, dimensions } = baseFilter(filters, status)
   const page = filters.page ?? 1
   const pageSize = filters.pageSize ?? 20
+  const publicationOrder = {
+    'published-desc': 'publish_date DESC NULLS LAST, ',
+    'published-asc': 'publish_date ASC NULLS LAST, ',
+  }
+  const order = (filters.sort ? publicationOrder[filters.sort] : '') + 'collected_at DESC, id DESC'
   const limit = param(pageSize)
   const offset = param((page - 1) * pageSize)
   const { region, category, topic, source_type: sourceType } = dimensions
@@ -101,9 +107,9 @@ export async function listDocuments(pool: Pool, filters: ListFilters, status?: D
   ), filtered AS (
     SELECT * FROM base WHERE ${region} AND ${category} AND ${topic} AND ${sourceType}
   ), page_items AS (
-    SELECT ${columns} FROM filtered ORDER BY collected_at DESC, id DESC LIMIT ${limit} OFFSET ${offset}
+    SELECT ${columns} FROM filtered ORDER BY ${order} LIMIT ${limit} OFFSET ${offset}
   ) SELECT
-    COALESCE((SELECT json_agg(page_items ORDER BY collected_at DESC, id DESC) FROM page_items), '[]') AS items,
+    COALESCE((SELECT json_agg(page_items ORDER BY ${order}) FROM page_items), '[]') AS items,
     (SELECT count(*)::int FROM filtered) AS total,
     json_build_object(
       'regions', COALESCE((SELECT json_agg(f ORDER BY count DESC, label) FROM
@@ -131,6 +137,11 @@ export async function getAnalytics(pool: Pool, filters: Filters): Promise<Analyt
     count(*)::int AS total, max(collected_at) AS "latestCollectedAt",
     COALESCE((SELECT json_agg(b ORDER BY label) FROM (SELECT to_char(publish_date, 'YYYY-MM') AS label,
       count(*)::int FROM filtered WHERE publish_date IS NOT NULL GROUP BY 1) b), '[]') AS months,
+    COALESCE((SELECT json_agg(span ORDER BY topic) FROM (
+      SELECT resolved_topic AS topic, extract(year FROM min(publish_date))::int AS first,
+        extract(year FROM max(publish_date))::int AS last
+      FROM filtered WHERE publish_date IS NOT NULL GROUP BY resolved_topic
+    ) span), '[]') AS "topicYears",
     COALESCE((SELECT json_agg(b ORDER BY count DESC, label) FROM
       (SELECT region AS label, count(*)::int FROM filtered GROUP BY region) b), '[]') AS regions,
     COALESCE((SELECT json_agg(b ORDER BY count DESC, label) FROM

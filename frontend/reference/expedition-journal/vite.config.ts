@@ -4,10 +4,11 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const local = (file: string) => fileURLToPath(new URL(file, import.meta.url))
-const proxy = { '/api': 'http://127.0.0.1:3051' }
+const proxy = { '/api': process.env.VITE_API_PROXY_TARGET ?? 'http://127.0.0.1:3051' }
 const pageTurn = readFileSync(local('../expedition-home/page-turn.css'), 'utf8')
 export default defineConfig({
   root: local('../../'),
+  define: { 'import.meta.env.VITE_JOURNAL_HOME': JSON.stringify('true') },
   plugins: [react(), {
     name: 'journal-page-turn',
     transformIndexHtml(_html, context) {

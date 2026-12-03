@@ -42,6 +42,7 @@ export interface Analytics {
   total: number
   latestCollectedAt: string | null
   months: Tally[]
+  topicYears: { topic: string; first: number; last: number }[]
   regions: Tally[]
   categories: Tally[]
   topics: Tally[]

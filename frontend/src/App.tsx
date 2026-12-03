@@ -8,7 +8,9 @@ import { StageMotionControl, StageSpotlight } from './Stage'
 import { StageBackdrop } from './GeologicBackdrop'
 import RouteCarry from './RouteCarry'
 import './paper-ui.css'
+import './atlas/tokens.css'
 
+const Journal = lazy(() => import('./expeditionJournal/Journal'))
 const MiningMapPage = lazy(() => import('./atlas/mining/MiningMapPage'))
 const AnalyticsPage = lazy(() => import('./AnalyticsPage'))
 const AdminPage = lazy(() => import('./admin/AdminPage'))
@@ -16,6 +18,7 @@ const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
 
 export default function App() {
   const { pathname } = useLocation()
+  const journalHome = import.meta.env.VITE_JOURNAL_HOME === 'true' && pathname === '/'
   const main = useRef<HTMLElement>(null)
   const previousPath = useRef<string | null>(null)
 
@@ -27,19 +30,21 @@ export default function App() {
       '/analytics': '数据分析',
       '/admin': '采集管理',
     }
-    document.title = `${labels[pathname] ?? '文献详情'} · 紫金矿业跨境合规证据工作台`
+    document.title = journalHome ? '紫金勘探手记 · 紫金矿业跨境合规与地质勘探研究' : `${labels[pathname] ?? '文献详情'} · 紫金矿业跨境合规证据工作台`
 
     const changedRoute = previousPath.current !== null && previousPath.current !== pathname
     const openedDirectDocument = previousPath.current === null && pathname.startsWith('/documents/')
     previousPath.current = pathname
     if (changedRoute || openedDirectDocument) main.current?.focus({ preventScroll: true })
     window.scrollTo({ top: 0, behavior: 'instant' })
-  }, [pathname])
+  }, [pathname, journalHome])
+
+  if (journalHome) return <Suspense fallback={<div data-design="atlas"><LoadingBlock label="正在展开紫金勘探手记" /></div>}><Journal /></Suspense>
 
   const expeditionRoute = /^\/map\/?$/i.test(pathname) || /^\/documents(?:\/[^/]+)?\/?$/.test(pathname)
 
   return <>
-    {expeditionRoute ? <>
+    {expeditionRoute ? <div data-design="atlas">
       <a className="skip-link" href="#main-content">跳到主要内容</a>
       <main id="main-content" tabIndex={-1} ref={main}>
         <Suspense fallback={<LoadingBlock label="正在打开勘探图" />}>
@@ -50,7 +55,7 @@ export default function App() {
         </Routes>
         </Suspense>
       </main>
-    </> :
+    </div> :
     <div className="app-shell">
       <StageBackdrop />
       <a className="skip-link" href="#main-content">跳到主要内容</a>

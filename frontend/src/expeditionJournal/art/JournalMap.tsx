@@ -1,8 +1,7 @@
 import { memo, useId, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 import { sites } from '../../atlas/mining/catalogue'
 import geography from './prints/world-copperplate.webp'
-import harbour from './prints/harbour-etching.webp'
-import coast from './prints/sandy-hook.webp'
+import zijinshanRelief from '../../expeditionHome/prologue/plates/zijinshan-print.webp'
 import azurite from './prints/azurite.webp'
 import malachite from './prints/malachite.webp'
 import bloom from './prints/pigment-wick.webp'
@@ -37,10 +36,10 @@ function compassNet(cx: number, cy: number, radius: number) {
 }
 const network = compassNet(863,541,552)
 const continentLabels = [
-  ['AMERICA BOREALIS',-107,49],['AMERICA AUSTRALIS',-59,-16],['EUROPA',11,61],
-  ['AFRICA',19,6],['ASIA',92,55],['AUSTRALIA',135,-26],
+  ['北美洲',-107,49],['南美洲',-59,-16],['欧洲',11,61],
+  ['非洲',19,6],['亚洲',92,55],['大洋洲',135,-26],
 ] as const
-const oceans = [['Oceanus Pacificus',-137,-18],['Oceanus Atlanticus',-37,8],['Oceanus Indicus',76,-25]] as const
+const oceans = [['太平洋',-137,-18],['大西洋',-37,8],['印度洋',76,-25]] as const
 const mineNotes = [
   { id:'buritica', name:'Buriticá', dx:-119,dy:-23 },
   { id:'krivelj', name:'波尔 · 两处踏勘点', dx:64,dy:-51 },
@@ -111,9 +110,9 @@ function SpecimenNotes() {
   return <g className="jm-specimens">
     <image x="0" y="21" width="113" height="119" href={azurite}/>
     <image x="103" y="57" width="132" height="100" href={malachite}/>
-    <text className="jm-figure" x="4" y="162">4. Azurite</text><text className="jm-figure" x="115" y="179">12. Malachite</text>
+    <text className="jm-figure" x="4" y="162">蓝铜矿</text><text className="jm-figure" x="115" y="179">致密孔雀石</text>
     <path d="M235 105h23l19-14h48" className="jm-leader"/>
-    <text className="jm-vignette-title" x="279" y="83">含铜矿物</text><text className="jm-figure" x="278" y="109">Kurr · 1859</text>
+    <text className="jm-vignette-title" x="279" y="83">含铜矿物</text><text className="jm-figure" x="278" y="109">矿物学比较图版</text>
   </g>
 }
 
@@ -149,11 +148,14 @@ function SurveyGuides() {
   const {lon, lat}=sites.find(site=>site.id==='zijinshan')!.point
   const origin=point(lon,lat)
   const west=point(76,lat), south=point(lon,0)
+  const degrees = Math.trunc(Math.abs(lat))
+  const minutes = Math.floor((Math.abs(lat) - degrees) * 60)
+  const latitude = `${degrees}°${String(minutes).padStart(2, '0')}′ ${lat < 0 ? 'S' : 'N'}`
   return <g className="jm-guides">
     <path className="jm-guide-parallel" pathLength="1" d={['M',origin.x,origin.y,'H',west.x].join(' ')}/>
     <path className="jm-guide-meridian" pathLength="1" d={['M',origin.x,origin.y,'V',south.y].join(' ')}/>
     <path className="jm-read-mark" d={['M',west.x,west.y-4,'v8 M',south.x-4,south.y,'h8'].join(' ')}/>
-    <text className="jm-guide-note" x={west.x} y={west.y-10}>25°11′ N · 纬度读线</text>
+    <text className="jm-guide-note" x={west.x} y={west.y-10}>{latitude} · 纬度读线</text>
   </g>
 }
 
@@ -172,7 +174,7 @@ function JournalMap() {
   const view=phone?'0 0 700 1350':'0 0 1800 1080'
   const projection=(phone?'translate(-780 28) scale(.88) ':'translate(6 12) ')+'rotate(-4 980 490)'
   const box=phone?'translate(531 640) scale(.64)':'translate(1294 660) scale(.75)'
-  return <div className="journal-map jm-sheet" role="img" aria-label="全球地质勘探舆图。三色方位线、实际海岸河湖与五处矿区测点，叠印纽约湾海岸测绘及含铜矿物图版。">
+  return <div className="journal-map jm-sheet" role="img" aria-label="全球地质勘探舆图。三色方位线、实际海岸河湖与五处矿区测点，叠印紫金山地表测绘及含铜矿物学比较图版。罗经线表示方位。">
     <div className="jm-stock"/>
     <Plane name="jm-rhumb-plane" view={view}>
       <TitleReserve id={id+'wind'} phone={phone}/>
@@ -195,21 +197,25 @@ function JournalMap() {
       <g transform={projection}><SurveyGuides/></g>
     </Plane>
     <Plane name="jm-bearings" view={view}>
-      <g transform={box}><Rose/><text className="jm-figure" textAnchor="middle" y="119">Réseau des vents</text></g>
+      <g transform={box}><Rose/><text className="jm-figure" textAnchor="middle" y="119">罗经 · 方位线网</text></g>
     </Plane>
     <Plane name="jm-alidade" view={view}>
       <g transform={box}><g transform="rotate(32)" fill="none" stroke="#974e38">
         <path d="M0-137V137M-4-129l4-8 4 8m-11 10h14m-14 239h14"/>
         {Array.from({length:29},(_,i)=><path key={i} d={'M-2 '+(i*9-126)+'h4'}/>)}
-      </g><text className="jm-figure" textAnchor="middle" y="143">32 方位 · 测向尺</text></g>
+      </g><text className="jm-figure" textAnchor="middle" y="143">测向尺</text></g>
     </Plane>
     <Plane name="jm-history-plane" view={view}>
       <g transform={phone?'translate(418 956) scale(.49)':'translate(1336 752) scale(.86) rotate(-3)'}>
-        <image href={harbour} width="428" height="264"/>
-        <text className="jm-vignette-title" x="18" y="268">纽约湾岸线测绘</text><text className="jm-figure" x="172" y="268">U.S. Coast Survey · 1845</text>
+        <image href={zijinshanRelief} width="428" height="254" className="jm-zijinshan-print"/>
+        <text className="jm-vignette-title" x="24" y="268">紫金山地表测绘</text>
+        <text className="jm-figure" x="248" y="268">福建上杭</text>
       </g>
       <g transform={phone?'translate(56 1123) scale(.50)':'translate(591 870) scale(.72)'}>
-        <image href={coast} width="510" height="88"/><text className="jm-figure" x="7" y="110">Sandy Hook Light · 1845</text>
+        <path className="jm-leader" d="M7 64h318m-318 8h318m-318-8v-8m106 8v-8m106 8v-8m106 8v-8"/>
+        <text className="jm-figure" x="7" y="55">文献编目</text>
+        <text className="jm-figure" x="113" y="55">出处核对</text>
+        <text className="jm-figure" x="219" y="55">矿区踏勘</text>
       </g>
     </Plane>
     <Plane name="jm-mineral-plane" view={view}>

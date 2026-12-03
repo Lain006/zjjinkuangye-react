@@ -128,3 +128,7 @@
   .journal:not([data-chapter="plate"]) .jm-mineral-register { transform: translate(106px,566px) scale(.57); }
   .journal[data-chapter="gallery"] .jm-mineral-plane { opacity: calc(.32 + var(--jm-evidence) * .18); }
 }
+
+.jm-zijinshan-print{mix-blend-mode:multiply;filter:sepia(.28) saturate(.76);opacity:.82}
+.jm-lands,.jm-seas{letter-spacing:.13em}
+.jm-vignette-title,.jm-figure,.jm-guide-note{paint-order:stroke;stroke:#efe2c5b0;stroke-width:1.3px;stroke-linejoin:round}

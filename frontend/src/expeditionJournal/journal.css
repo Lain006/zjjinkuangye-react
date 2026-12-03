@@ -1,10 +1,9 @@
+@import "../atlas/tokens.css";
 @font-face{font-family:Journal Song;src:url('../assets/archive-song.woff') format('woff');font-display:swap}
-:root{color-scheme:light}
-html,body,#root{width:100%;height:100%;margin:0}
-body{overscroll-behavior:none}
+body:has(.journal){margin:0;overscroll-behavior:none;color-scheme:light}
 .journal{
   --unfold:0;--position:0;--focus:0;--drift:.5;--float:.5;
-  --ink:#342e28;--red:#823d2c;--rule:#65513e69;--sheet:#ebe1cb;
+  --ink:var(--atlas-ink);--red:var(--atlas-cinnabar);--rule:var(--atlas-frame);--sheet:#ebe1cb;
   --serif:'Journal Song','Noto Serif SC','Songti SC',SimSun,serif;
   font: 15px/1.4 var(--serif);color:var(--ink);background:var(--sheet);
   position:relative;isolation:isolate;height:100%;height:100dvh;width:100%;overflow:hidden;
@@ -13,7 +12,7 @@ body{overscroll-behavior:none}
 .journal button,.journal a{font:inherit;color:inherit}
 .journal button{background:none;border:0;cursor:pointer;padding:0}
 .journal a{text-decoration:none}
-.journal :is(button,a):focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.journal :is(button,a):focus-visible{outline:2px solid var(--atlas-focus);outline-offset:3px}
 .journal button:disabled{opacity:.45;cursor:default}
 .journal button svg,.journal a svg{flex:none;stroke-width:1.45}
 .journal :is(button,a){touch-action:manipulation}
@@ -42,7 +41,7 @@ body{overscroll-behavior:none}
 .journal-frontispiece h1 em{font-weight:normal;letter-spacing:-.084em;padding-left:.4em}
 .journal-frontispiece h2{font-size:clamp(26px,2.4vw,48px);font-weight:500;letter-spacing:.17em;margin:clamp(17px,3vh,34px) 0 0}
 .journal-deck{margin:11px 0 0;font-size:clamp(13px,1vw,18px);letter-spacing:.115em}
-/* Two leaves of a single historical inset share a hinge and the same engraved impression. */
+/* Two leaves of the inset share a hinge and the same engraved impression. */
 .journal-fold{
   --hinge:clamp(0,calc(1 - var(--unfold)*3),1);
   --leaf-width:min(19vw,31vh);
@@ -57,7 +56,7 @@ body{overscroll-behavior:none}
 }
 .journal-first-leaf{left:52%;top:25%;transform:rotate(-5deg) rotateY(calc(var(--hinge)*-72deg))}
 .journal-last-leaf{left:100%;top:0;transform:rotateY(calc(var(--hinge)*135deg))}
-.journal-leaf-ink{position:absolute;inset:3% 0 9%;background:url('./art/prints/harbour-etching.webp') left center/200% 100% no-repeat;mix-blend-mode:multiply}
+.journal-leaf-ink{position:absolute;inset:3% 0 9%;background:url('../expeditionHome/prologue/plates/zijinshan-print.webp') left center/200% auto no-repeat;mix-blend-mode:multiply}
 .journal-last-leaf .journal-leaf-ink{background-position:right center}
 .journal-first-leaf::after,.journal-last-leaf::after{content:'';position:absolute;inset:0;
   background:linear-gradient(90deg,#493a2266,transparent 17%,transparent 85%,#ffeece77);opacity:calc(.23 + var(--hinge)*.7);pointer-events:none}
@@ -104,7 +103,7 @@ body{overscroll-behavior:none}
 .journal-step{gap:4px}.journal-step button{font-size:13px;display:grid;place-items:center}
 .journal-caption strong{font-size:17px;font-weight:500}
 .journal-destination{display:flex;align-items:center;gap:13px;flex-wrap:wrap;justify-content:center}
-.journal-destination a{display:inline-flex;gap:5px;align-items:center;min-height:40px;border-bottom:1px solid var(--red);color:#612d20}
+.journal-destination a{display:inline-flex;gap:5px;align-items:center;min-height:40px;border-bottom:1px solid var(--red);color:var(--atlas-link)}
 .journal-destination small{font-size:12px;color:#634d3b}
 .journal-plate-back{position:absolute;right:25px;top:15px;z-index:4;padding:0 10px;background:#f4e8cdbf;opacity:.25;font-size:12px}.journal-plate-back:is(:hover,:focus-visible){opacity:1}
 .journal-sr{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden;white-space:nowrap}
@@ -174,3 +173,18 @@ body{overscroll-behavior:none}
 @media(hover:hover){.journal-object:not(:disabled):hover .j-specimen{filter:brightness(1.05)}}
 @media(hover:hover){.journal-object:not(:disabled):hover{--journal-hover:1}}
 .journal-object:focus-visible{--journal-hover:1}
+
+.journal-leaf-ink{filter:sepia(.35) saturate(.72);opacity:.84}
+.journal-imprint small{font-family:var(--serif);font-size:10px;letter-spacing:.12em}
+.journal-label{max-width:34vw;white-space:normal}
+.journal-label>b,.journal-label>em{white-space:nowrap}
+@media(max-width:700px){
+ .journal-imprint small{font-size:9px;letter-spacing:0}
+ .journal-frontispiece{right:8%}
+ .journal-deck{max-width:100%;line-height:1.65;text-wrap:balance}
+ .journal-destination a{min-height:44px}
+ .journal-label{left:6%;top:95%;max-width:none}
+ .journal[data-focused=true] .journal-label{left:15%}
+ .journal .journal-object:focus-visible{outline-offset:-4px}
+ .journal-mast::before{background:linear-gradient(90deg,#f1e5cad8,#f1e5cab0 37%,#f1e5cade)}
+}

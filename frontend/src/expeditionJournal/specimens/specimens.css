@@ -93,3 +93,7 @@
 @media (max-width:600px) {
   .j-book-body { left:calc(5% + var(--open)*8%); width:calc(89% - var(--open)*3%); }
 }
+
+.j-book-heading,.j-running-title,.j-book-subtitle,.j-fig-caption{font-family:var(--serif)}
+.j-book-heading{font-style:normal}
+.j-book-crystal,.j-book-hill{mask-image:radial-gradient(ellipse 66% 66%,#000 58%,transparent 100%)}

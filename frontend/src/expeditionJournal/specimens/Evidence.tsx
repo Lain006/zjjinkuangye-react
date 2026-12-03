@@ -8,8 +8,8 @@ function StudyInk() {
       <path d="m193 167-25-35h-41m147 24 16-30h45m-63 119 38 12h20"/><path d="M126 319h224m-224 4h224"/>
       <path className="j-ink-trace" d="M136 301c29-20 48 17 100-12 42-25 75 12 105-4" stroke="#894d35" strokeWidth="2" pathLength="1"/>
     </g>
-    <g fill="#554b34" fontFamily="Georgia,serif" fontStyle="italic" fontSize="11"><text x="121" y="129">a.</text><text x="337" y="127">b.</text><text x="335" y="262">c.</text>
-      <text x="145" y="336">Plate XVI. — Compact malachite. Fig. 12.</text></g>
+    <g fill="#554b34" fontFamily="Georgia,serif" fontStyle="italic" fontSize="11"><text x="123" y="129">出处</text><text x="327" y="127">日期</text><text x="322" y="270">定位</text>
+      <text x="145" y="336">比较图版 · 致密孔雀石 · Kurr 第 12 图</text></g>
   </g>
 }
 
@@ -25,8 +25,8 @@ export default function Evidence() {
       <path d="m102 63 278-10 11 294-280 12Z" fill="url(#je-paper)" stroke="#705e44" strokeWidth="1.8"/>
       <path d="m115 76 253-10 10 267-254 12Z" fill="none" stroke="#635638" strokeWidth=".65"/>
       <g fontFamily="Georgia,serif" fill="#423929">
-        <text x="132" y="89" fontSize="8" letterSpacing="2">THE MINERAL KINGDOM</text><text x="320" y="84" fontSize="8">PL. XVI.</text>
-        <text x="130" y="118" fontStyle="italic" fontSize="23">Compact malachite.</text>
+        <text x="132" y="89" fontSize="8" letterSpacing="2">紫金矿业 · 跨境合规研究</text><text x="320" y="84" fontSize="8">核查札记</text>
+        <text x="130" y="118" fontStyle="italic" fontSize="23">证据核查手记</text>
       </g>
       <StudyInk/>
       <g transform="translate(-48 -8)"><g className="j-loupe">

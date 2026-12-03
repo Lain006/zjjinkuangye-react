@@ -1,4 +1,4 @@
-:root {
+.app-shell {
   --paper-ink: #292042;
   --paper-cream: #fff9e7;
   --paper-lemon: #fff0a1;
@@ -134,7 +134,7 @@
   background: var(--paper-mint);
   box-shadow: 2px 2px 0 #55456855;
 }
-.library-workbench :is(.library-filters, .library-results, .library-preview), .reading-page .evidence-record {
+.library-workbench :is(.library-filters, .library-results, .library-preview) {
   border: 1.5px solid var(--paper-ink);
   border-radius: var(--paper-cut);
   box-shadow: var(--paper-offset);
@@ -172,22 +172,6 @@
 .dialog.filter-sheet { border: 1.5px solid var(--paper-ink); border-radius: 17px 21px 0 0 / 12px 19px 0 0; background: #fff8df; }
 .filter-sheet .dialog-heading h2 { font-family: var(--paper-heading); color: var(--paper-ink); }
 .filter-sheet .icon-button { border: 1.5px solid var(--paper-ink); border-radius: var(--paper-control); background: var(--paper-peach); }
-
-.reading-page .detail-back { border-color: var(--paper-ink); border-radius: var(--paper-control); color: var(--paper-ink); background: var(--paper-mint); }
-.reading-page .evidence-record { background: var(--paper-sheet); }
-.reading-page .evidence-record::before { top: -8px; height: 15px; background: var(--paper-tape); rotate: 8deg; }
-.reading-page .record-heading { border-color: #9c8b9d; border-style: dashed; border-width: 0 0 1px; }
-.reading-page .record-title .result-classification { border-color: var(--paper-rule); border-radius: var(--paper-control); background: var(--paper-mint); }
-.reading-page .record-heading h1 { color: var(--paper-ink); }
-.reading-page .record-provenance, .reading-page .record-catalog {
-  border: 1px solid var(--paper-rule);
-  border-radius: var(--paper-cut);
-  color: var(--paper-ink);
-  background: rgb(255 235 160 / 73%);
-}
-.reading-page .record-catalog { background: rgb(224 237 223 / 77%); }
-.reading-page :is(.record-body, .record-catalog) h2 { color: var(--paper-ink); font: 800 1.24rem/1.4 var(--paper-heading); }
-.reading-page .record-body blockquote { border-inline-start: 2px solid #925276; border-radius: 0 9px 8px 0; background: #f4e1efb0; }
 
 @keyframes paper-sway {
   0%, 100% { transform: rotate(0); }

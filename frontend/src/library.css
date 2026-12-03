@@ -122,36 +122,6 @@
 html[data-motion="paused"] .archive-source-wire { visibility: hidden; }
 html[data-motion="paused"] .library-workbench .library-preview { transition: none; }
 
-.reading-page { max-width: 1130px; }
-.reading-page .detail-back { padding: 1px 10px 1px 7px; margin-bottom: 15px; border-radius: 3px 7px 2px 3px; background: #eef0de; border: 1px solid #73816f; }
-.evidence-record {
-  position: relative;
-  border: 1px solid #505449;
-  border-block-start-width: 3px;
-  border-radius: 2px 7px 2px 3px;
-  background: #fffdf5;
-  box-shadow: 4px 5px 0 #bab5a0;
-  padding: clamp(19px, 3.4vw, 43px);
-  overflow-wrap: anywhere;
-}
-.evidence-record::before { position: absolute; content: ""; width: 56px; height: 8px; background: #aeb4c4; top: -10px; right: 7%; clip-path: polygon(4px 0, 94% 0, 100% 100%, 0 100%); }
-.record-heading { display: grid; grid-template-columns: minmax(0, 1fr) minmax(184px, 25%); align-items: center; gap: 24px; padding-bottom: 25px; border-bottom: 1px solid #909481; }
-.record-title .result-classification { display: inline-flex; padding: 4px 9px 3px; border: 1px solid #8b977d; background: #e5ebd4; color: #3f5641; }
-.record-title .result-classification:empty { display: none; }
-.record-heading h1 { text-wrap: balance; max-width: 26em; margin: 12px 0 0; font: 680 clamp(1.9rem, 3.35vw, 3.1rem)/1.36 var(--font-reading); letter-spacing: -.026em; }
-.record-provenance { display: grid; gap: 14px; align-self: stretch; align-content: center; background: #f5e6ce; border-inline-start: 2px solid #9f7049; padding: 14px 18px; border-radius: 1px 8px 2px 0; }
-.record-provenance > div { display: grid; gap: 6px; }
-.record-provenance strong { font-size: .95rem; }
-.record-provenance span { color: #55594c; font-size: .86rem; }
-.record-provenance > .button { justify-self: start; }
-.record-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(165px, 22%); gap: clamp(20px, 4vw, 52px); margin-top: 27px; }
-.record-body { min-width: 0; }
-.record-body section + section { margin-top: 25px; }
-.record-body h2, .record-catalog h2 { margin: 0 0 9px; font-size: 1rem; font-weight: 700; }
-.record-body p, .record-body blockquote { max-width: 40em; white-space: pre-wrap; font-size: 1.03rem; line-height: 1.82; }
-.record-body blockquote { padding: 16px 20px; border-inline-start: 3px solid #6e826a; background: #eef0e2; font: 500 1.1rem/1.85 var(--font-reading); }
-.record-catalog { align-self: start; border-block-start: 3px solid #8d849a; padding: 13px; background: #ece8ec; }
-.record-catalog .source-facts { margin-top: 12px; }
 
 @media (min-width: 1021px) {
   .library-results .result-item--selected { border-inline-start-color: #ab5a36; background: #f5e8d3; }
@@ -168,11 +138,6 @@ html[data-motion="paused"] .library-workbench .library-preview { transition: non
   .library-workbench .library-search { flex-basis: 100%; max-width: none; }
   .library-results .result-item { padding: 12px; }
   .library-results .results-top { padding-inline: 14px; }
-  .record-heading, .record-columns { grid-template-columns: minmax(0, 1fr); gap: 18px; }
-  .record-heading { padding-bottom: 18px; }
-  .record-provenance { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; padding: 11px 13px; }
-  .record-columns { margin-top: 20px; gap: 23px; }
-  .record-catalog { max-width: 28rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .archive-source-wire { visibility: hidden; }
@@ -182,5 +147,3 @@ html[data-motion="paused"] .library-workbench .library-preview { transition: non
 .library-results .results-top { flex-wrap: wrap; gap: 8px; }
 .library-results .results-top h2 { margin-inline-end: auto; }
 .library-results .page-controls { border-top: 1px solid #bcc4b0; }
-.record-body .evidence-locator { color: #57634f; font: .84rem/1.5 var(--font-ui); }
-.record-title, .record-provenance { min-width: 0; overflow-wrap: anywhere; }

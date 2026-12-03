@@ -13,7 +13,7 @@ const mining = topicOptions[2]
 const data = topicOptions[4]
 
 function volume(room: Locator, topic: string) {
-  return room.getByRole('navigation', { name: '一级主题分册' }).getByRole('button', { name: new RegExp(topic) })
+  return room.getByRole('region', { name: '文献年代索引' }).getByRole('button', { name: new RegExp(topic) })
 }
 
 async function shelfHit(canvas: Locator, index: number) {
@@ -58,7 +58,8 @@ test('WebGL 书脊命中、实册取阅、来源详情、快速切册与合书',
   await page.keyboard.press('Escape')
   await expect(desk.getByRole('heading', { name: '图鉴目录' })).toBeVisible()
   await expect(desk.locator('[data-atlas-record]').first()).toBeFocused()
-  await volume(room, mining).click()
+  await page.keyboard.press('Escape')
+  await expect(room.getByRole('button', { name: '馆藏目录', exact: true })).toBeFocused()
   await volume(room, data).click()
   await room.getByRole('button', { name: '解开绸带与蜡封' }).click()
   await expect(desk.locator('[data-book-open]')).toHaveAttribute('data-book-open', 'true', { timeout: 20000 })
@@ -66,13 +67,14 @@ test('WebGL 书脊命中、实册取阅、来源详情、快速切册与合书',
   await expect(desk.getByRole('button', { name: '合书归架' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(desk).toHaveCount(0)
-  await expect(volume(room, data)).toBeFocused()
+  await expect(room.getByRole('button', { name: '馆藏目录', exact: true })).toBeFocused()
   await expect(page).toHaveURL(url => !url.searchParams.has('topic'))
 })
 
-test('键盘取书、减动效、模式同步、浏览器历史和独立深链', async ({ page }) => {
+test('键盘巡览、减动效、旧链接和独立文献页共享收藏室', async ({ page }) => {
+  test.setTimeout(65000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/documents?' + new URLSearchParams({ mode: 'explore', q: '跨境' }))
+  await page.goto('/documents')
   const room = page.getByRole('region', { name: '文献图鉴收藏室' })
   await volume(room, fund).focus()
   await page.keyboard.press('Enter')
@@ -84,12 +86,9 @@ test('键盘取书、减动效、模式同步、浏览器历史和独立深链',
   const id = (await row.getAttribute('data-atlas-record'))!
   await row.press('Enter')
   await expect(page).toHaveURL(url => url.searchParams.get('record') === id)
-  await page.getByRole('button', { name: '高效研究' }).click()
-  await expect(room).toHaveCount(0)
-  await expect(page).toHaveURL(url => url.searchParams.get('record') === id && url.searchParams.get('q') === '跨境')
-  const preview = page.getByRole('complementary', { name: '文献预览' })
-  await expect(preview.getByRole('link', { name: '阅读完整记录' })).toHaveAttribute('href', new RegExp('/documents/' + id))
-  await page.goBack()
+  await page.goto('/documents?' + new URLSearchParams({ mode: 'research', q: '跨境', record: id, topic: fund }))
+  await expect(page).toHaveURL(url => !url.searchParams.has('mode') && url.searchParams.get('record') === id && url.searchParams.get('q') === '跨境' && url.searchParams.get('topic') === fund)
+  await expect(page.getByRole('group', { name: '文献浏览模式' })).toHaveCount(0)
   await expect(desk.getByRole('heading', { name: '正文摘录' })).toBeVisible()
   await page.reload()
   await expect(desk.getByRole('heading', { name: '正文摘录' })).toBeVisible()
@@ -161,11 +160,13 @@ test('Atlas 壳覆盖视口，纸页接管目录，浮动索引和检索共用�
   expect(bounds.width).toBe(1440)
   expect(bounds.height).toBe(900)
   const room = page.getByRole('region', { name: '文献图鉴收藏室' })
-  await volume(room, mining).click()
+  const hit = await shelfHit(canvas, 2)
+  await page.mouse.click(hit.x, hit.y)
   await room.getByRole('button', { name: '解开绸带与蜡封' }).click()
   const paper = room.getByRole('region', { name: '图鉴阅读台' })
   await expect(paper).toBeVisible()
   await expect(paper).toHaveAttribute('data-leaf-ready', 'true')
+  await expect(paper.locator('..')).toHaveAttribute('data-projected', 'true', { timeout: 20000 })
   const projected = await paper.evaluate(node => ({
     x: getComputedStyle(node).getPropertyValue('--right-x'),
     h: getComputedStyle(node).getPropertyValue('--right-h'),
@@ -185,10 +186,12 @@ test('Atlas 壳覆盖视口，纸页接管目录，浮动索引和检索共用�
   await page.getByRole('button', { name: '检索', exact: true }).click()
   await page.getByRole('searchbox', { name: '检索文献关键词' }).fill('跨境')
   await page.getByRole('searchbox', { name: '检索文献关键词' }).press('Enter')
-  await expect(page).toHaveURL(url => url.searchParams.get('q') === '跨境' && url.searchParams.get('mode') === 'research')
-  await expect(page.getByRole('heading', { name: '检索结果' })).toBeVisible()
-  await page.getByRole('button', { name: '沉浸勘探' }).click()
-  await expect(page).toHaveURL(url => url.searchParams.get('q') === '跨境' && url.searchParams.get('mode') === 'explore')
+  await expect(page).toHaveURL(url => url.searchParams.get('q') === '跨境' && !url.searchParams.has('mode'))
+  await expect(room.getByRole('heading', { name: '图鉴目录' })).toBeVisible()
+  await expect(room.getByRole('navigation', { name: '一级主题分册' })).toHaveCount(0)
+  await room.getByLabel('排序').selectOption('published-asc')
+  const sorted = await (await page.request.get('/api/v1/documents?' + new URLSearchParams({ q: '跨境', sort: 'published-asc' }))).json()
+  await expect(room.locator('[data-atlas-record]').first()).toContainText(sorted.items[0].title)
 })
 
 test('年代索引沿用真实日期，墙图命中与台灯有效，右页翻动后左页保留核查线索', async ({ page }) => {
@@ -204,11 +207,12 @@ test('年代索引沿用真实日期，墙图命中与台灯有效，右页翻�
   const canvas = room.locator('canvas[data-atlas-webgl=ready]')
   await expect(canvas).toBeVisible({ timeout: 30000 })
   const ruler = room.getByRole('combobox', { name: '按发布年份筛选' })
-  await expect(ruler.getByRole('option', { name: year + ' 年' })).toHaveCount(1)
+  await expect(ruler.getByRole('option', { name: new RegExp(year + ' 年') })).toHaveCount(1)
   await ruler.selectOption(year)
   await expect(page).toHaveURL(url => url.searchParams.get('dateFrom') === dateRange.dateFrom && url.searchParams.get('dateTo') === dateRange.dateTo)
-  await expect(room.getByRole('complementary', { name: '馆藏读签' })).toContainText(yearStats.total + ' 条文献')
-  await ruler.selectOption('')
+  await expect(room.getByRole('region', { name: '图鉴阅读台' })).toContainText(yearStats.total + ' 条文献')
+  await room.getByRole('link', { name: '清除全部' }).click()
+  await room.getByRole('button', { name: '收起目录' }).click()
   await expect(page).toHaveURL(url => !url.searchParams.has('dateFrom') && !url.searchParams.has('dateTo'))
 
   const bounds = (await canvas.boundingBox())!

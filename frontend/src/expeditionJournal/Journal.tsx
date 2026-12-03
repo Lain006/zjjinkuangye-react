@@ -260,12 +260,12 @@ export default function Journal() {
     if (seq === token.current) location.assign(dest)
   }
   const interactive = chapter === 'gallery'
-  return <main className="journal" data-chapter={chapter} data-motion={motion} data-focused={focus !== null} data-entering={entering}
+  return <main className="journal" data-design="atlas" data-chapter={chapter} data-motion={motion} data-focused={focus !== null} data-entering={entering}
     ref={main}>
     <JournalMap />
     {chapter !== 'plate' && <>
       <header className="journal-mast">
-        <div className="journal-imprint"><Compass/><span>地质勘探图鉴<small>GEOLOGICAL EXPEDITION ATLAS</small></span></div>
+        <div className="journal-imprint"><Compass/><span>紫金矿业<small>跨境合规与地质勘探研究</small></span></div>
         <nav aria-label="图版与动效">
           <a href="?view=plate" onClick={() => { if (engine.current) here({ ...entry(), pose: engine.current.snapshot() }) }} title="查看无展品遮挡的整张图版"><MapIcon size={17}/>全幅图版</a>
           <button type="button" disabled={motion === 'reduced'} onClick={toggleStageMotion} data-journal-control="playback">
@@ -276,20 +276,20 @@ export default function Journal() {
         <div className="journal-fold" aria-hidden="true">
           <div className="journal-first-leaf"><i className="journal-leaf-ink"/>
             <div className="journal-last-leaf"><i className="journal-leaf-ink"/>
-              <small>New York Bay<br/><em>U.S. Coast Survey · 1845</em></small></div>
+              <small>紫金山<br/><em>地表测绘图版</em></small></div>
           </div>
         </div>
         <section className="journal-frontispiece" aria-label="日志序章">
-          <p className="journal-kicker">FIELD ATLAS <i/> PROLOGUE</p>
+          <p className="journal-kicker">GEOLOGICAL ATLAS <i/> PROLOGUE</p>
           <h1 lang="en">Explorer’s<br/><em>Journal</em></h1>
-          <h2>航海勘探日志</h2>
-          <p className="journal-deck">循海岸定方位，沿地层读矿脉。</p>
+          <h2>紫金勘探手记</h2>
+          <p className="journal-deck">查阅矿区地质、公开文献与跨境合规证据。</p>
         </section>
         <footer className="journal-opening-foot"><span className="journal-sequence"><i/>
           <span><b>展平图纸</b><b>校绘海岸</b><b>显影矿区</b></span></span>
           <button type="button" onClick={() => finishOpening(true)} data-journal-control="skip">跳过序章 <ArrowRight size={18}/></button></footer>
       </> : <>
-        <a className="journal-folio" href="./" aria-label="重读航海日志序章"><span>Explorer’s Journal</span><i/> 空间总索引</a>
+        <a className="journal-folio" href="./" aria-label="重读紫金勘探手记序章"><span>Explorer’s Journal</span><i/> 空间总索引</a>
         <div className="journal-stage" ref={stage} tabIndex={0} role="region" aria-label="研究空间，滚动、拖动或用方向键巡览">
           <div className="journal-lens" ref={lens}><div className="journal-world" data-orbit-world ref={world}>
             {spaces.map((s, i) => <div key={s.id} className="journal-pose" data-orbit-item={s.id} data-front={active === i}>
@@ -313,20 +313,20 @@ export default function Journal() {
               <button aria-label="下一件" disabled={active===5} onClick={() => engine.current?.step(1)}><ArrowRight size={17}/></button>
             </div>
           </> : <>
-            <div className="journal-caption"><small>图版 {numerals[focus]} / 临时展品</small><strong>{names[focus]}</strong></div>
+            <div className="journal-caption"><small>图版 {numerals[focus]}</small><strong>{names[focus]}</strong></div>
             <div className="journal-destination">{current.links.map(link => <a key={link.href} href={link.href} onClick={enter}>{link.title}<ArrowUpRight size={16}/></a>)}
-              <small>待开发 · {current.planned.join('、')}</small></div>
+              {current.links.length === 0 && <small>循来源机构、发布日期和原文定位核对证据。</small>}</div>
             <button className="journal-close" onClick={closeFocus} aria-label="退出聚焦"><X size={17}/>收起</button>
           </>}
         </footer>
       </>}
     </>}
-    {chapter === 'plate' && <a className="journal-plate-back" data-visible={plateTools} href="?view=gallery" aria-label="返回日志"
+    {chapter === 'plate' && <a className="journal-plate-back" data-visible={plateTools} href="?view=gallery" aria-label="返回手记"
       onClick={e => {
         if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || !document.referrer) return
         const previous = new URL(document.referrer)
         if (previous.origin === location.origin && previous.pathname === location.pathname) { e.preventDefault(); history.back() }
-      }}><RotateCcw size={16}/> 返回日志</a>}
+      }}><RotateCcw size={16}/> 返回手记</a>}
     {interactive && <span className="journal-sr" aria-live="polite">{current.title}，第 {active + 1} 个研究空间</span>}
   </main>
 }

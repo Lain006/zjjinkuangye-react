@@ -4,6 +4,18 @@
 
 [序章](http://127.0.0.1:5233/reference/expedition-journal/) · [无展品全幅图版](http://127.0.0.1:5233/reference/expedition-journal/?view=plate) · [六空间索引](http://127.0.0.1:5233/reference/expedition-journal/?view=gallery) · [本地人工验收页](../../../../_qa/atlas-journal/index.html)
 
+## 2026-12-03 首页精修与收藏室合并
+
+5233 构建的首页以《紫金勘探手记》标识紫金矿业跨境合规与地质勘探研究。保留同一羊皮纸、罗经线网、六个展位和运动控制。折页和角落版图使用项目已有紫金山地貌制版。蓝铜矿和孔雀石作为矿物学比较图版，其来源继续见 [图版来源](../../frontend/src/expeditionJournal/art/asset-sources.md)。
+
+文献入口统一到收藏室。三维书架打开实体分册，馆藏目录在同一空间提供全馆检索；旧的 `mode=research` 地址将其余参数带入统一目录。底部年代轴按 Chronoscape 的跨度排带、刻线和书架联动实现。真实书目来自隔离库 `atlas_shared`，31 条已发布记录均有发布日期，范围为 1989 至 2026 年。已有的历史图版记录如下。
+
+本地启动同时提供 Express 和 Vite 预览。使用已有的隔离数据库目录，在当前 Atlas 工作树中执行以下命令。终端同时显示 API 和预览日志。
+
+```powershell
+pwsh -File frontend/reference/expedition-journal/start-local.ps1 -Node '../../zjjinkuangye-react/.local/node24/package/bin/node.exe' -PgCtl '../../zjjinkuangye-react/.local/pg-runtime/package/native/bin/pg_ctl.exe'
+```
+
 ## 由海岸折页进入世界图
 
 桌面序章从美国海岸测量局 1845 年纽约湾折页展开，世界海岸先以墨线定位，两处分区渗入地貌颜料，五个矿区测点随后落印。紫金山的经纬度读线连接刻度；十六节点的方位线网是读图构造。下缘的海岸侧影和 Kurr 1859 年含铜矿物图是独立印版。手机另行安排标题、矿物、欧亚大陆与测点。底图在序章结束时继续留在同一个 DOM 中。

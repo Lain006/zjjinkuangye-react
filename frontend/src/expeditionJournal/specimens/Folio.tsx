@@ -12,11 +12,11 @@ const tissueStrips = Array.from({length:20}, (_, i) => {
 function BookPage({ left }: { left: boolean }) {
   return <span className={'j-page j-page-' + (left ? 'left' : 'right')}>
     <span className="j-page-ink">
-      <span className="j-running-title">{left ? 'GÉOLOGIE DES TERRAINS' : 'HISTOIRE NATURELLE'}</span>
-      <span className="j-book-heading">{left ? 'Field Atlas' : 'Azurite.'}</span>
-      <span className="j-book-subtitle">{left ? 'PLATE I · ZIJINSHAN' : 'THE MINERAL KINGDOM'}</span>
+      <span className="j-running-title">{left ? 'PURPOSE · 地质踏勘' : 'MINERALOGY · 矿物学'}</span>
+      <span className="j-book-heading">{left ? '紫金山' : '蓝铜矿'}</span>
+      <span className="j-book-subtitle">{left ? '地表测绘 · 福建上杭' : '含铜矿物 · 比较图版'}</span>
       <img className={left ? 'j-book-hill' : 'j-book-crystal'} src={left ? landscape : azurite} alt="" draggable="false"/>
-      <span className="j-fig-caption">{left ? 'Fig. 1.  Montagnes de Zijinshan.' : 'Plate XVI, fig. 4. — Azurite.'}</span>
+      <span className="j-fig-caption">{left ? '山体地貌与采掘参考范围' : 'Plate XVI, fig. 4. — 蓝铜矿'}</span>
       <span className="j-folio-rule"/><span className="j-folio-rule short"/>
       <span className="j-book-folio">{left ? '—  12  —' : '—  13  —'}</span>
     </span>

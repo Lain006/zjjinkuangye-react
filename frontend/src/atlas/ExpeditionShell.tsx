@@ -1,18 +1,11 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
-import { BookOpen, Compass, ListFilter, Pause, Play, X } from 'lucide-react'
+import { BookOpen, Compass, Pause, Play, X } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { toggleStageMotion, useStageMotion } from '../stageMotion'
 import '@fontsource-variable/newsreader'
 import './expedition.css'
 
-export type ExpeditionSurface = 'room' | 'research' | 'record' | 'map'
-
-export function ExpeditionModes({ explore, change }: { explore: boolean; change: (value: boolean) => void }) {
-  return <div className="expedition-modes" role="group" aria-label="文献浏览模式">
-    <button type="button" aria-pressed={explore} onClick={() => change(true)}><Compass size={17} aria-hidden /><span>沉浸勘探</span></button>
-    <button type="button" aria-pressed={!explore} onClick={() => change(false)}><ListFilter size={17} aria-hidden /><span>高效研究</span></button>
-  </div>
-}
+export type ExpeditionSurface = 'room' | 'record' | 'map'
 
 const locations = [
   { to: '/', name: '首页', description: '紫金矿业跨境合规证据工作台' },
@@ -22,10 +15,9 @@ const locations = [
   { to: '/admin', name: '采集管理', description: '资料入库与核验' },
 ]
 
-export default function ExpeditionShell({ surface, position, modes, tools, mapTo = '/map', children }: {
+export default function ExpeditionShell({ surface, position, tools, mapTo = '/map', children }: {
   surface: ExpeditionSurface
   position: string
-  modes?: ReactNode
   tools?: ReactNode
   mapTo?: string
   children: ReactNode
@@ -65,7 +57,7 @@ export default function ExpeditionShell({ surface, position, modes, tools, mapTo
     void exit.finished.then(() => { if (departure.current === exit) go() }, () => undefined)
   }
 
-  const dock = (tools || modes) && <div className="expedition-dock">{tools}{modes}</div>
+  const dock = tools && <div className="expedition-dock">{tools}</div>
   const motionLabel = motion === 'reduced' ? '已减少动效' : motion === 'paused' ? '播放全站动效' : '暂停全站动效'
   return <div className="expedition-shell" data-surface={surface} data-motion={motion}>
     <div className="expedition-frame" aria-hidden>
@@ -100,8 +92,7 @@ export default function ExpeditionShell({ surface, position, modes, tools, mapTo
         </NavLink>)}
       </nav>
     </dialog>
-    {surface === 'research' && dock}
     <div ref={stage} className="expedition-surface" data-expedition-surface={surface} key={surface}>{children}</div>
-    {surface !== 'research' && dock}
+    {dock}
   </div>
 }

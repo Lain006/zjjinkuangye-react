@@ -1,53 +1,97 @@
-/* Date ribbons and the shared hover identity follow Chronoscape room/EraRuler.tsx.
+/* Ribbon layout and shelf interaction adapted from Chronoscape room/EraRuler.tsx.
  * Copyright (c) 2026 Ijlal Ahmad. MIT: /atlas/CHRONOSCAPE-LICENSE.txt. */
-import type { CSSProperties } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { topicOptions } from '../../../backend/src/topics'
 import { type Analytics, useApi, withQuery } from '../api'
-import { numerals, volumes } from './edition'
+import { volumes } from './edition'
 
-function Ribbon({ index, topic, years, scope, focus, onHover, onPick }: {
-  index: number; topic: string; years: number[]; scope: string; focus: string | null
-  onHover: (topic: string | null) => void; onPick: (topic: string) => void
-}) {
-  const query = new URLSearchParams(scope)
-  query.set('topic', topic)
-  const data = useApi<Analytics>(withQuery('/analytics',query))
-  const dates = data.status === 'ready' ? data.data.months.map(item => Number(item.label.slice(0,4))) : []
-  if (!dates.length || !years.length) return null
-  const from = Math.min(...dates), to = Math.max(...dates)
-  const first = years[0], last = years.at(-1)!
-  const scale = (year: number) => (year - first) / Math.max(1,last - first + 1) * 100
-  return <button
-    className="atlas-era-ribbon" style={{ '--volume-dye': volumes[index].dye, '--era-start': scale(from) + '%',
-      '--era-span': Math.max(3,scale(to + 1)-scale(from)) + '%','--era-lane': index } as CSSProperties}
-    type="button" data-lit={focus === topic}
-    aria-label={`按年代定位 ${topic}，${from} 至 ${to} 年`} title={`${topic} · ${from}–${to}`}
-    onFocus={()=>onHover(topic)} onBlur={()=>onHover(null)} onPointerEnter={e=>{if(e.pointerType!=='touch')onHover(topic)}}
-    onPointerLeave={()=>onHover(null)} onClick={()=>onPick(topic)}>
-    <span aria-hidden>{numerals[index]}</span>
-  </button>
+function visibleTicks(years: number[], width: number, span: number) {
+  const first = years[0]
+  const last = years.at(-1)!
+  if (first === last) return [first]
+  const minimumGap = 42 * span / Math.max(width, 1)
+  const ticks = [first]
+  for (const year of years.slice(1, -1)) {
+    if (year - ticks.at(-1)! >= minimumGap && last - year >= minimumGap) ticks.push(year)
+  }
+  return [...ticks, last]
 }
 
-export default function AtlasChronology({ topics, scope, focus, from, to, onYear, onHover, onPick }: {
-  topics: readonly string[]; scope: string; focus: string | null; from: string; to: string
+export default function AtlasChronology({ scope, focus, from, to, onYear, onHover, onPick }: {
+  scope: string; focus: string | null; from: string; to: string
   onYear: (year: string) => void; onHover: (topic: string | null) => void; onPick: (topic: string) => void
 }) {
-  const result = useApi<Analytics>(withQuery('/analytics',new URLSearchParams(scope)))
-  const years = result.status === 'ready'
-    ? [...new Set(result.data.months.map(item=>Number(item.label.slice(0,4))))].filter(Number.isFinite).sort((a,b)=>a-b)
-    : []
-  const isYear = from.endsWith('-01-01') && to === from.slice(0,4)+'-12-31' && years.includes(Number(from.slice(0,4)))
+  const result = useApi<Analytics>(withQuery('/analytics', new URLSearchParams(scope)))
+  const track = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    if (!track.current) return
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(track.current)
+    return () => observer.disconnect()
+  }, [])
+
+  const counts = new Map<number, number>()
+  if (result.status === 'ready') {
+    for (const { label, count } of result.data.months) {
+      const year = Number(label.slice(0, 4))
+      counts.set(year, (counts.get(year) ?? 0) + count)
+    }
+  }
+  const years = [...counts.keys()].sort((a, b) => a - b)
+  const first = years[0] ?? 0
+  const span = (years.at(-1) ?? first) - first + 1
+  const position = (year: number) => (year - first) * 100 / span
+  const laneEnds: number[] = []
+  const ribbons = (result.status === 'ready' ? result.data.topicYears ?? [] : [])
+    .slice().sort((a, b) => a.first - b.first || a.last - b.last)
+    .map(ribbon => {
+      const end = position(ribbon.last + 1)
+      const start = position(ribbon.first)
+      const left = Math.min(start, 100 - 4)
+      const size = Math.max(4, end - left)
+      const freeLane = laneEnds.findIndex(prior => prior + 1.2 <= left)
+      const lane = freeLane < 0 ? laneEnds.length : freeLane
+      laneEnds[lane] = left + size
+      return { ...ribbon, left, size, lane }
+    })
+  const selectedYear = from.slice(0, 4)
+  const isYear = from === selectedYear + '-01-01' && to === selectedYear + '-12-31' && counts.has(Number(selectedYear))
+
   return <section className="atlas-chronology" aria-label="文献年代索引">
-    <label className="atlas-era-select"><span>出版年代</span>
-      <select value={isYear ? from.slice(0,4) : from || to ? 'custom' : ''} aria-label="按发布年份筛选" onChange={e=>onYear(e.target.value)}>
+    <div className="atlas-era-heading">
+      <span>发表年代</span>
+      <select value={isYear ? selectedYear : from || to ? 'custom' : ''} aria-label="按发布年份筛选" onChange={event => onYear(event.target.value)}>
         <option value="">全部年份</option>
         {!isYear && (from || to) && <option value="custom" disabled>自定义日期范围</option>}
-        {years.map(year=><option key={year} value={year}>{year} 年</option>)}
+        {years.map(year => <option key={year} value={year}>{year} 年 · {counts.get(year)} 条</option>)}
       </select>
-    </label>
-    {years.length > 0 && <div className="atlas-era-index">
-      <div className="atlas-era-ribbons">{topics.map((topic,index)=><Ribbon key={topic} index={index} topic={topic} years={years}
-        scope={scope} focus={focus} onHover={onHover} onPick={onPick} />)}</div>
-      <div className="atlas-era-axis" aria-hidden><span>{years[0]}</span><span>{years[Math.floor(years.length/2)]}</span><span>{years.at(-1)}</span></div>
-    </div>}
+    </div>
+    <div className="atlas-era-track" ref={track}>
+      {years.length > 0 ? <>
+        <div className="atlas-era-lanes" style={{ height: laneEnds.length * 15 + 4 }}>
+          {ribbons.map(({ topic, first, last, left, size, lane }) => {
+            const order = topicOptions.findIndex(option => option === topic)
+            const yearsLabel = first === last ? String(first) : `${first}–${last}`
+            const label = `${topic} · ${yearsLabel}`
+            return <button key={topic} type="button" className="atlas-era-ribbon"
+              style={{ left: left + '%', width: size + '%', top: lane * 15, background: volumes[order]?.dye }}
+              data-lit={focus === topic} title={label} aria-label={label}
+              onFocus={() => onHover(topic)} onBlur={() => onHover(null)}
+              onPointerEnter={event => { if (event.pointerType !== 'touch') onHover(topic) }}
+              onPointerLeave={() => onHover(null)} onClick={() => onPick(topic)}>
+              <span aria-hidden>{topic}</span>
+            </button>
+          })}
+        </div>
+        <div className="atlas-era-axis" aria-hidden>
+          {visibleTicks(years, width, span).map(year =>
+            <span key={year} style={{ left: position(year) + '%' }}>{year}</span>)}
+        </div>
+      </> : <p className="atlas-era-message" role="status">
+        {result.status === 'loading' ? '正在读取发布年份' : result.status === 'error' ? '暂时无法读取年代统计' : '当前范围暂无已知发布日期'}
+        {result.status === 'error' && <button type="button" onClick={result.retry}>重试</button>}
+      </p>}
+    </div>
   </section>
 }

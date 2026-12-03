@@ -1,18 +1,18 @@
 import { lastPage, PageControls, PageJump } from './Pagination'
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, lazy, Suspense, type FormEvent } from 'react'
 import * as Dialog from '@radix-ui/react-dialog'
-import { ArrowLeft, ArrowRight, ArrowUpRight, FileText, Filter, Search, X } from 'lucide-react'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArrowLeft, ArrowRight, ArrowUpRight, Filter, Search, X } from 'lucide-react'
+import { Link, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { displayDate, publicSource, useApi, withQuery, type Analytics, type ComplianceDocument, type DocumentList } from './api'
 import { LoadingBlock, StateBlock } from './components'
 import { changeFilter, facetOptions, filterKeys, filterLabels, filterValue, readFilters, type Facets } from './filters'
-import AtlasRoom, { AtlasVolumes, supportsWebGL } from './atlas/AtlasRoom'
-import ExpeditionShell, { ExpeditionModes } from './atlas/ExpeditionShell'
+import AtlasRoom, { supportsWebGL } from './atlas/AtlasRoom'
+import ExpeditionShell from './atlas/ExpeditionShell'
 import { atlasReturn, mapForLibrary } from './atlas/mining/navigation'
 import { topicOptions } from '../../backend/src/topics'
 
 import FolioPlate from './atlas/FolioPlate'
-import './atlas/research.css'
+import './atlas/record.css'
 
 const Foldout = lazy(() => import('./atlas/Foldout'))
 const mapVolume = topicOptions[2]
@@ -88,8 +88,8 @@ function FilterSheet({ params, facets, onApply }: { params: URLSearchParams; fac
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="expedition-filter-overlay" />
-        <Dialog.Content className="expedition-filter-sheet">
+        <Dialog.Overlay data-design="atlas" className="expedition-filter-overlay" />
+        <Dialog.Content data-design="atlas" className="expedition-filter-sheet">
           <div className="dialog-heading">
             <Dialog.Title>筛选文献</Dialog.Title>
             <Dialog.Close asChild><button type="button" className="icon-button" aria-label="关闭筛选"><X size={20} aria-hidden /></button></Dialog.Close>
@@ -136,123 +136,6 @@ function OriginalSource({ doc, compact = false }: { doc: ComplianceDocument; com
     : compact ? null : <p className="muted">该记录暂未提供可访问的出处链接。</p>
 }
 
-function Preview({ doc, from, detail }: { doc: ComplianceDocument; from: string; detail: (id: string) => string }) {
-  return (
-    <div className="source-preview">
-      <h3>{doc.sourceName || '来源机构未记录'}</h3>
-      <dl className="source-facts">
-        <div><dt>发布日期</dt><dd>{displayDate(doc.publishDate)}</dd></div>
-        <div><dt>采集日期</dt><dd>{displayDate(doc.collectedAt)}</dd></div>
-        <div><dt>来源类型</dt><dd>{doc.sourceType || '未记录'}</dd></div>
-      </dl>
-      <OriginalSource doc={doc} />
-      {doc.excerpt && <div className="preview-excerpt"><h4>正文摘录</h4><blockquote>{doc.excerpt}</blockquote></div>}
-      <Link className="text-link" state={{ from }} to={detail(doc.id)}>阅读完整记录 <ArrowRight size={16} aria-hidden /></Link>
-    </div>
-  )
-}
-
-function DocumentResults({ data, params, from, selected, setSelected, detail, reset }: {
-  data: DocumentList; params: URLSearchParams; from: string; selected: string | null
-  setSelected: (id: string) => void; detail: (id: string) => string; reset: string
-}) {
-  const navigate = useNavigate()
-  const active = data.items.find((doc) => doc.id === selected) ?? data.items[0]
-  const preview = useRef<HTMLElement>(null)
-  const wire = useRef<SVGPathElement>(null)
-  const drawing = useRef<Animation | null>(null)
-  const frame = useRef(0)
-
-  useEffect(() => {
-    const stop = () => {
-      cancelAnimationFrame(frame.current)
-      drawing.current?.cancel()
-    }
-    window.addEventListener('scroll', stop, { passive: true })
-    window.addEventListener('resize', stop)
-    return () => {
-      stop()
-      window.removeEventListener('scroll', stop)
-      window.removeEventListener('resize', stop)
-    }
-  }, [])
-
-  function selectRecord(id: string, trigger: HTMLButtonElement) {
-    const title = trigger.closest('li')?.querySelector('h3 a')
-    setSelected(id)
-    drawing.current?.cancel()
-    cancelAnimationFrame(frame.current)
-    if (!title || document.documentElement.dataset.motion === 'paused' || matchMedia('(prefers-reduced-motion: reduce), (max-width: 1090px)').matches) return
-    frame.current = requestAnimationFrame(() => {
-      const destination = preview.current?.getBoundingClientRect()
-      const path = wire.current
-      if (!path || !destination?.width) return
-      const titleLines = title.getClientRects()
-      const lastLine = titleLines.item(titleLines.length - 1)
-      if (!lastLine) return
-
-      const x = Math.min(lastLine.right + 3, destination.left - 18)
-      const y = lastLine.bottom - 1
-      const elbow = destination.left - 12
-      const corner = destination.top + 12
-      path.setAttribute('d', `M ${x} ${y} H ${elbow - 5} Q ${elbow} ${y} ${elbow} ${y + (corner >= y ? 5 : -5)} V ${corner} H ${destination.left} V ${destination.top} H ${destination.right - 2} V ${destination.top + 30}`)
-      drawing.current = path.animate([
-        { strokeDashoffset: '1', opacity: 1 },
-        { offset: .6, strokeDashoffset: '0', opacity: 1 },
-        { strokeDashoffset: '0', opacity: 0 },
-      ], { duration: 820, easing: 'cubic-bezier(.24,.70,.34,1)' })
-    })
-  }
-
-  if (!active) {
-    return (
-      <div className="empty-results" data-carry-destination>
-        <StateBlock title="没有找到文献" detail={params.size ? '试试缩短关键词，或清除筛选条件扩大搜索范围。' : '文献发布后会在这里显示。'}>
-          {params.size > 0 && <Link className="button button--outline" to={reset}>清除筛选</Link>}
-        </StateBlock>
-      </div>
-    )
-  }
-
-  return (
-    <>
-      <div className="library-results">
-        <div className="results-top" data-carry-destination><h2 id="library-results-heading" tabIndex={-1}>检索结果</h2><span role="status">{data.total.toLocaleString('zh-CN')} 条文献</span>
-          <PageJump data={data} label="跳到文献页码" onPage={page => navigate(pageUrl(params, page))} />
-        </div>
-        <ol className="result-list">
-          {data.items.map((doc, index) => (
-            <li className={`result-item${doc.id === active.id ? ' result-item--selected' : ''}`} key={doc.id}>
-              <span className="research-entry-number" aria-hidden>{String((data.page - 1) * data.pageSize + index + 1).padStart(2, '0')}</span>
-              <div className="research-entry">
-              <div className="result-title-row">
-                <h3><Link state={{ from }} to={detail(doc.id)}>{doc.title}</Link></h3>
-                <OriginalSource doc={doc} compact />
-                <button type="button" className="inline-button preview-action" aria-controls="document-preview" aria-pressed={doc.id === active.id} onClick={(event) => selectRecord(doc.id, event.currentTarget)}>
-                  {doc.id === active.id ? '预览中' : '预览'} <ArrowRight size={15} aria-hidden />
-                </button>
-              </div>
-              <div className="result-source">
-                <span>{doc.sourceName || '来源待补充'}</span>
-                {doc.publishDate && <time dateTime={doc.publishDate}>{displayDate(doc.publishDate)}</time>}
-                <span className="result-classification">{doc.sourceType && <span>{doc.sourceType}</span>}{doc.region && <span>{doc.region}</span>}</span>
-              </div>
-              {doc.summary && <p>{doc.summary}</p>}
-              </div>
-            </li>
-          ))}
-        </ol>
-        <PageControls data={data} label="文献分页" href={page => pageUrl(params, page)} />
-      </div>
-      <aside ref={preview} id="document-preview" className="library-preview panel" aria-label="文献预览">
-        <h2 className="preview-heading"><FileText size={17} aria-hidden /> 来源核对</h2>
-        <Preview doc={active} from={from} detail={detail} />
-      </aside>
-      <svg className="archive-source-wire" aria-hidden="true" focusable="false"><path ref={wire} pathLength={1} /></svg>
-    </>
-  )
-}
-
 function ShelfSource({ topic, scope }: { topic: string; scope: URLSearchParams }) {
   const query = new URLSearchParams(scope)
   query.set('topic', topic)
@@ -275,7 +158,7 @@ function DeskRecord({ id, back, detail }: { id: string; back: () => void; detail
 
 export function LibraryPage() {
   const [query, setQuery] = useSearchParams()
-  const location = useLocation()
+  const { state } = useLocation()
   const [hover, setHover] = useState<string | null>(null)
   const focusTarget = useRef<{ selector: string; reading?: boolean } | null>(null)
   const [settled, setSettled] = useState<string | null>(null)
@@ -283,15 +166,19 @@ export function LibraryPage() {
   const searchButton = useRef<HTMLButtonElement>(null)
   const [allowCanvas] = useState(supportsWebGL)
   const params = readFilters(query)
-  const explore = query.get('mode') === 'explore' || (!query.has('mode') && !params.size && !query.has('page'))
-  const selectedTopic = topicOptions.find(topic => topic === params.get('topic')) ?? null
-  const active = explore ? selectedTopic : null
+  const active = topicOptions.find(topic => topic === params.get('topic')) ?? null
+  const sort = query.get('sort') ?? ''
+  const fromShelf = state?.fromShelf === true
+  const catalogue = query.get('catalog') === '1' || query.get('mode') === 'research'
+  const page = query.get('page')
+  const hasScope = [...params.keys()].some(key => key !== 'topic')
+  const showCatalogue = !active && query.get('catalog') !== '0' && (catalogue || hasScope || Boolean(page || sort || query.get('record')))
   const record = query.get('record')
   const searchInput = useRef<HTMLInputElement>(null)
   const submittedSearch = params.get('q') ?? ''
   const apiQuery = new URLSearchParams(params)
   apiQuery.set('pageSize', '8')
-  const page = query.get('page')
+  if (sort) apiQuery.set('sort', sort)
   if (page && /^[1-9]\d{0,5}$/.test(page)) apiQuery.set('page', page)
   const documents = useApi<DocumentList>(withQuery('/documents', apiQuery))
   const results = documents.status === 'ready' ? documents.data : null
@@ -333,43 +220,59 @@ export function LibraryPage() {
     const updated = new URLSearchParams(next)
     const mapReturn = atlasReturn(query)
     if (mapReturn) updated.set('mapReturn', mapReturn)
-    if (query.has('mode') || explore) updated.set('mode', explore ? 'explore' : 'research')
+    if (sort) updated.set('sort', sort)
     return updated
   }
-  function apply(next: URLSearchParams, forResearch = false) {
+  useEffect(() => {
+    if (!query.has('mode')) return
+    const next = new URLSearchParams(query)
+    if (next.get('mode') === 'research') next.set('catalog', '1')
+    next.delete('mode')
+    setQuery(next, { replace: true, preventScrollReset: true })
+  }, [query, setQuery])
+
+  function apply(next: URLSearchParams) {
     const updated = intended(next)
-    if (forResearch && explore && !topicOptions.some(topic => topic === next.get('topic'))) updated.set('mode', 'research')
+    updated.set('catalog', '1')
     setQuery(updated, { preventScrollReset: true })
+  }
+
+  function openCatalogue() {
+    const next = new URLSearchParams(query)
+    next.set('catalog', '1')
+    setQuery(next, { preventScrollReset: true })
+  }
+
+  function changeSort(value: string) {
+    const next = new URLSearchParams(query)
+    if (value) next.set('sort', value)
+    else next.delete('sort')
+    next.delete('page')
+    setQuery(next, { preventScrollReset: true })
   }
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const value = String(new FormData(event.currentTarget).get('q') ?? '')
     setSearchOpen(false)
-    apply(changeFilter(params, 'q', value), true)
+    searchButton.current?.focus()
+    focusTarget.current = { selector: '#library-results-heading' }
+    apply(changeFilter(params, 'q', value))
   }
   function pick(topic: string) {
-    if (selectedTopic === topic) return
+    if (active === topic) return
     setHover(null)
     setSettled(null)
-    const next = intended(changeFilter(params, 'topic', topic))
-    next.set('mode', explore ? 'explore' : 'research')
-    setQuery(next, { preventScrollReset: true })
+    setQuery(intended(changeFilter(params, 'topic', topic)), { preventScrollReset: true, state: { fromShelf: true } })
   }
   function close() {
-    if (!active) return
-    const index = topicOptions.indexOf(active)
     setHover(null)
     setSettled(null)
-    focusTarget.current = { selector: `.atlas-room [data-volume="${index}"]` }
-    apply(changeFilter(params, 'topic', ''))
-  }
-
-  function changeMode(nextExplore: boolean) {
-    if (explore === nextExplore) return
-    const next = new URLSearchParams(query)
-    next.set('mode', nextExplore ? 'explore' : 'research')
+    focusTarget.current = { selector: '.atlas-catalogue-trigger' }
+    const next = intended(changeFilter(params, 'topic', ''))
+    if (next.size) next.set('catalog', '0')
     setQuery(next, { preventScrollReset: true })
   }
+
   function selectRecord(id: string | null, focusReader = false) {
     const next = new URLSearchParams(query)
     if (id) next.set('record', id)
@@ -385,7 +288,7 @@ export function LibraryPage() {
     const target = focusTarget.current
     if (!target) return
     const node = document.querySelector<HTMLButtonElement>(target.selector)
-    if (!node) return
+    if (!node || getComputedStyle(node).visibility !== 'visible' || !node.getClientRects().length) return
     if (target.reading) {
       const desk = document.querySelector('.atlas-desk-panel')
       if (desk) desk.scrollTop = 0
@@ -395,41 +298,40 @@ export function LibraryPage() {
     node.focus({ preventScroll: true })
     if (target.reading !== undefined) node.scrollIntoView({ block: 'nearest', behavior: 'instant' })
     focusTarget.current = null
-  }, [active, record, visiblePage])
+  }, [active, record, visiblePage, settled, showCatalogue])
 
   function detail(id: string) {
     const next = new URLSearchParams(query)
     next.set('record', id)
-    next.set('mode', explore ? 'explore' : 'research')
+    next.delete('mode')
     return withQuery(`/documents/${encodeURIComponent(id)}`, next)
   }
 
-  const reset = withQuery('/documents', intended(new URLSearchParams()))
+  const resetParams = intended(new URLSearchParams())
+  resetParams.delete('sort')
+  const reset = withQuery('/documents', resetParams)
   const loadState = <>
     {(documents.status === 'loading' || outOfBounds) && <div className="empty-results"><LoadingBlock /></div>}
-    {documents.status === 'error' && <div className="empty-results"><StateBlock title="暂时无法读取文献" detail={documents.message} retry={documents.code === 400 ? undefined : () => {
-      if (explore && !active) changeMode(false)
-      documents.retry()
-    }}>
+    {documents.status === 'error' && <div className="empty-results"><StateBlock title="暂时无法读取文献" detail={documents.message} retry={documents.code === 400 ? undefined : documents.retry}>
       {documents.code === 400 && <Link className="button button--outline" to={reset}>清除筛选</Link>}
     </StateBlock></div>}
   </>
   const paging = intended(params)
-  if (record) paging.set('record', record)
-  const fold = <Suspense fallback={null}><Foldout /></Suspense>
+  if (catalogue || showCatalogue) paging.set('catalog', '1')
   const currentDocument = record ? results?.items.find(doc => doc.id === record) : undefined
 
   function filterYear(year: string) {
     const next = changeFilter(params, 'dateFrom', year ? year + '-01-01' : '')
     if (year) next.set('dateTo', year + '-12-31')
     else next.delete('dateTo')
+    focusTarget.current = { selector: '#library-results-heading' }
     apply(next)
   }
 
   const handleEscape = useEffectEvent((event: KeyboardEvent) => {
     if (event.key !== 'Escape' || event.defaultPrevented || document.querySelector('dialog[open], [role="dialog"]')) return
     if (searchOpen) { setSearchOpen(false); searchButton.current?.focus(); return }
-    if (!active) return
+    if (!active && !showCatalogue) return
     event.preventDefault()
     if (record) selectRecord(null, true)
     else close()
@@ -445,45 +347,27 @@ export function LibraryPage() {
     <input ref={searchInput} aria-label="检索文献关键词" name="q" type="search" maxLength={120} defaultValue={submittedSearch} placeholder="标题、摘要或正文摘录" />
     <button type="submit" className="expedition-ink-button">检索</button>
   </form>
-  const filters = <FilterSheet params={params} facets={facets} onApply={next => apply(next, true)} />
-  const chips = <ActiveFilters params={params} href={next => withQuery('/documents', intended(next))} />
-  const dock = explore ? <div className="expedition-field-tools">
+  const filters = <FilterSheet params={params} facets={facets} onApply={apply} />
+  const chips = <ActiveFilters params={params} href={next => {
+    const updated = intended(next)
+    updated.set('catalog', '1')
+    return withQuery('/documents', updated)
+  }} />
+  const dock = <div className="expedition-field-tools">
     <button ref={searchButton} type="button" aria-expanded={searchOpen} onClick={() => setSearchOpen(value => !value)}><Search size={17} aria-hidden /> 检索</button>
     {filters}
     {searchOpen && <div className="expedition-search-sheet">{searchForm}{chips}</div>}
-  </div> : null
+  </div>
 
   return (
-    <ExpeditionShell surface={explore ? 'room' : 'research'} mapTo={mapForLibrary(query)}
-      position={explore ? (active ? `收藏室 / ${active}` : '第一站 / 收藏室') : '收藏室 / 研究台'}
-      modes={<ExpeditionModes explore={explore} change={changeMode} />} tools={dock}>
-      {!explore && <div className="expedition-ledger">
-        <header className="expedition-ledger-head">
-          <div><p>馆藏编目 · Geological Expedition Atlas</p><h1>合规文献库</h1></div>
-          <div className="research-search-field">
-            {searchForm}
-            <div className="expedition-ledger-tools">{filters}<Link className="text-link" to={mapForLibrary(query)}>{atlasReturn(query) ? '返回勘探图' : '在风险地图核查'} <ArrowUpRight size={15} aria-hidden /></Link><Link className="text-link" to={withQuery('/analytics', params)}>分析当前范围 <ArrowUpRight size={15} aria-hidden /></Link></div>
-          </div>
-          {chips}
-        </header>
-        <div className="research-catalogue">
-          <aside className="atlas-research-volumes" aria-label="分册索引">
-            <h2>分册索引</h2>
-            <AtlasVolumes active={selectedTopic} tallies={tallies} onPick={pick} />
-            {selectedTopic === mapVolume && fold}
-          </aside>
-          <div className="library-layout expedition-ledger-content">
-            {loadState}
-            {results && !outOfBounds && <DocumentResults key={apiQuery.toString()} data={results} params={paging}
-              from={location.pathname + location.search} selected={record} setSelected={id => selectRecord(id)} detail={detail} reset={reset} />}
-          </div>
-        </div>
-      </div>}
-      {explore && !active && documents.status === 'error' && <div className="expedition-room-error">{loadState}</div>}
-      {explore && <AtlasRoom active={active} tallies={tallies} total={analytics.status === 'ready' ? analytics.data.total : undefined}
+    <ExpeditionShell surface="room" mapTo={mapForLibrary(query)}
+      position={active ? `收藏室 / ${active}` : '文献图鉴 / 收藏室'} tools={dock}>
+      {!active && !showCatalogue && documents.status === 'error' && <div className="expedition-room-error">{loadState}</div>}
+      <AtlasRoom active={active} catalogue={showCatalogue} unsealOnArrival={!fromShelf || catalogue || Boolean(page || sort)}
+        onCatalogue={openCatalogue} tallies={tallies} total={analytics.status === 'ready' ? analytics.data.total : undefined}
         pick={pick} close={close} hover={hover} setHover={value => { if (!focusTarget.current || !value) setHover(value) }} allowCanvas={allowCanvas} ready={settled === active || !allowCanvas} onReady={setSettled}
         record={record} folioPage={results?.page ?? 1} region={params.get('region') ?? ''} regions={facets?.regions.map(tally => tally.label) ?? []}
-        onRegion={region => apply(changeFilter(params, 'region', region), true)} scope={chronologyScope.toString()} from={params.get('dateFrom') ?? ''} to={params.get('dateTo') ?? ''} onYear={filterYear}
+        onRegion={region => apply(changeFilter(params, 'region', region))} scope={chronologyScope.toString()} from={params.get('dateFrom') ?? ''} to={params.get('dateTo') ?? ''} onYear={filterYear}
         notes={<>
           <span className="atlas-notebook-index">馆藏图鉴 · {active}</span>
           <h2>{currentDocument ? '核查笔记' : '分册手记'}</h2>
@@ -502,16 +386,28 @@ export function LibraryPage() {
         {record ? <DeskRecord id={record} back={() => selectRecord(null, true)} detail={detail(record)} /> :
           <div className="atlas-desk-body" data-book-open={settled === active || !allowCanvas}
             key={active}>
-            <header><h2 id="library-results-heading" tabIndex={-1}>图鉴目录</h2>
-              {results && !outOfBounds && <span>{results.total} 条文献</span>}
+            <header data-carry-destination><h2 id="library-results-heading" tabIndex={-1}>图鉴目录</h2>
+              {results && !outOfBounds && <span role="status">{results.total} 条文献</span>}
             </header>
+            {chips}
+            <label className="atlas-order">排序
+              <select value={sort} onChange={event => changeSort(event.target.value)}>
+                <option value="">最近采集</option>
+                <option value="published-desc">发布日期从新到旧</option>
+                <option value="published-asc">发布日期从旧到新</option>
+              </select>
+            </label>
+            <Link className="text-link" to={mapForLibrary(query)}>{atlasReturn(query) ? '返回勘探图' : '在风险地图核查'} <ArrowUpRight size={15} aria-hidden /></Link>
             {loadState}
             {results && !outOfBounds && <div className={settled === active ? 'atlas-catalog-transition' : undefined}>
               {results.items.length ? <ol className="atlas-index">
-                {results.items.map(doc => <li key={doc.id}><button type="button" data-atlas-record={doc.id} onClick={() => selectRecord(doc.id, true)}>
-                  <strong>{doc.title}</strong><small>{doc.sourceName || '来源机构未记录'}{doc.publishDate ? ' · ' + displayDate(doc.publishDate) : ''}</small><ArrowRight size={17} aria-hidden />
-                </button></li>)}
-              </ol> : <p>此册在当前筛选范围内没有已发布文献。</p>}
+                {results.items.map(doc => <li key={doc.id}>
+                  <button type="button" data-atlas-record={doc.id} onClick={() => selectRecord(doc.id, true)}>
+                    <strong>{doc.title}</strong><small>{doc.sourceName || '来源机构未记录'}{doc.publishDate ? ' · ' + displayDate(doc.publishDate) : ''}</small><ArrowRight size={17} aria-hidden />
+                  </button>
+                  <OriginalSource doc={doc} compact />
+                </li>)}
+              </ol> : <p>当前筛选范围内没有已发布文献。</p>}
               <PageJump data={results} label="跳到文献页码" onPage={target => {
                 const next = new URLSearchParams(paging)
                 if (target > 1) next.set('page', String(target))
@@ -520,7 +416,7 @@ export function LibraryPage() {
               <PageControls data={results} label="文献分页" href={target => pageUrl(paging, target)} />
             </div>}
           </div>}
-      </AtlasRoom>}
+      </AtlasRoom>
     </ExpeditionShell>
   )
 }
@@ -536,7 +432,7 @@ export function DocumentPage() {
 
   return (
     <ExpeditionShell surface="record" position="收藏室 / 原始证据" mapTo={mapTo}>
-    <div className="expedition-ledger expedition-record reading-page">
+    <div className="expedition-ledger expedition-record">
       <Link className="text-link detail-back" to={libraryUrl}><ArrowLeft size={17} aria-hidden /> 返回文献库</Link>
       {atlasReturn(query) && <Link className="text-link detail-back" to={mapTo}>返回勘探图</Link>}
       {document.status === 'loading' && <LoadingBlock />}
@@ -565,7 +461,6 @@ function DocumentDetail({ doc, inline = false }: { doc: ComplianceDocument; inli
   const Title = inline ? 'h2' : 'h1'
   const Heading = inline ? 'h3' : 'h2'
   const topicQuery = new URLSearchParams(doc.topic ? { topic: doc.topic } : {})
-  if (inline) topicQuery.set('mode', 'explore')
   return (
     <article className="evidence-record">
       <header className="record-heading">

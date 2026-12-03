@@ -1,0 +1,93 @@
+/* Atlas interface palette. Scene materials, map data and specimen colors are owned by their artwork. */
+:root {
+  --atlas-paper: #ede4cd;
+  --atlas-parchment: #f5e9ce;
+  --atlas-sheet: #fcf4e1;
+  --atlas-aged-paper: #e4cda3;
+  --atlas-walnut: #473124;
+  --atlas-deep-walnut: #34251c;
+  --atlas-ink: #34281f;
+  --atlas-muted: #594537;
+  --atlas-cream: #fff5df;
+  --atlas-brass: #8a6439;
+  --atlas-rule: #8e7253;
+  --atlas-hairline: #a38c66;
+  --atlas-frame: #8a64395e;
+  --atlas-oxide: #753e2f;
+  --atlas-cinnabar: #84372b;
+  --atlas-link: #713729;
+  --atlas-focus: #9a472e;
+  --atlas-control: #efdfbe;
+  --atlas-hover: #f9edcf;
+  --atlas-selected: #e6c99a;
+  --atlas-disabled-ink: #6c5b4b;
+  --atlas-disabled-paper: #e5d8bb;
+  --atlas-error: #8a3027;
+  --atlas-error-paper: #f4ded2;
+  --atlas-backdrop: #322218b8;
+  --atlas-shadow: 0 15px 45px #37241853;
+  --atlas-display: "Newsreader Variable", "Archive Song", "Noto Serif CJK SC", SimSun, serif;
+  --atlas-song: "Archive Song", "Noto Serif CJK SC", SimSun, serif;
+  --atlas-body: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --atlas-text-size: .93rem;
+  --atlas-caption-size: .78rem;
+  --atlas-space-sm: 8px;
+  --atlas-space-md: 14px;
+  --atlas-gutter: clamp(22px, 3.1vw, 61px);
+  --atlas-target: 44px;
+  --atlas-feedback: 140ms;
+  --atlas-ease: cubic-bezier(.22,.8,.26,1);
+
+}
+
+/* Theme inputs for shared Button, Pagination, StateBlock and filter primitives. */
+[data-design="atlas"] {
+  --font-ui: var(--atlas-body);
+  --font-reading: var(--atlas-song);
+  --ink: var(--atlas-ink);
+  --muted: var(--atlas-muted);
+  --paper: var(--atlas-paper);
+  --surface: var(--atlas-parchment);
+  --line: var(--atlas-hairline);
+  --line-strong: var(--atlas-rule);
+  --accent: var(--atlas-walnut);
+  --accent-dark: var(--atlas-link);
+  --forest: var(--atlas-ink);
+  --focus: var(--atlas-focus);
+  --selected-bg: var(--atlas-selected);
+  --danger: var(--atlas-error);
+  --selection: var(--atlas-selected);
+  --tap-feedback: #84372b27;
+  --ui-skip-paper: var(--atlas-walnut);
+  --ui-button-radius: 0;
+  --ui-button-shadow: none;
+  --ui-button-hover: var(--atlas-hover);
+  --ui-button-press: translateY(1px);
+  --ui-button-press-shadow: inset 0 1px 0 #3724184d;
+  --ui-button-primary-ink: var(--atlas-cream);
+  --ui-button-primary-hover: var(--atlas-oxide);
+  --ui-button-primary-active: var(--atlas-deep-walnut);
+  --ui-button-target: var(--atlas-target);
+  --ui-button-disabled-paper: var(--atlas-disabled-paper);
+  --ui-button-disabled-ink: var(--atlas-disabled-ink);
+  --ui-button-disabled-opacity: 1;
+  --ui-field-paper: var(--atlas-sheet);
+  --ui-page-paper: var(--atlas-sheet);
+  --ui-page-ink: var(--atlas-walnut);
+  --ui-page-rule: var(--atlas-rule);
+  --ui-page-current: var(--atlas-walnut);
+  --ui-page-hover: var(--atlas-hover);
+  --ui-feedback: var(--atlas-feedback);
+  --ui-ease: var(--atlas-ease);
+
+  color: var(--atlas-ink);
+}
+
+[data-design="atlas"] ::selection { color: var(--atlas-ink); background: var(--atlas-selected); }
+[data-design="atlas"] .state-block[role="alert"] { border-color: var(--atlas-error); }
+[data-design="atlas"] .state-block[role="alert"] .state-icon { color: var(--atlas-error); background: var(--atlas-error-paper); }
+[data-design="atlas"] .field-label[data-applied] > select { border-inline-start: 3px solid var(--atlas-oxide); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-design="atlas"] { --atlas-feedback: 0ms; }
+}

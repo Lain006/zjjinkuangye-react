@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-test('风险地图与研究台共享筛选，返回恢复证据页和地景', async ({ page, request }) => {
+test('风险地图与收藏室共享筛选，返回恢复证据页和地景', async ({ page, request }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const query = new URLSearchParams({ region: '中国', pageSize: '6' })
   const response = await request.get('/api/v1/documents?' + query)
@@ -30,7 +30,7 @@ test('风险地图与研究台共享筛选，返回恢复证据页和地景', as
 
   await page.getByRole('button', { name: /证据索引 · 馆藏/ }).click()
   await desk.getByRole('link', { name: '以同一条件打开文献库' }).click()
-  await expect(page.getByRole('heading', { name: '合规文献库' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '文献图鉴收藏室，合规文献库' })).toBeVisible()
   await page.getByRole('link', { name: '返回勘探图' }).click()
   await expect(page.getByRole('button', { name: '回到版画' })).toBeVisible({ timeout: 15_000 })
   await expect(desk.getByText('正式馆藏 · ' + total + ' 条')).toBeVisible()

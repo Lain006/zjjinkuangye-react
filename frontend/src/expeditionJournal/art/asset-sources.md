@@ -2,6 +2,8 @@
 
 `JournalMap.tsx` 将本项目的全球图、几何方位线网、海岸测绘原图和矿物原图分开投影。桌面左中为序章题名保留纸面，窄屏把欧亚大陆与测点移到上部。背景可由日志的「全幅图版」单独查看。
 
+本轮运行版的展开折页、图鉴和边缘印图采用已有的[紫金山地貌图](../../expeditionHome/prologue/ARTWORK.md)。纽约港与 Sandy Hook 图版的来源保留作历史版本记录。含铜矿物图版作为地质比较资料，出处见下文。
+
 ## 海岸、河湖与矿区
 
 - 全球海岸线沿用项目的 `frontend/public/atlas/land-50m.json`，是 Chronoscape 生成的 Natural Earth 公有领域物理海岸线格式。大陆跨日期变更线的环在渲染时展开并裁切。河流与湖泊使用 Natural Earth 1:50m v5.1.2 的公开领域矢量。全球图以等矩形投影编排，采用经纬 4.62:5.10 的图上比例，整体轻微旋转。绘制与注记使用同一投影。纬网、海岸、河流和地貌颜色各有独立含义。[Natural Earth 使用条款](https://www.naturalearthdata.com/about/terms-of-use/) · [河流](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_rivers_lake_centerlines.geojson) · [湖泊](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_lakes.geojson)
