@@ -24,6 +24,7 @@ function App(){
   const study=useStudy(field.q)
   const [consent,setConsent]=useState(false)
   const manual=useRef(false)
+  const jumpToClaim=useRef(false)
   const prompt=useRef<HTMLTextAreaElement>(null)
   const motion=useStageMotion()
   useEffect(()=>{document.documentElement.dataset.motion=motion},[motion])
@@ -68,13 +69,13 @@ function App(){
     }else {change({...field,view:'read'});setRefresh(n=>n+1)}
     manual.current=false
     study.restore(question)
-    if(consent && study.status==='ready') void study.ask(question,clips=>{
+    if(consent && study.status==='ready') void study.ask(question,(clips,synthesized)=>{
       if(manual.current || !clips.length)return
       const first=clips[0], second=clips.find(c=>c.doc!==first.doc)
       setField(f=>{
         if(f.q!==question)return f
         const merged=[...f.clips,...clips.filter(c=>!f.clips.some(k=>sameSelection(k,c)))]
-        const selected={...f,a:first.doc,b:second?.doc??'',clips:merged.slice(0,12)}
+        const selected={...f,view:synthesized?'report' as const:f.view,a:first.doc,b:second?.doc??'',clips:merged.slice(0,12)}
         persist(selected)
         return selected
       })
@@ -84,6 +85,18 @@ function App(){
   }
   function submit(e:FormEvent){e.preventDefault();ask(input,anchor)}
   function read(id:string,selection?:Clip){manual.current=true;setChoice(selection||null);setListOpen(false);change({...field,a:id,view:'read'})}
+  function readConclusion(id:string,selection:Clip){
+    jumpToClaim.current=true
+    read(id,selection)
+  }
+  const focusedPassage=clip?.passage
+  useEffect(()=>{
+    if(field.view!=='read'||!focusedPassage||!jumpToClaim.current)return
+    jumpToClaim.current=false
+    const witness=document.querySelector<HTMLElement>('.witness-tab')
+    witness?.focus({preventScroll:true})
+    witness?.scrollIntoView({block:'nearest',behavior:'instant'})
+  },[field.view,focusedPassage])
   function addQuotes(incoming:Clip[],report=false){
     const next=[...field.clips]
     for(const c of incoming)if(!next.some(x=>sameSelection(x,c))&&next.length<12)next.push(c)
@@ -121,10 +134,12 @@ function App(){
         <div className="work-heading"><h2><CircleDot/> 考证台</h2><nav aria-label="研究视图">{(['read','compare','report'] as const).map((v,i)=><button key={v} aria-pressed={(docs.length?field.view:'read')===v} onClick={()=>{manual.current=true;setListOpen(false);change({...field,view:v})}} disabled={v!=='read'&&!active}>
           {i===0?<Search/>:i===1?<Layers/>:<Feather/>}{['校读原件','跨件对读','对读稿'][i]}{v==='report'&&clips.length>0&&<sup>{clips.length}</sup>}</button>)}</nav></div>
         {study.entry.q===topic&&study.entry.value&&<section className="finding-basis" aria-live="polite"><strong>{messages[study.entry.value.reason]??'服务暂不可用'}</strong>
-          {data&&study.entry.value.reason==='verified'&&verifyClips(data,(study.entry.value.claims??[]).map(c=>({doc:c.doc,passage:c.passage,text:c.text}))).map(({doc,passage,text},i)=><div key={i}><p>{study.entry.value?.claims?.find(c=>c.doc===doc.id&&c.passage===passage.id)?.conclusion}</p><button onClick={()=>read(doc.id,{doc:doc.id,passage:passage.id,text})}>核查 [{i+1}] {doc.title} · {passage.locator}</button></div>)}</section>}
+          {data&&study.entry.value.reason==='verified'&&field.view!=='report'&&<button onClick={()=>change({...field,view:'report'})}>查看对读稿</button>}</section>}
         {!data?(state.phase==='error'&&state.q===topic?<section className="desk-state" role="alert"><h2>{topic.length>360?'研究问题过长':'馆藏暂未送达'}</h2><p>{state.message}</p><button className="brass-button" onClick={()=>topic.length>360?editQuestion():setRefresh(n=>n+1)}>{topic.length>360?'修改问题':'重新调阅'}</button></section>:<section className="desk-state" role="status"><h2>正在调阅馆藏</h2><p>读取已发布文献与编目关系…</p></section>):
         !docs.length?<section className="desk-state empty" role="status"><i>Open question</i><h2>这个问题仍缺原始材料。</h2><p>{data.gaps[0]||'本次查询在已发布馆藏中没有找到可核对的文献。'}</p><p className="question-echo">“{data.question}”</p><button className="brass-button" onClick={editQuestion}>修改问题</button></section>:
-        field.view==='report'?<Manuscript data={data} clips={clips} onRead={read} onRemove={c=>change({...field,clips:field.clips.filter(x=>!sameSelection(c,x))})} onReturn={()=>change({...field,view:'read'})}/>:
+        field.view==='report'?<Manuscript data={data} clips={clips} conclusions={study.entry.q===topic&&study.entry.value?.synthesized
+          ? (study.entry.value.claims??[]).flatMap(c=>verifyClips(data,[{doc:c.doc,passage:c.passage,text:c.text}]).map(clip=>({...clip,conclusion:c.conclusion})))
+          : []} onConclusion={readConclusion} onRead={read} onRemove={c=>change({...field,clips:field.clips.filter(x=>!sameSelection(c,x))})} onReturn={()=>change({...field,view:'read'})}/>:
         field.view==='compare'?<Collation data={data} a={active} b={alt} onB={b=>{manual.current=true;change({...field,b})}} onRead={read} onPin={c=>addQuotes(c,true)}/>:
         <div className="reading-station" onPointerDownCapture={()=>{manual.current=true}}>
           <aside className="document-rail" data-open={listOpen}><div className="rail-title"><span><LibraryBig/>调阅卷宗</span><small>{docs.length} 件</small><button aria-label="展开或收起文献目录" aria-expanded={listOpen} onClick={()=>setListOpen(!listOpen)}><ChevronDown/></button></div>

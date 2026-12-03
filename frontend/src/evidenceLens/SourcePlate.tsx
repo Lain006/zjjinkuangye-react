@@ -167,7 +167,7 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
     <div className="plate-actions"><button type="button" aria-pressed={brush} onClick={()=>{cancel();setBrush(!brush)}} disabled={!current}>{brush?<CornerUpLeft/>:<Scan/>}{brush?'退出圈句':'圈选原句'}</button>
       <a href={catalogueLink(doc,doc.matchedTerms[0])}>读馆藏正文 <ArrowUpRight/></a></div>
     {message&&<p role="status" className="interaction-note">{message}</p>}
-    <aside className="witness-tab"><div className="tab-head"><Focus size={17}/><span>镜下引据</span><i>{letter(number)} · § {sectionNumber||'—'}</i></div>
+    <aside className="witness-tab" tabIndex={-1} aria-label="镜下引据"><div className="tab-head"><Focus size={17}/><span>镜下引据</span><i>{letter(number)} · § {sectionNumber||'—'}</i></div>
       {current?<><blockquote>{clip?.text||current.text}</blockquote>
       <a href={safeSource(current.sourceUrl||doc.sourceUrl)} target="_blank" rel="noreferrer">{current.locator||'查阅原始出处'} <ArrowUpRight size={13}/></a>
       {current&&origins.length>1&&<small className="locator-count">同段出处 {origins.indexOf(current)+1} / {origins.length}</small>}

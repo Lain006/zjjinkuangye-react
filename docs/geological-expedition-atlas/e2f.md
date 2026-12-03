@@ -12,6 +12,10 @@
 
 OpenAI 兼容接口使用 /openai/v1/chat/completions，启用 JSON 对象输出。Express 对两个候选执行相同的逐段引用检查，并将返回的 token 数写入原用量账本。真实验收使用 tests/evidence-lens/live-acceptance.cjs，分模型保存结果和录屏；无密钥时登记阻塞。[Groq 官方模型目录](https://console.groq.com/docs/models) · [官方限额](https://console.groq.com/docs/rate-limits)
 
+### 对读稿直接回答
+
+Groq 返回从馆藏归纳的逐条结论和对应证据段编号。后端验证编号及回复结构，并从本次授权证据包附上原文、文件和位置。现有对读稿显示每项结论及其来源，点击结论直接定位镜下原句。编号有效与原文精确对齐可以自动检查，结论是否得到原句支持仍需结合正文判断。没有直接依据时仍返回证据不足。
+
 ### 2026-12-03 真实 Groq 验收
 
 在已登录的 Personal / Default Project 的 Billing → Plans 看到 Free 标为 Current Plan，价格 $0；用已配置的后端密钥读取模型目录，两款候选均在列。首轮 Qwen 逐字转录失败，校验器拒绝整稿。Groq 适配器随后改用段落编号，模型选择当前证据包内的原段，服务端验证范围、取回原文并复用原有引用校验；页面展示获选原段。初次成功答复中一条座谈会报道对政策依据问题仅有背景价值，已收紧选材提示。

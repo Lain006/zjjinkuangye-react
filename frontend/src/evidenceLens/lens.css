@@ -160,3 +160,6 @@ button:disabled,.submit:disabled,.brass-button:disabled,.witness-buttons button:
 .witness-buttons button:first-child:not(:disabled):active,.submit:not(:disabled):active,.brass-button:not(:disabled):active{background:var(--ui-button-primary-active)}
 
 html:is([data-motion="paused"],[data-motion="reduced"]) .lens-app * { animation-duration: 0s !important; transition-duration: 0s !important; }
+
+.manuscript-conclusions li{grid-template-columns:auto minmax(0,1fr)}
+.manuscript-conclusions button{text-align:left;font:inherit;font-size:16px;line-height:1.55;color:var(--atlas-link);text-decoration:underline;text-underline-offset:3px}

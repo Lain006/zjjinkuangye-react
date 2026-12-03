@@ -32,18 +32,20 @@ const questions=['跨境资金集中运营有哪些政策依据？','紫金矿�
       if(payload.reason==='verified'){
         assert.equal(payload.model,status.model)
         for(const [j,claim] of payload.claims.entries()){
-          const button=page.getByRole('button',{name:new RegExp('^核查 \\['+(j+1)+'\\]')})
+          if(j>0)await page.getByRole('button',{name:/^对读稿/}).click()
+          assert.notEqual(claim.conclusion,claim.text)
+          const button=page.getByRole('button',{name:claim.conclusion,exact:true})
           await button.click()
           assert.equal(await page.locator('.witness-tab blockquote').innerText(),claim.text)
-          assert.ok(claim.text.includes(claim.conclusion))
+          assert.ok(claim.conclusion.length>=8)
           assert.ok(claim.url && claim.locator && claim.doc && claim.passage)
           await page.locator('.witness-tab').scrollIntoViewIfNeeded()
           await page.waitForTimeout(600)
         }
         await page.getByRole('button',{name:/^对读稿/}).click()
-        await page.locator('.cited li').first().getByRole('link',{name:'读馆藏正文'}).click()
+        await page.locator('.manuscript-quote').first().getByRole('link',{name:'读馆藏正文'}).click()
         await page.getByRole('link',{name:'返回证据透镜'}).first().click()
-        await page.locator('.cited li').first().waitFor()
+        await page.locator('.manuscript-quote').first().waitFor()
         if(i<questions.length-1)await page.getByRole('checkbox').check()
       }
     }

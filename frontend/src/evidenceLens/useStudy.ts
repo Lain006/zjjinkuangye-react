@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { entryScope, sessionKey, type Clip } from './folio'
 
-const claim=z.object({doc:z.string(),passage:z.string(),conclusion:z.string(),text:z.string()}).refine(c=>c.conclusion.length>0&&c.text.includes(c.conclusion))
-const result=z.object({reason:z.string(),model:z.string().optional(),claims:z.array(claim).max(5).optional()})
+const claim=z.object({doc:z.string(),passage:z.string(),conclusion:z.string(),text:z.string()})
+const result=z.object({reason:z.string(),model:z.string().optional(),synthesized:z.literal(true).optional(),claims:z.array(claim).max(5).optional()})
 type Result=z.infer<typeof result>
 function saved(q:string):Result|null {
   try {return result.safeParse(JSON.parse(sessionStorage.getItem('lens-study/'+sessionKey(q))??'null')).data??null} catch {return null}
@@ -32,7 +32,7 @@ export function useStudy(initial:string) {
     }).catch(()=>{if(!ac.signal.aborted)setStatus('service-unavailable')})
     return ()=>{ac.abort();stop()}
   },[stop])
-  async function ask(q:string,focus:(clips:Clip[])=>void){
+  async function ask(q:string,focus:(clips:Clip[],synthesized:boolean)=>void){
     stop()
     const controller=new AbortController()
     pending.current=controller
@@ -45,7 +45,7 @@ export function useStudy(initial:string) {
       setEntry({q,value})
       if(value.reason==='verified'||value.reason==='insufficient'){
         try{sessionStorage.setItem('lens-study/'+sessionKey(q),JSON.stringify(value))}catch{/* optional */}
-        if(value.claims?.length)focus(value.claims.map(c=>({doc:c.doc,passage:c.passage,text:c.text})))
+        if(value.claims?.length)focus(value.claims.map(c=>({doc:c.doc,passage:c.passage,text:c.text})),value.synthesized===true)
       }
     }catch{if(!controller.signal.aborted)setEntry({q,value:{reason:'service-unavailable'}})}
     finally{if(pending.current===controller)pending.current=null}

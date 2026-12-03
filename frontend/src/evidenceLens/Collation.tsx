@@ -173,15 +173,24 @@ export function Collation({data,a,b,onB,onPin,onRead}:CollationProps){
   </section>
 }
 
-export function Manuscript({data,clips,onRemove,onRead,onReturn}:{data:Investigation;clips:VerifiedClip[];onRemove:(c:Clip)=>void;onRead:OpenSource;onReturn:()=>void}){
+export function Manuscript({data,clips,conclusions,onConclusion,onRemove,onRead,onReturn}:{data:Investigation;clips:VerifiedClip[];conclusions:(VerifiedClip & {conclusion:string})[];onConclusion:(id:string,clip:Clip)=>void;onRemove:(c:Clip)=>void;onRead:OpenSource;onReturn:()=>void}){
   const ids=new Set(clips.map(c=>c.doc.id)), names=new Set(clips.map(c=>c.doc.sourceName))
   const seen = data.terms.map(term=>({term, items:clips.map((c,index)=>({c,index})).filter(({c})=>c.text.toLowerCase().includes(term.toLowerCase()))}))
   return <section className="manuscript" aria-label="考证对读稿"><div className="report-brow"><span>紫金矿业跨境合规研究</span><i>Research memorandum</i></div>
     <header><h2>考证对读稿</h2><button onClick={onReturn}><ArrowLeft/>回校读台</button></header>
     <h3 className="report-question">{data.question}</h3>
+    {conclusions.length>0&&<section aria-label="馆藏研究结论">
+      <h4>馆藏研究结论</h4>
+      <ol className="cited manuscript-conclusions">{conclusions.map(({doc,passage,text,conclusion},i)=><li key={passage.id}>
+        <b>[{i+1}]</b><div>
+          <p><button type="button" onClick={()=>onConclusion(doc.id,{doc:doc.id,passage:passage.id,text})}>{conclusion}</button></p>
+          <p>{doc.title} · {doc.sourceName} · {passage.locator}</p>
+        </div>
+      </li>)}</ol>
+    </section>}
     {clips.length?<><p>本稿选入 {ids.size} 份文献、{names.size} 家署名机构的 {clips.length} 段引文。以下为所选文本的逐字核对。</p>
       <h4>从摘引中能核对什么</h4><ul className="coverage">{seen.map(({term,items})=><li key={term}><strong>{term}</strong><span>{items.length?'可在所选原句中定位':'所选引文未出现这一表述'}</span>{items.map(({index})=><a key={index} href={'#citation-'+(index+1)}>[{index+1}]</a>)}</li>)}</ul>
-      <h4>引文与出处</h4><ol className="cited">{clips.map(({doc,passage,text},i)=><li key={doc.id+passage.id+text} id={'citation-'+(i+1)}>
+      <h4>引文与出处</h4><ol className="cited">{clips.map(({doc,passage,text},i)=><li key={doc.id+passage.id+text} className="manuscript-quote" id={'citation-'+(i+1)}>
         <b>[{i+1}]</b><div><blockquote>{text}</blockquote><p>{doc.title} · {doc.sourceName}</p><p><a href={safeSource(passage.sourceUrl||doc.sourceUrl)} target="_blank" rel="noreferrer">{passage.locator||'核对原出处'} <ArrowUpRight/></a><button onClick={()=>onRead(doc.id,{doc:doc.id,passage:passage.id,text})}>回到图版</button><a href={catalogueLink(doc)}>读馆藏正文</a></p></div>
         <button aria-label={'移除引文 '+(i+1)} onClick={()=>onRemove({doc:doc.id,passage:passage.id,text})}><Trash2/></button>
       </li>)}</ol></>:<p>当前尚未摘入引文。请在校读台选择原句，或从两份材料的对读视图摘引成稿。</p>}
