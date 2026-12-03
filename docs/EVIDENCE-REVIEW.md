@@ -57,4 +57,4 @@ npm run evidence:backfill -w backend -- --all
 | legacy-30 | [官方来源](https://www.basel.int/TheConvention/Overview/tabid/1271/ItemId/2193/Default.aspx) | 巴塞尔公约官网，Regulatory system 段，第6和第7条 |
 | legacy-31 | [官方来源](https://www.esdm.go.id/id/media-center/arsip-berita/hilirisasi-nikel-hasilkan-nilai-tambah-industri-baterai-kendaraan-listrik) | 印尼能源与矿产资源部 2024 年第418号新闻稿，正文第1段（同主题官方补证） |
 
-印尼镍产业条目（legacy-31）的原 2025—2035 路线图版本仍未核实。现有摘录来自同一主管部门发布的 2024 年新闻稿，用于提供主题背景。发布前应核实旧题名对应的原文件，或按该新闻稿重新编目。
+上表 legacy-31 行为历史补证记录。2026-12-03 已将对应摘录迁至独立新闻稿条目，旧路线图转为待核验。见 [E2-Final 来源一致性收尾](geological-expedition-atlas/e2f.md#来源一致性收尾)。

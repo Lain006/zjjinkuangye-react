@@ -10,6 +10,24 @@
 - 旧“提问频率已达上限”由本站每分钟 2 次生成计数触发，上游 HTTP 429 使用独立状态。本站每来源每分钟上限改为 6 次，入口每分钟 20 次，生成并发 2 次，持久化日上限默认 20 次（UTC），保留经核验免费组织及固定模型的约束。沿用当天同一个 SQLite 账本，用 17 次验收限额实测达到上限，降级后继续检索、打开正文并返回。验收后预览恢复默认 20 次。无结果和未到生成步骤的检索不占用模型调用额度。
 - 第四站正式入口随标准构建开放，默认全馆，显式词、词对和文献深链接保留原范围。录屏与机器记录在本机 _qa/atlas-e2f/e2-final-*。
 
+## 来源一致性收尾
+
+2026-12-03，原编目 ESDM 英文路径直连返回 HTTP 404。复核 ESDM 新闻档案、矿产与煤炭总局、政策法规库，以及 Bappenas、印尼工业部门公开资料，未确认与旧题名和年份范围对应的官方原件。Bappenas 的镍工业脱碳路线图及工业部门的 2015—2035 全国工业总体计划属于不同文献。[Bappenas 出版目录](https://www.bappenas.go.id/datapublikasishow?page=3&q=Policy+Paper) · [印尼工业部门公开材料](https://bbspjppi.kemenperin.go.id/unduh/27194#page=66)
+
+- `esdm-press-418-2024` 单独发布至本机馆藏，正式题名为 *Hilirisasi Nikel Hasilkan Nilai Tambah Industri Baterai Kendaraan Listrik*，发布日期 2024-08-05，定位为 418.Pers/04/SJI/2024 正文首段。模型本机白名单用该 ID 替换 legacy-31，仍为 27 篇。[ESDM 官网新闻稿](https://www.esdm.go.id/id/media-center/arsip-berita/hilirisasi-nikel-hasilkan-nilai-tambah-industri-baterai-kendaraan-listrik)
+- `legacy-31` 保存于编目后台的待核验草稿，旧 URL 仅为查找线索；清空未经核实的发布日期及新闻稿摘录、引文地址、位置。公开目录仍为 31 篇，4 篇授权待核的公开资料继续可人工阅读。种子已同步。已有隔离库通过 `node backend/src/splitLocalNickelSource.ts` 执行一次性有审计拆分，脚本仅连接本机 55461 的 atlas_shared。复跑未重复写入。
+- 轻量复查其余 30 篇的馆藏题名、来源链接、摘录及定位。十篇记录使用不同的编目链接和证据链接，界面已分别标示。简表登记值得修订的范围或定位问题。此次没有重新逐条确认原站仍维持相同版本。
+
+| 条目 | 待复核事项 |
+|---|---|
+| legacy-3 海南加工增值 | 题名写“超过30%”，征管公告第二条为“达到或超过30%”，另有适用主体、料件与流向条件。[官方公告](https://cws.mofcom.gov.cn/swcjzc/art/2025/art_aed05e0d9ef34930ad1ccfaffb7baac5.html) |
+| legacy-17 UFLPA | 议题题名、CBP 概览和 DHS 执行策略分别标注。原句可在 DHS PDF 标印第 5 页的 Enforcement of the UFLPA Rebuttable Presumption 核对，现存定位写 Executive Summary，需要改精。 [DHS 原件](https://www.dhs.gov/sites/default/files/2023-08/23_0728_plcy_uflpa-strategy-2023-update-508.pdf#page=10) |
+| legacy-21 AEO 与 WCO SAFE | 摘录仅支持欧盟 AEO 概览；题名中的 WCO SAFE 内容需要单独的原文支持。[欧盟 AEO 专题](https://taxation-customs.ec.europa.eu/customs/authorised-economic-operator_en) |
+| legacy-22 矿山安全 | 摘录来自中国《矿山安全法》第三条，“海外运营风险管理”属课程解读范围。[最高法院英文来源](https://english.court.gov.cn/2015-08/17/c_761486.htm) |
+| legacy-25 OFAC | 摘录来自美国财政部发布合规框架的新闻稿；题名中的矿产品交易对手筛查是馆藏研究主题，正文核查应回到框架原件。[财政部新闻稿](https://home.treasury.gov/news/press-releases/sm680) |
+
+第四站及 /copilot 在本机 1440 和 390 像素视口复核。手动摘引、透镜原句定位、正文及快捷返回使用新条目。31 篇逐一召回、后端构建和 8 项测试通过。校读记录在本机 _qa/atlas-e2f/final-source-audit.json。此前真实模型验收见[证据授权记录](e2f-evidence-authorization.md)。拆分后仍需以新 ID 复测真实回答、实际引用及路线图原件的证据不足提示。当前模型额度已用尽，收尾阶段没有调用模型或提高限额。保持待进入第五站状态。
+
 ## GroqCloud 当前接入
 
 用户在 Google AI Studio 确认当前项目无法使用 Gemini 免费层。Gemini 验收暂停。默认服务商为 GroqCloud；只有明确设置 LENS_PROVIDER=gemini 才会选择原适配器。模型请求失败时结束该次生成并保留手动研究。

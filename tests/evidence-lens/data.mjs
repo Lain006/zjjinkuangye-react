@@ -79,7 +79,7 @@ for(const [question,term] of [['这个碳关税是怎么回事？','CBAM'],['馆
   assert.ok((await ask(question)).documents.some(doc=>doc.catalogued.some(edge=>edge.term.includes(term))),question)
 }
 const unindexed=await ask('想了解印尼镍矿下游产业怎么发展')
-assert.ok(unindexed.documents.some(hit=>!indexed.has(hit.id) && hit.title.includes('镍矿')))
+assert.ok(unindexed.documents.some(hit=>!indexed.has(hit.id) && hit.id==='esdm-press-418-2024'))
 let failure='none'
 const visits=[]
 const proxy=createServer(async(req,res)=>{
