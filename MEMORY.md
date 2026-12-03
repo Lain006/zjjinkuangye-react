@@ -67,3 +67,6 @@
 - 2026-12-03 抚阳确认地质勘探图鉴是唯一长期艺术体系。已迁移的首页、收藏室、文献详情和正式风险地图共享 `frontend/src/atlas/tokens.css`。真实场景、矿物、书籍与科学图版继续独立维护素材色。已批准本轮只清理界面，数据分析、采集管理与历史首页分批迁移。证据见 [全局一致性验收](docs/geological-expedition-atlas/style-consistency.md)。
 
 - 2026-12-03 抚阳阶段性通过首页、收藏室、风险地图和全局一致性。检查点 `59cc70f` 保留原状，标准构建 `/` 直接承接同一 Explorer’s Journal。第四站仅批准 D0–D1。图版 I 沿用后端主题清单，`vein` 随浏览器历史恢复主题，`view` 切换图版，业务筛选仍发送原查询参数。图版 II、III 的机制沿用冻结 V1，等待下一批明确授权。参见 [第四站及验收证据](docs/geological-expedition-atlas/survey-observatory.md)。
+
+- 2026-12-03 抚阳否决 `b8b7c0e` 的矿地考证台及「证据透镜」初稿的深绿界面。Geological Expedition Atlas 的 P0 同样约束实验页、智能体和所有交互状态。局部 CSS 即使在 `data-design="atlas"` 内也可能覆盖共享控件。后续以五空间和真实状态的计算颜色复核。新稿逐字放大馆藏原句，按相同词对齐两篇文献，保留文献、段号、摘引范围与出处。独立 5273 等待人工艺术验收。[证据、复用登记与重启方法](docs/geological-expedition-atlas/e2r.md)。
+- 5263 的查询失败可在本机 Express 3051 停止时复现，PG 正常也会由 Vite 返回空的 HTTP 500。先测代理和直连接口，再判断零命中。图版取样返回时在父层 FLIP 缩放首帧取尺寸曾造成低分辨率。本轮用原生排字绘制镜下文字。

@@ -1,0 +1,160 @@
+@font-face{font-family:"Archive Song";src:url('../assets/archive-song.woff') format('woff');font-display:swap}
+*{box-sizing:border-box}
+:root{color-scheme:light}
+body{margin:0;background:var(--atlas-paper)}
+body,button,input,textarea,select{font-family:var(--atlas-body);font-size:15px}
+button,textarea,select{color:inherit}
+button,a{touch-action:manipulation}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.54}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:4px}
+button{background:none;border:0;padding:0;font:inherit}
+button:focus-visible,a:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--atlas-focus);outline-offset:3px}
+button svg,a svg,.inquiry label svg,.work-heading svg,.rail-title svg{width:16px;height:16px;vertical-align:middle;stroke-width:1.5}
+[hidden]{display:none!important}
+.lens-app{--gutter:clamp(20px,4.2vw,76px);position:relative;min-height:100vh;color:var(--atlas-ink);background:var(--atlas-paper) url('../expeditionJournal/art/prints/rag-paper.webp') 35% 30% / 1250px;isolation:isolate}
+.lens-app:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:linear-gradient(90deg,transparent 23.95%,var(--atlas-frame) 24%,transparent 24.12%,transparent 75.65%,var(--atlas-frame) 75.7%,transparent 75.85%);opacity:.28}
+.skip{position:absolute;left:20px;top:-100px;background:var(--atlas-walnut);color:var(--atlas-cream);padding:10px;z-index:20}.skip:focus{top:4px}
+.lens-nav{display:flex;gap:19px;align-items:center;padding:0 var(--gutter);height:62px;border-bottom:1px solid var(--atlas-frame);color:var(--atlas-ink)}
+.lens-nav a{text-decoration:none}.atlas-sign{font:600 19px var(--atlas-song);letter-spacing:.08em;display:inline-flex;gap:12px;align-items:center}.sign-mark{display:grid;place-items:center;width:28px;height:28px;color:var(--atlas-brass);font:28px/1 Georgia;border:1px solid var(--atlas-hairline);border-radius:50%}
+.nav-divider{width:1px;height:16px;background:var(--atlas-frame)}.nav-context,.lens-nav nav{font-size:12px}.lens-nav nav{display:flex;align-items:center;gap:25px;margin-left:auto}.lens-nav nav a{display:inline-flex;align-items:center;gap:5px;min-height:44px}
+.lens-head{position:relative;display:grid;grid-template-columns:minmax(320px,.8fr) minmax(350px,1.25fr);align-items:center;column-gap:5vw;margin:0 var(--gutter);padding:32px 0 25px}
+.series{font:10px Georgia,serif;letter-spacing:.22em;color:var(--atlas-brass)}
+.lens-title h1{font:500 clamp(50px,4.4vw,77px)/1.1 var(--atlas-song);margin:8px 0 0;letter-spacing:.035em}
+.lens-title h1 span{display:block;margin:1px 0 0 2px;font:italic 400 clamp(24px,2.2vw,36px)/1.12 "Newsreader Variable",Georgia,serif;letter-spacing:.008em;color:var(--atlas-oxide)}
+.inquiry{position:relative;width:100%;align-self:center;border-left:1px solid var(--atlas-frame);padding-left:clamp(18px,3.4vw,60px)}
+.inquiry label{display:flex;gap:9px;align-items:center;font:14px var(--atlas-song);color:var(--atlas-brass)}
+.inquiry-line{display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--atlas-hairline);margin:4px 0 0}
+.inquiry textarea{resize:none;flex:1;min-width:0;background:transparent;border:0;width:100%;padding:6px 2px 1px;font:clamp(17px,1.52vw,25px)/1.46 var(--atlas-song);height:3.28em;color:var(--atlas-ink)}
+.inquiry textarea::placeholder{color:var(--atlas-muted)}.inquiry textarea:focus-visible{outline-offset:1px}
+.submit,.brass-button{display:inline-flex;gap:9px;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;color:var(--atlas-cream);background:var(--atlas-walnut);border:1px solid var(--atlas-control);font:600 14px var(--atlas-song)}
+.submit svg{width:18px}.submit:active,.brass-button:active{background:var(--atlas-deep-walnut)}
+.prompt-meta{display:flex;justify-content:space-between;align-items:center;gap:10px;color:var(--atlas-muted);font-size:11px}
+.prompt-meta button,.anchor{min-height:40px;font-size:12px}.prompt-meta svg,.anchor svg{width:12px}.prompt-meta i{display:inline-block;width:6px;height:6px;background:var(--atlas-brass);transform:rotate(45deg);margin-right:6px}
+.questions{position:absolute;right:0;top:100%;width:min(100%,490px);background:var(--atlas-sheet);color:var(--atlas-ink);box-shadow:0 10px 28px color-mix(in srgb,var(--atlas-walnut) 34%,transparent);border:1px solid var(--atlas-hairline);padding:10px 16px;z-index:9}
+.questions button{display:flex;gap:13px;justify-content:space-between;width:100%;padding:12px 0;min-height:44px;text-align:left;border-bottom:1px solid var(--atlas-hairline)}.questions button:last-child{border:0}
+.workspace{margin:0 var(--gutter);padding-bottom:18px}
+.work-heading,.plate-bar,.rail-title,.lens-footer{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.work-heading{border-block:1px solid var(--atlas-frame);min-height:49px}
+.work-heading h2{font:17px var(--atlas-song);display:flex;align-items:center;gap:9px;letter-spacing:.08em;margin:0}.work-heading h2 svg{color:var(--atlas-brass)}
+.work-heading nav{display:flex;align-items:stretch;gap:20px;align-self:stretch}
+.work-heading nav button{position:relative;display:inline-flex;gap:8px;min-height:44px;align-items:center;font-size:13px;color:var(--atlas-muted)}
+.work-heading nav button[aria-pressed=true]{color:var(--atlas-ink)}.work-heading nav button[aria-pressed=true]:after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--atlas-brass)}
+.work-heading sup{color:var(--atlas-brass);font-weight:700}
+.reading-station{display:grid;grid-template-columns:clamp(150px,17.3vw,255px) minmax(0,1fr);gap:clamp(18px,2.7vw,48px);padding-top:18px}
+.document-rail{min-width:0;border-right:1px dashed var(--atlas-frame);padding:0 clamp(14px,1.8vw,32px) 0 0}
+.rail-title{min-height:44px;font:15px var(--atlas-song)}.rail-title>span{display:inline-flex;align-items:center;gap:8px}.rail-title small,.plate-bar>div>span{font:12px "Newsreader Variable",Georgia,var(--atlas-song)}.rail-title small{color:var(--atlas-brass)}.rail-title button{display:none}
+.document-rail ol{max-height:356px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--atlas-rule) transparent;margin:3px 0 0;padding:0;list-style:none}
+.document-rail li{border-top:1px solid var(--atlas-frame)}.document-rail li button{position:relative;width:100%;text-align:left;display:flex;align-items:flex-start;gap:11px;padding:12px 2px;color:var(--atlas-ink);min-height:58px}
+.document-rail li button>i{font:italic 19px/1.2 "Newsreader Variable",Georgia,serif;color:var(--atlas-brass);min-width:17px}.document-rail li button>span{font:14px/1.38 var(--atlas-song);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.document-rail li button small{display:none}
+.document-rail li [aria-current=true]{color:var(--atlas-ink)}.document-rail li [aria-current=true]:before{content:"";position:absolute;left:0;top:9px;bottom:9px;border-left:2px solid var(--atlas-brass)}.document-rail li [aria-current=true]>i{padding-left:7px;min-width:23px}
+.rail-index{display:flex;align-items:center;gap:10px;margin:15px 0 0;opacity:.92}.rail-index img{width:55px;height:55px;object-fit:contain}.rail-index span{font:italic 13px/1.5 "Newsreader Variable",Georgia,serif;color:var(--atlas-brass)}.rail-index small{display:block;font:10px var(--atlas-song)}
+.active-document{min-width:0}.plate-bar{min-height:44px;padding-right:6px}.plate-bar>span{display:inline-flex;align-items:center;gap:10px;font-size:12px}.plate-bar>span>i{color:var(--atlas-brass);font:italic 22px "Newsreader Variable",serif}.plate-bar>div{display:flex;align-items:center;gap:5px}.plate-bar button{min-width:44px;min-height:44px}
+.folio-work{display:grid;grid-template-columns:minmax(0,1fr) clamp(170px,17vw,255px);column-gap:clamp(14px,2.3vw,42px);align-items:center;padding:8px 4px 4px}
+.leaf-stack{position:relative;min-width:0}.leaf-stack:before,.back-leaf{content:"";display:block;position:absolute;inset:0;background:var(--atlas-aged-paper) url('../expeditionJournal/art/prints/rag-paper.webp') center/850px;border:1px solid var(--atlas-rule);pointer-events:none}
+.leaf-stack:before{transform:rotate(-2.4deg) translate(-3px,2px);box-shadow:0 6px 13px color-mix(in srgb,var(--atlas-walnut) 32%,transparent)}
+.back-leaf{transform:rotate(1.7deg) translate(3px,1px)}.back-leaf:before{content:"";position:absolute;inset:10px;border:1px solid var(--atlas-frame)}
+.source-sheet{--r:71px;--lx:65%;--ly:60%;position:relative;background:var(--atlas-sheet) url('../expeditionJournal/art/prints/rag-paper.webp') 38% 40% / 860px;color:var(--atlas-ink);box-shadow:0 4px 12px color-mix(in srgb,var(--atlas-walnut) 25%,transparent);outline:none}
+.print-face{min-height:335px;padding:clamp(18px,2.3vw,40px) clamp(18px,3.15vw,52px) 21px;background-image:linear-gradient(103deg,color-mix(in srgb,var(--atlas-sheet) 8%,transparent) 0 65%,color-mix(in srgb,var(--atlas-brass) 6%,transparent) 65.4%,color-mix(in srgb,var(--atlas-cream) 9%,transparent) 67%,transparent 69%)}
+.sheet-cap{display:flex;align-items:center;justify-content:space-between;border-bottom:3px double var(--atlas-hairline);padding:0 0 9px;font:12px var(--atlas-song);letter-spacing:.12em;color:var(--atlas-muted)}.sheet-cap span:last-child{font:italic 15px "Newsreader Variable",Georgia,serif;letter-spacing:.03em}
+.print-face h3{font:600 clamp(21px,1.85vw,34px)/1.38 var(--atlas-song);margin:21px 0 8px;text-wrap:pretty}
+.sheet-byline{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;font:11px/1.6 var(--atlas-body);color:var(--atlas-muted);padding-bottom:12px;border-bottom:1px solid var(--atlas-hairline)}
+.printed-passage{position:relative;display:grid;grid-template-columns:22px 1fr;gap:8px;padding-top:18px}.printed-passage>i{color:var(--atlas-oxide);font:italic 14px/1.3 Georgia;white-space:nowrap}.printed-passage small{display:block;font-size:10px;color:var(--atlas-muted);margin-bottom:4px}.printed-passage p{font:17px/1.92 var(--atlas-song);margin:0;text-wrap:pretty;overflow-wrap:anywhere}
+.printed-passage mark{padding:1px 0;background:linear-gradient(transparent 73%,color-mix(in srgb,var(--atlas-cinnabar) 26%,transparent) 73% 92%,transparent 92%);color:inherit}
+.sheet-end{display:flex;align-items:center;gap:10px;justify-content:center;color:var(--atlas-brass);margin-top:30px;font:italic 14px "Newsreader Variable",Georgia,serif}
+.sheet-end span{height:1px;width:29px;background:var(--atlas-frame)}
+.probe{position:absolute;left:var(--lx);top:var(--ly);z-index:2;width:0;height:0;pointer-events:none}
+.lens-window{position:absolute;left:calc(0px - var(--r));top:calc(0px - var(--r));width:calc(var(--r)*2);height:calc(var(--r)*2);border-radius:50%;overflow:hidden;isolation:isolate;background:var(--atlas-sheet) url('../expeditionJournal/art/prints/rag-paper.webp') center / 1000px;box-shadow:0 11px 13px color-mix(in srgb,var(--atlas-walnut) 25%,transparent)}
+.optical-carrier{position:absolute;left:calc(var(--r) - var(--lx)*var(--optical-scale));top:calc(var(--r) - var(--ly)*var(--optical-scale));width:max-content}
+.optical-type{zoom:var(--optical-scale);width:var(--sheet-width);pointer-events:none;user-select:none}
+.lens-light{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(115deg,color-mix(in srgb,var(--atlas-cream) 16%,transparent),transparent 46%,color-mix(in srgb,var(--atlas-brass) 13%,transparent));box-shadow:inset 0 2px 10px color-mix(in srgb,var(--atlas-walnut) 35%,transparent)}
+.lens-optic{position:absolute;left:calc(var(--r)*-1.2962963);top:calc(var(--r)*-1.2962963);width:calc(var(--r)*4.351852);height:calc(var(--r)*3.425926);overflow:visible;filter:drop-shadow(2px 5px 3px color-mix(in srgb,var(--atlas-walnut) 32%,transparent))}
+.probe-control{pointer-events:auto;position:absolute;left:calc(var(--r)*-.98);top:calc(var(--r)*-.98);width:calc(var(--r)*1.96);height:calc(var(--r)*1.96);border-radius:50%;touch-action:none;cursor:grab;color:var(--atlas-walnut)}
+.probe-control:after{content:"";position:absolute;width:85%;height:25%;top:99%;left:80%;transform:rotate(38deg);border-radius:30%;pointer-events:auto}
+.probe-control:active{cursor:grabbing}
+.source-sheet[data-brush=true]{cursor:crosshair;user-select:none;touch-action:none}
+.word-brush{position:absolute;border:1px solid var(--atlas-cinnabar);pointer-events:none;z-index:4}
+.print-master [data-brushed]{background:var(--atlas-selected)}
+.plate-actions{display:flex;justify-content:space-between;align-items:center;gap:8px;grid-column:1;grid-row:2;margin-top:12px}
+.plate-actions button,.plate-actions a,.mode-heading button{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:12px}
+.plate-actions button[aria-pressed=true]{color:var(--atlas-brass);text-decoration:underline}.plate-actions a{text-decoration:none}
+.witness-tab{grid-column:2;grid-row:1 / span 2;position:relative;min-width:0;border-block:1px solid var(--atlas-frame);padding:14px 0 8px}
+.witness-tab:before{content:"";position:absolute;top:24px;right:calc(100% + 4px);width:clamp(10px,2.1vw,42px);border-top:1px solid var(--atlas-rule);transform:rotate(-24deg);transform-origin:right}
+.tab-head{display:flex;align-items:center;gap:7px;color:var(--atlas-brass);font:15px var(--atlas-song)}.tab-head i{margin-left:auto;font:italic 14px "Newsreader Variable",Georgia,serif}
+.witness-tab blockquote{margin:15px 0 10px;font:16px/1.78 var(--atlas-song);overflow-wrap:anywhere}.witness-tab>a{display:inline-block;min-height:44px;color:var(--atlas-muted);font:12px/1.6 var(--atlas-body)}
+.witness-buttons{display:flex;align-items:flex-start;flex-wrap:wrap;gap:1px 8px;margin-top:7px}.witness-buttons button:first-child{display:inline-flex;gap:7px;align-items:center;min-height:44px;padding:8px 11px;font:13px var(--atlas-song);background:var(--atlas-walnut);color:var(--atlas-cream)}
+.witness-buttons .follow{min-height:44px;font-size:12px;color:var(--atlas-muted)}.interaction-note{font-size:12px;grid-column:1/-1}
+.finding-basis{font-size:13px;border-top:1px solid var(--atlas-frame);margin-top:25px;color:var(--atlas-muted)}.finding-basis summary{cursor:pointer;padding:14px 0;min-height:44px}.finding-basis summary span{margin-left:12px;color:var(--atlas-muted);font-size:11px}
+.lens-footer{padding:13px var(--gutter);border-top:1px solid var(--atlas-frame);font-size:11px;color:var(--atlas-muted)}.lens-footer a{display:flex;gap:7px;align-items:center;min-height:35px;text-decoration:none}
+.status-toast{position:fixed;bottom:15px;left:50%;transform:translateX(-50%);background:var(--atlas-sheet);color:var(--atlas-ink);padding:13px 18px;box-shadow:0 3px 22px color-mix(in srgb,var(--atlas-walnut) 30%,transparent);z-index:20;font-size:13px;max-width:94vw}
+.desk-state{min-height:345px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:12px;padding:28px 9vw}.desk-state h2,.mode-heading h2{font:32px var(--atlas-song);margin:0}.desk-state p{margin:0;font-size:14px;line-height:1.7}.desk-state i,.mode-heading i,.report-brow i{font:italic 19px "Newsreader Variable",Georgia,serif;color:var(--atlas-brass)}.desk-state .brass-button{margin-top:12px}.question-echo{font-family:var(--atlas-song)}
+.collation,.manuscript{max-width:1120px;margin:28px auto}
+.mode-heading,.pair-bottom,.manuscript header,.report-brow{display:flex;justify-content:space-between;align-items:center;gap:15px}.mode-heading h2{margin:4px 0 0;font-size:29px}.mode-heading i{font-size:17px}
+.choose-b{display:flex;gap:12px;align-items:center;max-width:100%;margin:14px 0 5px;font-size:13px}.choose-b select{min-width:0;max-width:min(80%,700px);height:44px;background:var(--atlas-parchment);color:var(--atlas-ink);border:1px solid var(--atlas-frame);padding:4px 10px}
+.pair-leaves{display:grid;grid-template-columns:1fr 1fr;gap:clamp(10px,2vw,28px);margin:18px 0}
+.pair-leaf,.manuscript{background:var(--atlas-sheet) url('../expeditionJournal/art/prints/rag-paper.webp') center/940px;color:var(--atlas-ink);box-shadow:0 5px 12px color-mix(in srgb,var(--atlas-walnut) 25%,transparent)}
+.pair-leaf{position:relative;padding:clamp(18px,2vw,30px);border-top:4px solid var(--atlas-brass)}.pair-leaf:nth-child(2){border-top-color:var(--atlas-oxide)}.pair-leaf header{display:flex;gap:13px;align-items:center}.pair-leaf header>i{font:italic 32px "Newsreader Variable",serif;color:var(--atlas-cinnabar)}.pair-leaf header span{font-size:12px}.pair-leaf header small{display:block;color:var(--atlas-muted)}.pair-leaf h3{font:600 21px/1.5 var(--atlas-song);margin:12px 0}.pair-leaf blockquote{font:17px/1.7 var(--atlas-song);margin:15px 0}.pair-leaf>a{display:block;font-size:12px}.pair-leaf button,.manuscript button{display:inline-flex;align-items:center;gap:7px;min-height:44px;font-size:12px}.pair-role{position:absolute;bottom:12px;right:15px;font:italic 12px var(--atlas-song);color:var(--atlas-brass)}
+.comparison-grid{font-size:13px}.comparison-grid>div{display:grid;grid-template-columns:1.5fr 1fr 1fr;border-bottom:1px solid var(--atlas-frame);padding:8px 2px}.comparison-grid b{color:var(--atlas-brass)}.pair-bottom{margin-top:15px}.pair-bottom p{font-size:13px;line-height:1.7}.pair-bottom button{white-space:nowrap}
+.manuscript{max-width:930px;padding:clamp(20px,4vw,52px);border-top:5px solid var(--atlas-brass)}
+.report-brow{font-size:11px;letter-spacing:.09em;border-bottom:3px double var(--atlas-hairline);padding-bottom:10px}.report-brow i{color:var(--atlas-brass)}.manuscript header{margin-top:20px}.manuscript h2{font:500 38px var(--atlas-song);margin:0}.report-question{font:600 22px/1.55 var(--atlas-song);margin:21px 0 10px}
+.manuscript p,.manuscript li{line-height:1.76;font-size:14px}.manuscript h4{border-top:1px solid var(--atlas-hairline);padding-top:12px;color:var(--atlas-cinnabar);font:600 16px var(--atlas-song);margin:24px 0 9px}.manuscript ul{padding-left:21px}
+.coverage li strong{margin-right:12px}.coverage li a{margin-left:5px}.cited{list-style:none;padding:0}.cited li{display:grid;grid-template-columns:27px 1fr 30px;gap:8px;margin:12px 0;border-bottom:1px solid var(--atlas-frame)}.cited b{font:italic 19px Georgia;color:var(--atlas-cinnabar)}.cited blockquote{margin:0;font:18px/1.65 var(--atlas-song)}.cited p{font-size:12px;margin:5px 0}.cited p a,.cited p button{margin-right:12px}.cited button svg{width:14px}.manuscript footer{border-top:1px solid var(--atlas-hairline);padding-top:14px;margin-top:25px;font-size:12px;color:var(--atlas-muted)}
+@media(hover:hover){.document-rail li button:hover,.lens-nav nav a:hover,.work-heading button:hover{color:var(--atlas-oxide)}.plate-actions button:hover,.follow:hover,.mode-heading button:hover{text-decoration:underline}.submit:hover,.brass-button:hover{background:var(--atlas-oxide)}.print-master .printed-passage:hover>i{color:var(--atlas-oxide)}}
+@media(prefers-reduced-motion:no-preference){.witness-tab{animation:ink-arrive .22s ease-out}.pair-leaf:nth-child(2){animation:register-sheet .34s cubic-bezier(.2,.7,.2,1)}.manuscript{animation:register-sheet .28s ease-out}.source-sheet{animation:ink-arrive .17s ease-out}@keyframes ink-arrive{from{opacity:.68}to{opacity:1}}@keyframes register-sheet{from{translate:0 9px;opacity:.75}to{translate:0 0;opacity:1}}}
+@media(min-width:1600px){.lens-head,.workspace{max-width:1730px;margin-inline:auto;padding-inline:var(--gutter)}.source-sheet{--r:85px}}
+@media(max-width:1090px){.reading-station{grid-template-columns:150px minmax(0,1fr);gap:18px}.folio-work{grid-template-columns:minmax(0,1fr) 168px;gap:15px}.source-sheet{--r:54px}.print-face{padding:20px;min-height:320px}.printed-passage p{font-size:16px}.witness-tab blockquote{font-size:15px}.lens-head{column-gap:22px;grid-template-columns:.75fr 1.25fr}.lens-title h1{font-size:48px}}
+@media(max-width:850px){.reading-station{grid-template-columns:137px minmax(0,1fr)}.folio-work{display:block}.witness-tab{margin-top:8px}.witness-tab:before{display:none}.witness-tab blockquote{margin:8px 0}.plate-actions{margin-top:8px}.witness-buttons{display:inline-flex;margin:0 0 0 15px}.rail-index{flex-wrap:wrap}.inquiry{padding-left:19px}.print-face h3{font-size:24px}}
+@media(max-width:660px){.lens-app{--gutter:18px}.lens-nav{height:50px;gap:9px}.atlas-sign{font-size:16px;gap:7px}.sign-mark{font-size:22px;width:24px;height:24px}.nav-divider,.nav-context,.lens-nav .nav-full{display:none}.lens-nav nav{font-size:11px;gap:12px}.lens-head{grid-template-columns:1fr;padding:18px 0 8px;gap:15px}.series{font-size:8px}.lens-title h1{display:block;white-space:nowrap;margin:4px 0 0;font-size:42px}.lens-title h1 span{display:inline-block;font-size:19px;margin-left:10px;white-space:nowrap}.inquiry{padding:0;border:0}.inquiry textarea{font-size:17px;height:3.3em}.inquiry label{font-size:12px}.prompt-meta{font-size:10px}.work-heading{gap:4px;min-height:46px}.work-heading h2{font-size:14px;gap:3px}.work-heading nav{gap:11px}.work-heading nav button{gap:3px;font-size:12px}.work-heading nav svg{width:14px}.reading-station{display:block;padding:0}.document-rail{border:0;padding:0}.rail-title{border-bottom:1px solid var(--atlas-frame);font-size:13px;min-height:43px}.rail-title small{margin-left:auto}.rail-title button{display:block;min-height:44px;min-width:44px}.document-rail ol,.rail-index{display:none}.document-rail[data-open=true] ol{display:block}.document-rail li button>span{-webkit-line-clamp:2}.plate-bar{min-height:38px}.plate-bar>span>i{font-size:18px}.plate-bar button{min-height:36px}.folio-work{padding:4px 5px}.source-sheet{--r:47px}.print-face{padding:17px 18px 20px;min-height:290px}.print-face h3{font-size:21px;margin-top:16px}.printed-passage{padding-top:12px;gap:5px;grid-template-columns:20px 1fr}.sheet-end{margin-top:20px}.printed-passage p{font-size:15px;line-height:1.82}.probe{z-index:2}.witness-buttons{margin:4px 0 0;display:flex}.witness-tab blockquote{font-size:16px}.witness-tab>a{min-height:37px}
+ .desk-state{min-height:310px;padding:25px 7px}.desk-state h2{font-size:25px}.mode-heading h2{font-size:23px}.mode-heading i{font-size:15px}.collation,.manuscript{margin:15px auto}.choose-b{gap:6px}.pair-leaves{grid-template-columns:1fr;gap:12px}.pair-leaf header>i{font-size:27px}.pair-leaf h3{font-size:19px}.pair-bottom{align-items:flex-start;flex-direction:column}.comparison-grid{font-size:12px}.manuscript h2{font-size:29px}.report-brow{letter-spacing:0}.report-brow i{font-size:15px}.report-question{font-size:19px}.cited li{grid-template-columns:21px 1fr 20px;gap:5px}.lens-footer{align-items:flex-start}.finding-basis{margin-top:16px}.finding-basis summary span{display:block;margin:3px 0 0 17px}
+}
+@media(max-width:370px){.lens-app{--gutter:12px}.lens-title h1{gap:8px;font-size:38px}.lens-title h1 span{font-size:16px}.work-heading nav{gap:7px}.work-heading h2 svg{display:none}.work-heading nav button{font-size:11px}.source-sheet{--r:40px}.print-face{padding:15px}.print-face h3{font-size:19px}}
+.lens-app{overflow-x:clip}
+.lens-nav{border-bottom:3px double var(--atlas-frame);height:60px}
+.lens-head{isolation:isolate}
+.lens-head:before{content:"";position:absolute;top:0;bottom:0;left:14%;width:38%;z-index:-1;pointer-events:none;background:url('../expeditionJournal/art/prints/harbour-etching.webp') center 55%/cover no-repeat;mix-blend-mode:multiply;opacity:.22;mask-image:radial-gradient(ellipse 51% 95% at 53% 44%,black 23%,transparent 97%)}
+.lens-title h1{color:var(--atlas-ink)}
+.lens-title h1 span{color:var(--atlas-oxide)}
+.workspace{position:relative;isolation:isolate}
+.workspace:before{content:"";position:absolute;inset:70px -2vw 15px -2vw;z-index:-1;pointer-events:none;background:url('../expeditionJournal/art/prints/sandy-hook.webp') left bottom/50% auto no-repeat;mix-blend-mode:multiply;opacity:.20;mask-image:linear-gradient(to right,black,transparent 70%)}
+.work-heading{border-top:3px double var(--atlas-rule)}
+.work-heading nav button[aria-pressed=true]{color:var(--atlas-cinnabar);font-weight:600}
+.work-heading nav button[aria-pressed=true]:after{background:var(--atlas-cinnabar)}
+.document-rail li [aria-current=true]{color:var(--atlas-cinnabar)}
+.document-rail li [aria-current=true]:before{border-color:var(--atlas-cinnabar)}
+.document-rail li button{font-weight:400}
+.rail-index{border-top:1px solid var(--atlas-frame);padding-top:10px}
+.rail-index img{width:65px;height:54px}
+.source-sheet{background:linear-gradient(color-mix(in srgb,var(--atlas-sheet) 54%,transparent),color-mix(in srgb,var(--atlas-sheet) 42%,transparent)),var(--atlas-sheet) url('../expeditionJournal/specimens/materials/paper-right.webp') center/100% 100%}
+.back-leaf{background-image:url('../expeditionJournal/art/prints/harbour-etching.webp');background-size:100% auto}
+.sheet-byline{border-bottom:0;padding-bottom:13px;box-shadow:inset 0 -1px var(--atlas-frame)}
+.printed-passage small{line-height:1.4}
+.printed-passage[data-focus=true]>i{color:var(--atlas-cinnabar);text-decoration:underline;text-underline-offset:4px}
+.sheet-end{position:relative;color:var(--atlas-brass);font:12px var(--atlas-song);margin-top:30px}
+.source-sheet:after{content:"";position:absolute;inset:4px;border:1px solid color-mix(in srgb,var(--atlas-brass) 22%,transparent);pointer-events:none}
+.lens-optic{width:calc(var(--r)*5.148148);height:calc(var(--r)*3.425926);transform-origin:25.18% 37.84%}
+.source-sheet[data-handle-side=left] .lens-optic{transform:scaleX(-1)}
+.source-sheet[data-handle-side=left] .probe-control:after{left:auto;right:80%;transform:rotate(-38deg)}
+.source-sheet .lens-window{background-color:var(--atlas-sheet)}
+.folio-work{position:relative;isolation:isolate}
+.leaf-stack{z-index:1}
+.citation-leader{position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:2;pointer-events:none}
+.citation-leader path{fill:none;stroke:var(--atlas-cinnabar);opacity:.56;stroke-width:1;vector-effect:non-scaling-stroke}
+.probe{z-index:3}
+.witness-tab{color:var(--atlas-ink);border-top:2px solid var(--atlas-rule);padding-top:15px;z-index:3}
+.witness-tab:before{display:none}
+.tab-head{color:var(--atlas-cinnabar)}
+.witness-tab blockquote{position:relative;font-weight:500}
+.locator-count{color:var(--atlas-muted);font:12px var(--atlas-body)}.follow-origin{font-size:12px;color:var(--atlas-ink);margin-top:5px}.follow-origin summary{cursor:pointer}.follow-origin blockquote{margin:8px 0;padding-left:12px;border-left:1px solid var(--atlas-cinnabar)}.follow-origin button{color:var(--atlas-oxide);min-height:32px}.question-echo,.report-question,.follow-origin blockquote{overflow-wrap:anywhere}
+.locator-choice{display:flex;flex-direction:column;gap:4px;font-size:10px;color:var(--atlas-muted)}
+.locator-choice select{font-family:var(--atlas-body);font-size:11px;min-height:42px;max-width:100%;color:var(--atlas-ink);background:var(--atlas-sheet);border:1px solid var(--atlas-frame);padding:4px}
+.submit,.brass-button,.witness-buttons button:first-child{color:var(--ui-button-primary-ink);background:var(--atlas-walnut);border-color:var(--atlas-walnut)}
+.submit:active,.brass-button:active,.witness-buttons button:first-child:active{background:var(--ui-button-primary-active)}
+button:disabled,.submit:disabled,.brass-button:disabled,.witness-buttons button:first-child:disabled{color:var(--atlas-disabled-ink)}
+.submit:disabled,.brass-button:disabled,.witness-buttons button:first-child:disabled{background:var(--atlas-disabled-paper);border-color:var(--atlas-frame);opacity:1}
+.desk-state[role=alert]{border-left:3px solid var(--atlas-error);background:var(--atlas-error-paper);margin-block:18px}
+.desk-state[role=alert] h2{color:var(--atlas-error)}
+@media(hover:hover){.witness-buttons button:first-child:not(:disabled):hover,.submit:not(:disabled):hover,.brass-button:not(:disabled):hover{background:var(--ui-button-primary-hover)}}
+@media(max-width:850px){.citation-leader{display:none}}
+@media(max-width:660px){.lens-nav{height:48px}.lens-head:before{left:42%;width:63%;bottom:38%;opacity:.16}.lens-title h1{font-size:39px}.print-face{min-height:290px}.workspace:before{background-size:100% auto}.source-sheet{--r:46px}.witness-tab{padding-top:11px}.lens-title h1 span{font-size:18px}.plate-bar button,.rail-title button{min-height:44px}.inquiry{margin-top:0}}
+@media(max-width:350px){.lens-title h1{font-size:35px}.lens-title h1 span{font-size:16px;letter-spacing:-.03em}}
+.witness-buttons button:first-child:not(:disabled):active,.submit:not(:disabled):active,.brass-button:not(:disabled):active{background:var(--ui-button-primary-active)}
