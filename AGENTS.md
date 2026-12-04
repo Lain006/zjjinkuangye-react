@@ -128,6 +128,7 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-04 P3-A 取消 Neon staging 自动删除。使用获批的七日最小权限角色直接读取原生产，35 篇文献及 62 条审计与 P1-C 分叉快照一致。生产快照及隔离迁移后快照分别加密、恢复并比对；同一入口通过 V1 至 V2 再回滚演练。[P3-A 放行报告](docs/geological-expedition-atlas/p3a-production-release.md)
 - 2026-12-04 P2 独立 Render 预发布上线于 `6150f1a`，域名 `zijin-atlas-v2-rc.onrender.com`。保留五空间、八处矿区与既有界面。Staging 延至 2026-12-12 14:02:23（UTC+7），迁移后加密备份恢复验证完成。政策关系回答使用逐文原段并标明缺证，预发布外发需要独立管理员会话。[P2 公网验收](docs/geological-expedition-atlas/p2-render-preview.md)
 
 - 2026-12-04 P1-C 在真实 Neon Free 分支完成 004–008、原资料对账和独立业务闭环。以 `1b4028b` 为基线，保留五空间、八处矿区及证据透镜。旧主题回退的等价记录保留原字段，生产 Render 与数据库未写入。云端验收入口和备份、迁移、模型、限额证据见 [P1-C 验收](docs/geological-expedition-atlas/p1c-neon-acceptance.md)。
@@ -215,11 +216,12 @@
 
 ## 10. Next Action（动态）
 
-在 [Atlas V2 独立公网预发布](https://zijin-atlas-v2-rc.onrender.com/) 等待抚阳亲自验收。Staging 到期为 2026-12-12 14:02:23（UTC+7）。生产切换仍需现有独立生产只读身份、生产备份与恢复演练及明确发布批准。[P2 证据与回滚](docs/geological-expedition-atlas/p2-render-preview.md)
+P2 已获人工验收。P3-A 有条件放行至 P3-B，等待抚阳明确授权生产切换。执行时重新读取冻结写入后的生产水位，以独立候选分支承接增量迁移，并在开放写入前核验原域名和回滚配对。旧版回滚必须显式覆盖 Docker 启动命令为纯 Express。[P3-A 切换与回滚](docs/geological-expedition-atlas/p3a-production-release.md#p3-b-同域切换与回滚清单)
 
 ## 11. Known Issues（动态）
 
-- 本机原生直连 Neon 曾发生握手中断。P2 已由 Render 原生 PostgreSQL 连接通过 staging 健康检查和公网读写。生产私有结构仍受只读授权限制。
+- 本机原生直连 Neon 曾发生握手中断。P3-A 以受限临时角色完成生产只读对账，有效至 2026-12-11 18:01:34（UTC+7）。本次登录凭据未持久保存，P3-B 须以当时合法可用的只读权限重新对账。
+- Groq 双文献政策盲测归属正确，通俗化追问仍以原段复述为主。移动 Chromium 模拟已验收，实体移动设备仍待核。
 - P1-C 双文献首答的政策归因差异经 P2 修复。政策对照复验返回两份文件各自的原段，并明确无法证明两项政策的关系。
 
 - A1 移动证据来自浏览器触屏模拟。

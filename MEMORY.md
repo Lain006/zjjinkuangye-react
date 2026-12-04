@@ -1,5 +1,7 @@
 # 项目记忆
 
+- 2026-12-04 P3-A 取消 Neon staging 自动删除。以获批七日最小权限角色对账，原生产 31 篇已发、4 篇草稿和 62 条审计与 P1-C 分叉逐行一致。原生产及迁移后本机隔离候选分别以当前 Windows 用户 DPAPI 加密并恢复通过。演练结果 31 篇已发、5 篇草稿、64 条审计，排除验收账号、会话、审计及用量。Render 实际仍部署 `6150f1a`，现网旧站仍在 `a1b716e`。Groq 政策盲测归因通过，通俗化追问仍待复验。在 P3-B 正式授权和冻结水位后走同域切换，旧版回退要覆盖 Docker 启动避免触发旧种子流程。[P3-A 放行报告](docs/geological-expedition-atlas/p3a-production-release.md)
+
 - 2026-12-04 P2 从 `9aaa12b` 建立独立 `release/atlas-v2-rc` 和 Render Free 预发布，实际上线 `6150f1a`。新服务只使用 staging 专用数据库登录与独立预发布会话。Neon staging 延至 2026-12-12 14:02:23（UTC+7）；迁移后 DPAPI 备份在本机独立库恢复比对。真实 Groq 政策复验只回两份政策各自的原段并标明关系缺证。公网编目、模型、归档、重启后会话与账本通过，八处矿区切换保持画布分辨率。16 分钟空闲观测后约 16.6 秒恢复，原会话及 31 篇发布文献保留。生产 Neon 独立只读身份仍待解决。现有 Render 与 GitHub main 保持原部署。[P2 公网验收](docs/geological-expedition-atlas/p2-render-preview.md)
 
 - 2026-12-04 P1-C 以 `1b4028b` 为基线，在真实 Neon Free 项目从 `main` 建立 `atlas-v2-staging`，控制台到期 2026-12-05 14:02:23（UTC+7）。生产独立只读角色不可用，使用未迁移分叉快照做私有核对和加密本机恢复。原有 4 草稿、62 审计全部保留。30 条真实旧记录的主题字段为空、旧 API 按分类回退，语义匹配时保留原字段和版次。升级后 31 篇已发、5 篇草稿，重跑 32 项一致。真实 staging 验证发布、撤回、归档和应用重启，以及每 UTC 日 20 次额度。3 次 Groq 问答均返回引文，其中双文献首答有一条适用范围问题。正式生产只读、Render 原生连接及公网发布仍待验收。[P1-C 云端证据](docs/geological-expedition-atlas/p1c-neon-acceptance.md)
