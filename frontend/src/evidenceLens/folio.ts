@@ -14,7 +14,8 @@ export function entryScope() {
 }
 export function sessionKey(question:string,fromDoc:string|null=new URLSearchParams(location.search).get('fromDoc')) {
   const params=new URLSearchParams(location.search)
-  return JSON.stringify([question,entryScope(),fromDoc,...(params.has('fromPassage')?[params.get('fromPassage'),params.get('revision')]:[])])
+  return JSON.stringify([question,entryScope(),fromDoc,...(params.has('revision')?[params.get('fromPassage'),params.get('revision')]:[]),
+    ...(params.has('mine')?[params.get('mine')]:[]),...(params.has('fromRefs')?[params.get('fromRefs')]:[])])
 }
 export const questionText = (value:string) => value.split('（沿用馆藏线索「')[0].trim()
 export function savedSelection(q:string):Clip|null {
@@ -94,6 +95,7 @@ export function catalogueLink(doc:EvidenceDocument, term?:string, revealCitation
     p.set('researchReturn','/research?'+new URLSearchParams({term}))
   }
   const reading=new URLSearchParams(location.search)
+  reading.set('readDoc',doc.id)
   reading.delete('citation')
   if(revealCitation)reading.set('citation','1')
   p.set('lensReturn','/reference/evidence-lens/'+(reading.size?'?'+reading:''))

@@ -5,11 +5,12 @@ import '@fontsource-variable/newsreader'
 import '../atlas/tokens.css'
 import './lens.css'
 import { SourcePlate } from './SourcePlate'
-import { investigate, scopeEvidence, type LensScope } from './retrieval'
+import { investigate, referenceIntent, scopeEvidence, type LensScope } from './retrieval'
+import { matchDossiers } from './dossiers'
 import type { EvidenceDocument, Investigation } from './types'
 import { catalogueLink, questionText, savedSelection, sessionKey, verifyClips, type Clip } from './folio'
 import { useStageMotion } from '../stageMotion'
-import { messages, useStudy } from './useStudy'
+import { messages, missingLabels, useStudy } from './useStudy'
 import { watchPublication } from '../api'
 import { documentReturnAddress } from '../documentReturn'
 
@@ -22,7 +23,11 @@ function scopeFor(query: URLSearchParams): LensScope {
   const doc = query.get('fromDoc') || query.get('doc') || undefined
   const revision = Number(query.get('revision'))
   const passage = query.get('fromPassage') || undefined
-  return { term, pair, doc, passage, revision: revision > 0 ? revision : undefined }
+  const refs = (query.get('fromRefs') ?? '').split(',').slice(0,5).flatMap(value=>{
+    const match = /^([a-z\d-]{1,80}:p\d+)@([1-9]\d{0,8})$/i.exec(value)
+    return match ? [{doc:match[1].split(':')[0],passage:match[1],revision:Number(match[2])}] : []
+  })
+  return { term, pair, doc, passage, revision: revision > 0 ? revision : undefined, context:!doc && refs.length ? refs : undefined }
 }
 
 function writeAddress(query: URLSearchParams, push = false) {
@@ -112,6 +117,7 @@ function App() {
   const claims = result?.reason === 'verified' ? result.claims ?? [] : []
   const citations = data ? claims.flatMap(claim => verifyClips(data, [claim]).map(clip => ({ ...clip, conclusion: claim.conclusion }))) : []
   const verified = claims.length > 0 && citations.length === claims.length
+  const archives = matchDossiers(question, query.get('mine') ?? undefined, Boolean(scopeFor(query).doc))
   const citationDoc = data?.documents.find(doc => doc.id === query.get('a'))
   const passageId = query.get('passage')
   const citationPassage = citationDoc?.passages.find(p => p.id === (passageId ?? selected?.passage))
@@ -129,7 +135,7 @@ function App() {
   } : null
   const working = result?.reason === 'working'
   const unavailable = result?.reason === 'verified' ? 'invalid-citation' : result?.reason ?? study.status
-  const previous = query.has('fromDoc') ? storageGet('lens-r5-origin/' + sessionKey(question)) : null
+  const previous = query.has('fromDoc') || query.has('fromRefs') || query.has('mine') ? storageGet('lens-r5-origin/' + sessionKey(question)) : null
 
   function update(params: URLSearchParams, push = false) {
     writeAddress(params, push)
@@ -141,26 +147,48 @@ function App() {
     if (!q || q.length > 360 || working) return
     const params = new URLSearchParams(search)
     const previousSearch = location.search
+    const intent = referenceIntent(q)
+    const uniqueCitations = new Set(citations.map(citation=>citation.doc.id))
+    const recent = uniqueCitations.size === 1 ? citations[0] : undefined
+    const recentQuote = recent && {doc:recent.doc.id,passage:recent.passage.id,text:recent.text}
+    const quote = clip ?? selected ?? recentQuote
+    const readingDoc = data?.documents.find(doc=>doc.id===(clip?.doc ?? query.get('readDoc') ?? quote?.doc ?? scopeFor(query).doc))
+    const simplifyAll = !clip && !query.has('readDoc') && uniqueCitations.size>1 && /大白话|简单(?:一)?点|说得?通俗|再(?:概括|总结)/.test(q)
+    const implicit = !simplifyAll && intent && readingDoc?.revision ? readingDoc : undefined
     params.set('q', q)
-    for (const key of ['a', 'b', 'view', 'citation', 'passage', 'citationRevision']) params.delete(key)
+    for (const key of ['a', 'b', 'view', 'citation', 'passage', 'citationRevision', 'readDoc']) params.delete(key)
+    if (q!==question || follow || implicit) params.delete('fromRefs')
     if (follow?.doc.revision) {
       params.set('fromDoc', follow.doc.id)
       params.set('fromPassage', follow.quote.passage)
       params.set('revision', String(follow.doc.revision))
-    } else if (q !== question) {
+    } else if (implicit) {
+      params.set('fromDoc', implicit.id)
+      params.set('revision', String(implicit.revision))
+      if (intent !== 'document' && quote?.doc === implicit.id) params.set('fromPassage', quote.passage)
+      else params.delete('fromPassage')
+    } else if (q !== question || simplifyAll) {
       for (const key of ['fromDoc', 'fromPassage', 'revision']) params.delete(key)
+      if(simplifyAll){
+        const refs=citations.flatMap(c=>c.doc.revision ? [c.passage.id+'@'+c.doc.revision] : [])
+        if(refs.length)params.set('fromRefs',refs.join(','))
+      }
     }
+    if (intent && !params.has('fromDoc') && archives.profiles.length === 1) params.set('mine', archives.profiles[0].id)
+    else if (q !== question) params.delete('mine')
+    const scope = scopeFor(params)
+    const nextArchives = matchDossiers(q, params.get('mine') ?? undefined, Boolean(scope.doc))
     const oldOrigin = previous
     update(params, q !== question || JSON.stringify(scopeFor(params)) !== scopeKey)
-    if (follow) storageSet('lens-r5-origin/' + sessionKey(q), previousSearch)
-    else if (oldOrigin && params.has('fromDoc')) storageSet('lens-r5-origin/' + sessionKey(q), oldOrigin)
+    if (q !== question && (follow || implicit || params.has('mine') || params.has('fromRefs'))) storageSet('lens-r5-origin/' + sessionKey(q), previousSearch)
+    else if (oldOrigin && (params.has('fromDoc') || params.has('fromRefs'))) storageSet('lens-r5-origin/' + sessionKey(q), oldOrigin)
     restoreStudy(q)
     setSelected(null)
     setReveal(0)
     setFollow(undefined)
     setLookup(undefined)
     setRefresh(value => value + 1)
-    if (consent && study.status === 'ready') void study.ask(q, scopeFor(params))
+    if (consent && study.status === 'ready' && !nextArchives.directoryOnly && !params.has('mine')) void study.ask(q, scope)
   }
 
   function submit(event: FormEvent) {
@@ -243,7 +271,7 @@ function App() {
                 prompt.current?.scrollIntoView({ block: 'center', behavior: 'instant' })
               }}/>
           </section> : <section className="study-result" aria-labelledby="study-result-title">
-            <h2 id="study-result-title" tabIndex={-1} ref={conclusionHeading}>{verified ? '研究结论' : data.documents.length ? '相关馆藏' : '暂缺可核对的材料'}</h2>
+            <h2 id="study-result-title" tabIndex={-1} ref={conclusionHeading}>{verified ? '研究结论' : archives.profiles.length ? '查证结果' : data.documents.length ? '相关馆藏' : '暂缺可核对的材料'}</h2>
             {citationRequested && <p role="status">该引文已无法与当前馆藏版本核对。</p>}
             {verified ? <ol className="study-citations">
               {citations.map((citation, index) => <li key={citation.passage.id + index}>
@@ -256,14 +284,31 @@ function App() {
                 </button>
                 <small>{citation.doc.sourceName} · {citation.passage.locator}</small>
               </li>)}
-            </ol> : <>
+            </ol> : !archives.directoryOnly && !query.has('mine') && archives.profiles.length>0 &&
+              unavailable==='insufficient' && !data.documents.length ? <p>已找到对应矿区档案。正式馆藏暂无命中。</p>
+            : !archives.directoryOnly && !query.has('mine') && <>
               <p role="status">{unavailable === 'ready' ? '勾选授权并提问后可生成结论。' : messages[unavailable] ?? '模型服务暂不可用。'}</p>
-              {data.documents.length ? <ul className="study-citations">
+              {data.documents.length ? <ul className="study-citations" aria-label="相关馆藏">
                 {data.documents.slice(0, 5).map(doc => <li key={doc.id}>
                   <a className="result-link" href={catalogueLink(doc)}>{doc.title} <ArrowUpRight/></a>
                   <small>{doc.sourceName} · {doc.publishDate?.slice(0, 10) || '日期待核'}</small>
                 </li>)}
-              </ul> : <p>在当前研究范围内没有找到相关的已发布文献。可补充文件名、机构或研究词后再试。</p>}
+              </ul> : <p>在当前研究范围内没有找到相关的已发布文献。{referenceIntent(question) && !scopeFor(query).doc ? '可先打开一条引用，再问它的内容。' : '可补充文件名、机构或研究词后再试。'}</p>}
+            </>}
+            {result?.missing?.length ? <p role="status">尚缺{result.missing.map(item=>missingLabels[item]).join('、')}。</p> : null}
+            {archives.profiles.length > 0 && <>
+              <h3>已核实矿区档案</h3>
+              {archives.overview && <p>馆内已核档案记录了紫金矿业参与运营或持有权益的矿区，涉及{[...new Set(archives.profiles.flatMap(profile=>profile.minerals.split(/[、，]/).filter(mineral=>/^[铜金银钼]$/.test(mineral))))].join('、')}等矿产。以下项目可查阅采矿方式及公开出处。</p>}
+              {archives.portfolio && <p>以下为本馆已核实的境外项目，完整海外资产范围需查阅集团披露。</p>}
+              <ul className="study-citations" aria-label="已核实矿区档案">
+                {archives.profiles.map(profile=><li key={profile.id}>
+                  <a className="result-link" href={profile.projectUrl} target="_blank" rel="noreferrer">{profile.name} <ArrowUpRight/></a>
+                  <small>{profile.location} · {profile.minerals} · {profile.method}</small>
+                  {!archives.overview && !archives.portfolio && <><p>{profile.operator} {profile.status}</p>
+                    {profile.supporting?.map(source=><a key={source.url} className="result-link" href={source.url} target="_blank" rel="noreferrer">{source.title} <ArrowUpRight/></a>)}</>}
+                </li>)}
+              </ul>
+              {archives.risk && <p>档案可核对已披露的运营事项。判断当前风险还需监管、事故或近期运营资料。</p>}
             </>}
             {previous?.startsWith('?') && <a className="result-link" href={location.pathname + previous}><ArrowLeft/>返回追问起点</a>}
           </section>}

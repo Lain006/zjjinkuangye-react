@@ -1,5 +1,5 @@
 import { transaction } from './db.ts'
-import { scopeEvidence } from './lensRetrieval.ts'
+import { scopeEvidence, scopedIds } from './lensRetrieval.ts'
 import { generate, modelStatus, research } from './lensAgent.ts'
 import { randomUUID } from 'node:crypto'
 import { join } from 'node:path'
@@ -116,8 +116,11 @@ export function createApp(options: AppOptions) {
   api.post('/lens/study', express.json({limit:'4kb'}), async (req,res)=>{
     if (!sameOrigin(req,configuredOrigin,secure)) throw new ApiError(403,'ORIGIN_NOT_ALLOWED','来源不受信任。')
     const lensScope=z.strictObject({doc:documentId.optional(),term:z.string().min(1).max(160).optional(),pair:z.string().min(1).max(160).optional(),
-      passage:z.string().max(180).optional(),revision:z.number().int().positive().optional()})
+      passage:z.string().max(180).optional(),revision:z.number().int().positive().optional(),
+      context:z.array(z.strictObject({doc:documentId,passage:z.string().max(180),revision:z.number().int().positive()})
+        .refine(ref=>ref.passage.startsWith(ref.doc+':p'))).min(1).max(5).optional()})
       .refine(scope=>!scope.passage || (scope.doc && scope.revision && scope.passage.startsWith(scope.doc+':p')))
+      .refine(scope=>!scope.context || !scope.doc)
     const {question,scope}=z.strictObject({question:z.string().trim().max(360).transform(q=>q.split('（沿用馆藏线索「')[0].trim()).pipe(z.string().min(1)),consent:z.literal(true),scope:lensScope.default({})}).parse(req.body)
     const state=modelStatus()
     if(state.reason!=='ready') {res.json(state);return}
@@ -125,7 +128,11 @@ export function createApp(options: AppOptions) {
     const controller=new AbortController()
     res.once('close',()=>controller.abort())
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])
-    const data=scopeEvidence(await research(pool,question,signal,scope.doc),scope)
+    const data=await research(pool,question,signal,scopedIds(scope)).then(result=>scopeEvidence(result,scope)).catch(()=>null)
+    if(!data) {
+      if(!res.destroyed)res.json({reason:signal.reason?.name==='TimeoutError'?'timeout':'retrieval-failed'})
+      return
+    }
     // Catalogue retrieval may span multiple queries. Recheck versions under shared locks through
     // dispatch, then release the locks while the remote service generates its answer.
     const {answer,versions} = await transaction(pool,async client => {
@@ -136,7 +143,7 @@ export function createApp(options: AppOptions) {
         row.revision === doc.revision && row.aiState === 'excerpt-only')).map(doc => doc.id))
       const historical = new Set(meta.filter(row => eligible.has(row.id) && row.authorization?.includesReviewedIndex).map(row => row.id))
       const versions = new Map(meta.filter(row=>eligible.has(row.id)).map(row=>[row.id,row.revision]))
-      return {versions,answer:generate(data,eligible,req.ip??'unknown',signal,options.modelTransport,historical)}
+      return {versions,answer:generate(data,eligible,req.ip??'unknown',signal,options.modelTransport,historical,scope.doc)}
     })
     const result = await answer
     if(res.destroyed) return
@@ -284,8 +291,11 @@ export function createApp(options: AppOptions) {
     app.use(compression(), express.static(staticDirectory, { index: false }))
     app.get('/copilot',(req,res)=>{
       const params=new URLSearchParams()
-      for(const key of ['q','term','pair','doc'])if(typeof req.query[key]==='string')params.set(key,req.query[key])
-      res.redirect(302,(process.env.LENS_RESEARCH_ACCEPTED!=='0'?'/reference/evidence-lens/':'/research')+'?'+params)
+      const integrated=process.env.LENS_RESEARCH_ACCEPTED!=='0'
+      const keys=['q','term','pair','doc']
+      if(integrated)keys.push('a','passage','citation','citationRevision','fromDoc','fromPassage','fromRefs','revision','mine','readDoc','researchReturn')
+      for(const key of keys)if(typeof req.query[key]==='string')params.set(key,req.query[key])
+      res.redirect(302,(integrated?'/reference/evidence-lens/':'/research')+'?'+params)
     })
     app.get('/admin',(req,res)=>res.redirect(302,'/registry'+new URL(req.originalUrl,'http://localhost').search))
     app.get(['/registry','/reference/registry/'], (_req,res)=>res.sendFile(join(staticDirectory,'reference/registry/index.html')))

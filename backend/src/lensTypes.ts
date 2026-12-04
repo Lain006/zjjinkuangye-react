@@ -41,3 +41,5 @@ export interface Investigation {
   sharedDocumentIds: string[]
   gaps: string[]
 }
+
+export const missingEvidence = ['full-text', 'company-application', 'current-risk', 'other-sources'] as const

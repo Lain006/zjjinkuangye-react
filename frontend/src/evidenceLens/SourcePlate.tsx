@@ -66,9 +66,9 @@ export function SourcePlate({doc,clip,onClip,onFollow,revealCitation=0}:Props){
   const note=useRef<HTMLElement>(null), noteId=useId()
   const alignNote=useRef<(()=>void)|null>(null)
   const spot=useRef({x:0,y:0})
-  const handPosition=useRef('')
+  const handPosition=useRef(false)
   const measuredWidth=useRef(0)
-  const movedPassage=useRef<{id:string;lineOffset:number;viewportY:number}|null>(null)
+  const movement=useRef({left:0,right:0,top:0,bottom:0,radius:0,width:0})
   const gesture=useRef<{id:number;start:{x:number;y:number};offset:{x:number;y:number}}|null>(null)
   const [message,setMessage]=useState('')
   const [noteOpen,setNoteOpen]=useState(revealCitation>0)
@@ -83,41 +83,44 @@ export function SourcePlate({doc,clip,onClip,onFollow,revealCitation=0}:Props){
   function locate(x:number,y:number){
     const el=sheet.current
     if(!el)return
-    const w=el.clientWidth,h=el.clientHeight
-    const radius=parseFloat(getComputedStyle(el).getPropertyValue('--r'))||70
-    spot.current={x:Math.min(w-radius*.48,Math.max(radius*.48,x)),y:Math.min(h-radius*.5,Math.max(radius*.5,y))}
-    el.dataset.handleSide=spot.current.x+radius*3.45>w+12?'left':'right'
-    const noteEdge=spot.current.x>w/2?'left':'right'
+    const {left,right,top,bottom,width}=movement.current
+    spot.current={x:Math.min(right,Math.max(left,x)),y:Math.min(bottom,Math.max(top,y))}
+    el.dataset.handleSide=spot.current.x>width/2?'left':'right'
+    const noteEdge=spot.current.x>width/2?'left':'right'
     if(el.dataset.noteEdge!==noteEdge)el.dataset.noteEdge=noteEdge
     el.style.setProperty('--lx',spot.current.x+'px');el.style.setProperty('--ly',spot.current.y+'px')
   }
   useLayoutEffect(()=>{
     const target=sheet.current!, real=print.current!
-    if(revealCitation && revealCitation!==lastReveal.current)handPosition.current=''
+    if(revealCitation && revealCitation!==lastReveal.current)handPosition.current=false
     const measure=()=>{
       const width=target.clientWidth
-      if(measuredWidth.current!==width){handPosition.current='';measuredWidth.current=width}
+      if(measuredWidth.current!==width && !gesture.current)handPosition.current=false
+      measuredWidth.current=width
       target.style.setProperty('--sheet-width', width+'px')
+      const paper=target.getBoundingClientRect()
+      const radius=(target.querySelector<HTMLElement>('.lens-window')?.offsetWidth??0)/2
+      // Positions are in unzoomed paper coordinates. Keep the whole aperture inside
+      // the printed frame and out of the annotation reserved between the ink and the footer.
+      const frame=5
+      const slot=real.querySelector<HTMLElement>('.witness-space')
+      const gap=parseFloat(target.style.getPropertyValue('--witness-gap'))||0
+      const inkEnd=slot ? slot.getBoundingClientRect().top-paper.top-gap : target.clientHeight
+      const minX=Math.min(width/2,radius+frame)
+      movement.current={width,radius,left:minX,right:width-minX,top:radius+frame,
+        bottom:Math.max(radius+frame,Math.min(target.clientHeight-frame-radius,inkEnd))}
+      if(handPosition.current){locate(spot.current.x,spot.current.y);return}
       const paragraph=real.querySelector<HTMLElement>('[data-focus=true] p')
-      const moved=movedPassage.current
-      if(current && paragraph && moved?.id===current.id){
-        // Moving an open annotation may shift the new paragraph. Keep its ink under the same screen point.
-        const nextY=paragraph.getBoundingClientRect().top+moved.lineOffset
-        movedPassage.current=null
-        locate(spot.current.x,nextY-target.getBoundingClientRect().top)
-        window.scrollBy({top:nextY-moved.viewportY,behavior:'instant'})
-      }
-      if(current?.id && handPosition.current===current.id)return
       const focus=paragraph?.querySelector<HTMLElement>('mark') ?? paragraph?.querySelector<HTMLElement>('[data-run]')
       const exact=paragraph && selectedText && selectedText!==current?.text ? quotePosition(paragraph,selectedText) : undefined
-      const line=exact ?? focus?.getClientRects()[0], sr=target.getBoundingClientRect()
-      locate(line?line.left-sr.left+Math.min(line.width*.5,54):target.clientWidth*.67,line?line.top-sr.top+line.height*.5:target.clientHeight*.60)
+      const line=exact ?? focus?.getClientRects()[0]
+      locate(line?line.left-paper.left+Math.min(line.width*.5,54):width*.67,line?line.top-paper.top+line.height*.5:target.clientHeight*.60)
     }
     let live=true
-    const ro=new ResizeObserver(measure);ro.observe(real);measure()
+    const ro=new ResizeObserver(measure);ro.observe(real);ro.observe(target);measure()
     void document.fonts.ready.then(()=>{if(live)measure()})
     return ()=>{live=false;ro.disconnect()}
-  },[current,selectedText,noteOpen,revealCitation])
+  },[current?.text,selectedText,noteOpen,revealCitation])
   useLayoutEffect(()=>{
     const target=sheet.current, panel=note.current, slot=print.current?.querySelector<HTMLElement>('.witness-space')
     if(!noteOpen || !target || !panel || !slot)return
@@ -127,8 +130,9 @@ export function SourcePlate({doc,clip,onClip,onFollow,revealCitation=0}:Props){
       const previousGap=parseFloat(target.style.getPropertyValue('--witness-gap'))||0
       const naturalTop=anchor.top-paper.top-previousGap
       const housing=target.querySelector('.lens-optic')?.getBoundingClientRect()
-      // Account for the full photographed housing and handle once the glass has stopped on this passage.
-      const gap=housing && spot.current.y<=naturalTop ? Math.max(0,Math.ceil(housing.bottom-paper.top+8-naturalTop)) : 0
+      // This gap is fixed to the ink boundary, independent of the last pointer position.
+      const reach=housing ? housing.bottom-paper.top-spot.current.y : movement.current.radius
+      const gap=Math.ceil(reach+8)
       target.style.setProperty('--witness-gap',gap+'px')
       Object.assign(panel.style,{left:anchor.left-paper.left+'px',top:naturalTop+gap+'px',width:anchor.width+'px'})
       target.style.setProperty('--witness-height',panel.offsetHeight+'px')
@@ -155,7 +159,7 @@ export function SourcePlate({doc,clip,onClip,onFollow,revealCitation=0}:Props){
   },[revealCitation,noteOpen,current])
   function local(e:ReactPointerEvent){const r=sheet.current!.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
   function select(p:EvidencePassage,text=p.text,open=true){
-    if(!gesture.current)handPosition.current=''
+    if(!gesture.current && p.text!==current?.text)handPosition.current=false
     onClip({doc:doc.id,passage:p.id,text})
     if(open)setNoteOpen(true)
     setMessage('')
@@ -179,24 +183,18 @@ export function SourcePlate({doc,clip,onClip,onFollow,revealCitation=0}:Props){
     requestAnimationFrame(()=>note.current?.scrollIntoView({block:'nearest',behavior:'instant'}))
   }
   function textAtGlass(){
-    const y=sheet.current!.getBoundingClientRect().top+spot.current.y
+    const paper=sheet.current!.getBoundingClientRect()
+    const {x,y}=spot.current
+    const radius=movement.current.radius
     return Array.from(print.current!.querySelectorAll<HTMLElement>('.printed-passage p')).find(paragraph=>{
       const rect=paragraph.getBoundingClientRect()
-      return y>=rect.top && y<=rect.bottom
+      const dx=Math.max(rect.left-paper.left-x,0,paper.left+x-rect.right)
+      const dy=Math.max(rect.top-paper.top-y,0,paper.top+y-rect.bottom)
+      return Math.hypot(dx,dy)<radius
     })
   }
   function passageFor(node:Element|undefined){
     return doc.passages.find(p=>p.id===node?.closest<HTMLElement>('[data-passage]')?.dataset.passage)
-  }
-  function clearNoteUnderGlass(){
-    if(!note.current || !sheet.current)return
-    const panel=note.current.getBoundingClientRect(), paper=sheet.current.getBoundingClientRect()
-    const x=paper.left+spot.current.x, y=paper.top+spot.current.y
-    if(x<panel.left || x>panel.right || y<panel.top || y>panel.bottom)return
-    // The annotation stays readable. Restore the lens to its source when released over the note itself.
-    const paragraph=print.current?.querySelector<HTMLElement>('[data-focus=true] p')
-    const rect=paragraph && quotePosition(paragraph,selectedText||current?.text||'')
-    if(rect){handPosition.current='';locate(rect.x+rect.width/2-paper.left,rect.y+rect.height/2-paper.top)}
   }
   function cancel(){
     const g=gesture.current;gesture.current=null
@@ -217,24 +215,16 @@ export function SourcePlate({doc,clip,onClip,onFollow,revealCitation=0}:Props){
   function move(e:ReactPointerEvent) {
     const g=gesture.current;if(!g||g.id!==e.pointerId)return
     const end=local(e)
-    handPosition.current=current?.id??''
+    handPosition.current=true
     locate(end.x-g.offset.x,end.y-g.offset.y)
   }
   function up(e:ReactPointerEvent){
     const g=gesture.current
     if(g?.id===e.pointerId){
-      const paragraph=textAtGlass(), p=passageFor(paragraph)
+      const p=passageFor(textAtGlass())
       const end=local(e), tap=Math.hypot(end.x-g.start.x,end.y-g.start.y)<5
-      if(p&&paragraph&&current?.text!==p.text){
-        handPosition.current=p.id
-        if(noteOpen){
-          const viewportY=sheet.current!.getBoundingClientRect().top+spot.current.y
-          movedPassage.current={id:p.id,lineOffset:viewportY-paragraph.getBoundingClientRect().top,viewportY}
-        }
-        select(p,p.text,tap)
-      }
+      if(p&&current?.text!==p.text)select(p,p.text,tap)
       else if(p&&tap)setNoteOpen(true)
-      else if(!p)clearNoteUnderGlass()
       if(noteOpen&&(!p||p.text===current?.text))alignNote.current?.()
       cancel();return
     }
@@ -247,9 +237,9 @@ export function SourcePlate({doc,clip,onClip,onFollow,revealCitation=0}:Props){
       <div ref={print} className="print-master"><PrintFace {...face} noteId={noteId} onToggle={toggleNote}/></div>
       {current&&<div className="probe">
         <div className="lens-window" aria-hidden="true" inert><div className="optical-carrier"><div className="optical-type"><PrintFace {...face}/></div></div><div className="lens-light"/></div>
-        <Optic/><button type="button" className="probe-control" aria-label="移动放大镜，方向键移镜，回车定位原句" title="拖动镜柄或用方向键移镜" onKeyUp={e=>{if(e.key.startsWith('Arrow')){clearNoteUnderGlass();alignNote.current?.()}}} onKeyDown={e=>{
+        <Optic/><button type="button" className="probe-control" aria-label="移动放大镜，方向键移镜，回车定位原句" title="拖动镜柄或用方向键移镜" onKeyDown={e=>{
           const shifts:Record<string,[number,number]>={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowDown:[0,14],ArrowUp:[0,-14]}
-          if(shifts[e.key]){e.preventDefault();handPosition.current=current.id;const [x,y]=shifts[e.key];locate(spot.current.x+x,spot.current.y+y)}
+          if(shifts[e.key]){e.preventDefault();handPosition.current=true;const [x,y]=shifts[e.key];locate(spot.current.x+x,spot.current.y+y)}
           if(e.key==='Enter'||e.key===' '){e.preventDefault();const p=passageFor(textAtGlass());if(p){if(p.text===current.text)setNoteOpen(true);else select(p)}else setMessage('请将镜面移至原句，或使用段旁的引据按钮。')}
         }}/>
       </div>}

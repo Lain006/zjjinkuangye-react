@@ -135,49 +135,80 @@ export async function investigate(question:string, signal:AbortSignal, base='/ap
   const text=question.trim()
   if(!text || text.length>360) throw new Error('请用 1 至 360 个字符描述研究问题。')
   const index=await read(base+'/research',indexSchema,signal,'研究索引')
-  return rankEvidence(text, signal, index, (filter,value)=>published(base,filter,value,signal), scope.doc)
+  return rankEvidence(text, signal, index, (filter,value)=>published(base,filter,value,signal), scopedIds(scope))
 }
 
 // Search the published catalogue independently of the optional curated term index.
 const equivalentTerms=[
+  ['紫金矿业','紫金集团','紫金矿业集团','紫金'],
+  ['刚果民主共和国','刚果(金)','刚果金','刚果（金）','刚果','drc','congo','卢阿拉巴'],
+  ['海南自由贸易港','海南自贸港','海南','自贸港'],
+  ['境外投资','海外投资','对外投资','出海投资','海外布局'],
   ['跨境资金集中运营','跨境资金集中管理','跨境资金归集','ctc'],
-  ['资金池','资金归集','资金统筹'],
+  ['资金池','资金归集','资金统筹','把钱归到一起','把钱集中','资金集中管理'],
   ['碳边境调节机制','碳边境税','碳关税','cbam'],
   ['采掘业透明度倡议','采掘业透明度','eiti'],
   ['供应链尽职调查','供应链尽调'],
 ]
+const colloquial = /是干嘛的|干什么的|主要干什么|主要做什么|做啥的|干啥的|给我|帮(?:我|忙)|想问下|想看看|找找|有没有|能不能|麻烦|大白话|说简单一点|讲简单一点|简单点|讲了啥|讲了什么|怎么回事|是个啥|还有啥|还有什么|告诉我/g
+const vague = /^(?:文章|公司|政策|矿|业务|项目|主要|的|在|一个|几|我|它|这篇|那个|这个|那么|跟|有|了|国外|海外|境外|其他|哪些|什么)+$/
+export function referenceIntent(question:string) {
+  const q=question.normalize('NFKC')
+  if(/(?:这|该|上面|刚才那)(?:一|个|篇|份|条|段)?(?:篇|份|条|段|材料|文件|文章|政策|报道|规则)|这篇|刚才(?:的|那)|上一[条段]|前面说/.test(q)){
+    return /文章|文件|篇|份/.test(q) && /总结|梳理|概括|主要|讲|说/.test(q) ? 'document' : 'citation'
+  }
+  if(/^(?:那(?:么)?|所以|然后|还有)(?:它|他|这|这样|呢|又|还|有什么)|^(?:它|该政策|这跟)|大白话|简单(?:一)?点|重新(?:解释|说)|能(?:否|不能).{0,6}简单/.test(q))return 'citation'
+  return null
+}
 function lexicalMatches(question:string, corpus:Row[], indexById:Map<string,Index['documents'][number]>) {
-  const query=cleanPhrase(normalizeTerm(question))
+  const query=cleanPhrase(normalizeTerm(question).replace(colloquial,' '))
   const phrases:string[]=query.match(/[\p{Script=Han}]+|[a-z0-9][a-z0-9-]+/gu)??[]
-  for(const group of equivalentTerms)if(group.some(term=>locate(query,term)>=0))
-    phrases.push(...group)
-  const fragments=new Set<string>()
-  for(const phrase of phrases){
+  const aliases=equivalentTerms.filter(group=>group.some(term=>locate(query,term)>=0))
+    .flatMap(group=>group.map(normalizeTerm))
+  const segments = new Intl.Segmenter('zh',{granularity:'word'})
+  const fragments=new Set(aliases.filter(word=>word.length>=2))
+  for(const {segment,isWordLike} of segments.segment(query)){
+    if(isWordLike && segment.length>=2 && !vague.test(segment))fragments.add(segment)
+  }
+  for(const phrase of phrases.filter(phrase=>!vague.test(phrase))){
     if(!/^\p{Script=Han}+$/u.test(phrase)){fragments.add(phrase);continue}
     for(let start=0;start+3<=phrase.length;start++)
-      for(let end=start+3;end<=Math.min(start+9,phrase.length);end++)fragments.add(phrase.slice(start,end))
+      for(let end=start+3;end<=Math.min(start+9,phrase.length);end++){
+        const part=phrase.slice(start,end)
+        if(!vague.test(part))fragments.add(part)
+      }
   }
   const searchable=corpus.map(doc=>{
     const edges=indexById.get(doc.id)?.keywords??[]
-    return {doc,heading:normalizeTerm(doc.title),fields:normalizeTerm([
-      doc.title,doc.summary,doc.excerpt,doc.topic,doc.region,doc.category,doc.sourceType,doc.sourceName,
-      ...edges.map(edge=>edge.term+' '+(edge.kind==='source-index'?edge.basis:'')),
-    ].join(' '))}
+    return {doc,fields:[doc.title,doc.region,doc.topic+' '+doc.category+' '+edges.map(edge=>edge.term).join(' '),
+      doc.summary+' '+doc.excerpt+' '+doc.sourceName+' '+edges.filter(edge=>edge.kind==='source-index').map(edge=>edge.basis).join(' ')]
+      .map(normalizeTerm)}
   })
-  const scores=new Map<string,number>()
+  const hits=new Map<string,Array<{fragment:string;score:number}>>()
   for(const fragment of fragments){
-    const matches=searchable.filter(doc=>locate(doc.fields,fragment)>=0)
+    const matches=searchable.flatMap(entry=>{
+      const field=entry.fields.findIndex(value=>locate(value,fragment)>=0)
+      return field<0?[]:[{doc:entry.doc,field}]
+    })
     if(!matches.length)continue
     const significance=Math.log2(1+corpus.length/matches.length)
-    for(const {doc,heading} of matches){
-      const score=fragment.length*significance+(locate(heading,fragment)>=0?3:0)
-      if(score>(scores.get(doc.id)??0))scores.set(doc.id,score)
+    for(const {doc,field} of matches){
+      const score=Math.min(fragment.length,9)*significance+[5,6,3,0][field]+(aliases.includes(fragment)?5:0)
+      const list=hits.get(doc.id)??[]
+      list.push({fragment,score})
+      hits.set(doc.id,list)
     }
+  }
+  const scores=new Map<string,number>()
+  for(const [id,list] of hits){
+    const strongest=list.sort((a,b)=>b.score-a.score)[0]
+    const second=list.find(hit=>!strongest.fragment.includes(hit.fragment) && !hit.fragment.includes(strongest.fragment))
+    scores.set(id,strongest.score+(second?.score??0)*.28)
   }
   return scores
 }
 
-export async function rankEvidence(text:string, signal:AbortSignal, index:Index, lookup:(filter:string,value:string)=>Promise<Row[]>, scopedDocument?:string):Promise<Investigation> {
+export async function rankEvidence(text:string, signal:AbortSignal, index:Index, lookup:(filter:string,value:string)=>Promise<Row[]>, scopedDocuments:string[]=[]):Promise<Investigation> {
   const keys=identify(text,index)
   const active=keys.slice(0,8)
   const terms=active.map(k=>k.term)
@@ -207,7 +238,7 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
   const sharedDocumentIds=allIndexed?comparison[0].catalogueDocumentIds.filter(id=>comparison.every(row=>row.catalogueDocumentIds.includes(id))):[]
   const lexical=lexicalMatches(text,corpus,indexById)
   // Preserve the intersection semantics of explicitly catalogued pairs.
-  const minimumScore=rows.size?18:13
+  const minimumScore=rows.size?17:12
   const exactCoOccurrence=mode==='co-occurrence'&&allIndexed
   if(!exactCoOccurrence){
     for(const doc of corpus){
@@ -216,8 +247,8 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
       if((exactTitle || score>=minimumScore) && !rows.has(doc.id))rows.set(doc.id,doc)
     }
   }
-  const scopedRow=corpus.find(doc=>doc.id===scopedDocument)
-  if(scopedRow)rows.set(scopedRow.id,scopedRow)
+  const focus=new Set(scopedDocuments)
+  for(const row of corpus)if(focus.has(row.id))rows.set(row.id,row)
   const documents:EvidenceDocument[]=[...rows.values()].map(doc=>{
     const lookup=indexById.get(doc.id)
     const edges=lookup?.sourceUrl===doc.sourceUrl && lookup.publishDate===doc.publishDate?lookup.keywords:[]
@@ -234,7 +265,8 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
   })
   const weight=(d:EvidenceDocument)=>Number(sharedDocumentIds.includes(d.id))*1000+
     d.matchedTerms.length*30+(exactCoOccurrence?0:Math.min(30,lexical.get(d.id)??0))+new Set(d.passages.flatMap(p=>p.matchedTerms)).size*20+Number(Boolean(d.passages.length))
-  documents.sort((a,b)=>weight(b)-weight(a)||(b.publishDate || '').localeCompare(a.publishDate || '')||a.id.localeCompare(b.id))
+  documents.sort((a,b)=>Number(focus.has(b.id))-Number(focus.has(a.id))||
+    weight(b)-weight(a)||(b.publishDate || '').localeCompare(a.publishDate || '')||a.id.localeCompare(b.id))
   const order=new Map(documents.map((d,i)=>[d.id,i]))
   const byRank=(a:string,b:string)=>(order.get(a)??0)-(order.get(b)??0)
   sharedDocumentIds.sort(byRank)
@@ -260,12 +292,19 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
 }
 
 /** Entry scope is intersected with the published result, including its counting sets. */
-export type LensScope = {term?:string;pair?:string;doc?:string;passage?:string;revision?:number}
+type ScopeCitation = {doc:string;passage:string;revision:number}
+export type LensScope = {term?:string;pair?:string;doc?:string;passage?:string;revision?:number;context?:ScopeCitation[]}
+export const scopedIds=(scope:LensScope)=>scope.doc?[scope.doc]:scope.context?.map(clip=>clip.doc)??[]
 export function scopeEvidence(data:Investigation,scope:LensScope):Investigation {
-  if(!scope.term && !scope.pair && !scope.doc)return data
+  if(!scope.term && !scope.pair && !scope.doc && !scope.context?.length)return data
   const documents=data.documents.filter(d=>(!scope.doc||d.id===scope.doc) &&
+    (!scope.revision || scope.revision===d.revision) &&
     [scope.term,scope.pair].every(term=>!term||d.catalogued.some(edge=>edge.term===term)))
     .flatMap(doc=>{
+      if(scope.context?.length){
+        const passages=doc.passages.filter(p=>scope.context?.some(ref=>ref.doc===doc.id && ref.revision===doc.revision && ref.passage===p.id))
+        return passages.length ? [{...doc,passages}] : []
+      }
       if(!scope.passage)return [doc]
       const passage=doc.passages.find(p=>p.id===scope.passage)
       return passage && scope.revision===doc.revision ? [{...doc,passages:[passage]}] : []

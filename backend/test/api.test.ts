@@ -339,7 +339,7 @@ test('Registry gates the live provider payload, all public readers and stale adm
     const follow = (passage: string, revision: number) => request('/lens/study','POST',{
       question:'这一段明确说明了什么？', scope:{doc:doc.id,passage,revision}, consent:true,
     }).then(response=>response.json())
-    assert.equal((await follow(doc.id+':p2',doc.revision)).reason,'insufficient')
+    assert.equal((await follow(doc.id+':p2',doc.revision)).reason,'no-authorized-evidence')
     assert.equal((await follow(doc.id+':p1',doc.revision-1)).reason,'insufficient')
     assert.equal(payloads.length,1)
     const scoped = await follow(doc.id+':p1',doc.revision)

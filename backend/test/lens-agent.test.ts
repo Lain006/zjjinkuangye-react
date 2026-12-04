@@ -6,6 +6,7 @@ import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { reserve, generate, evidencePacket, validateAnswer } from '../src/lensAgent.ts'
+import { scopeEvidence } from '../src/lensRetrieval.ts'
 import type { Investigation } from '../src/lensTypes.ts'
 
 const directory=mkdtempSync(join(tmpdir(),'lens-faults-'))
@@ -36,6 +37,17 @@ test('旧版逐段授权须同时匹配编目身份、日期、原句、位置�
   for(const edit of [{text:'同一ID的后来文字'},{locator:'另一处段落'},{sourceUrl:'https://example.org/replacement'}]) {
     assert.equal(evidencePacket({...materials,documents:[{...materials.documents[0],passages:[{...passage,...edit}]}]},ids,ids).length,0)
   }
+})
+
+test('多文献追问只保留匹配当前版次的原段，随后仍受外发许可限制',()=>{
+  const other={...source,id:'other',revision:2,passages:[{...source.passages[0],id:'other:p1'}]}
+  const candidates={...data,documents:[{...source,revision:1},other]}
+  const origin={doc:source.id,passage:source.passages[0].id,revision:1}
+  const stale={doc:other.id,passage:'other:p1',revision:1}
+  assert.deepEqual(scopeEvidence(candidates,{context:[origin,stale]}).documents.map(d=>d.id),[source.id])
+  const scoped=scopeEvidence(candidates,{context:[origin,{...stale,revision:2}]})
+  assert.deepEqual(scoped.documents.map(d=>d.id),[source.id,other.id])
+  assert.deepEqual(evidencePacket(scoped,new Set([source.id])).map(p=>p.passage),[origin.passage])
 })
 
 test('站点额度跨进程；同时约束频率与并发',()=>{
@@ -106,6 +118,18 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
     ]})}}]})
   })
   assert.equal(attributed.reason,'invalid-citation')
+  const excerptOnly=await generate({...data,question:'这个政策跟紫金有什么关系？'},new Set([source.id]),randomUUID(),
+    new AbortController().signal,async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({
+      sufficient:false,claims:[],missing:['company-application'],
+    })}}]}),new Set(),source.id)
+  assert.equal(excerptOnly.reason,'verified')
+  assert.deepEqual(excerptOnly.missing,['company-application'])
+  assert.equal(excerptOnly.claims?.[0].text,source.passages[0].text)
+  const scopedRisk=await generate({...data,question:'那它还有什么风险？'},new Set([source.id]),randomUUID(),
+    new AbortController().signal,async()=>Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({
+      sufficient:false,claims:[{index:1,conclusion:'已经确认公司属于高风险。'}],missing:['current-risk'],
+    })}}]}),new Set(),source.id)
+  assert.equal(scopedRisk.reason,'invalid-citation')
   let calls=0
   const denied=await generate(data,new Set([source.id]),randomUUID(),new AbortController().signal,async()=>{calls++;return Response.json({error:{message:'rate limit'}},{status:429})})
   assert.equal(calls,1)

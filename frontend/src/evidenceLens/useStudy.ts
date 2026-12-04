@@ -2,10 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
 import { sessionKey } from './folio'
 import type { LensScope } from './retrieval'
+import { missingEvidence } from '../../../backend/src/lensTypes'
 import { publicationEdition, watchPublication } from '../api'
 
 const claim=z.object({doc:z.string(),passage:z.string(),conclusion:z.string(),text:z.string()})
-const result=z.object({reason:z.string(),model:z.string().optional(),synthesized:z.literal(true).optional(),claims:z.array(claim).max(5).optional()})
+const result=z.object({reason:z.string(),model:z.string().optional(),synthesized:z.literal(true).optional(),
+  claims:z.array(claim).max(5).optional(),missing:z.array(z.enum(missingEvidence)).max(4).optional()})
 type Result=z.infer<typeof result>
 function saved(q:string):Result|null {
   try {
@@ -18,9 +20,14 @@ export const messages:Record<string,string>={
   'model-unavailable':'模型访问权限或型号不可用','region-restricted':'模型在当前地区不可用','site-quota':'本站今日额度已用尽',
   'provider-quota':'Groq 等上游模型服务的额度或速率已达上限','busy':'研究请求已满，请稍后重试','user-rate':'本站提问过于频繁，请稍后重试',
   'service-unavailable':'模型服务暂不可用','timeout':'模型请求超时','cancelled':'已取消问答','working':'正在依据已授权摘录回答…',
+  'retrieval-failed':'模型请求未完成馆藏取证，请重试。',
   'insufficient':'现有证据不足以回答这个问题。','invalid-citation':'引文未通过核验，无法展示研究结论。','incomplete-output':'模型返回不完整，请稍后重试。',
   'private-input':'问题可能含私人信息，请删去这些内容后重新提问。',
   'ready':'免费模型可用','verified':'引文已与当前馆藏核对','checking':'正在检查模型服务'
+}
+export const missingLabels:Record<typeof missingEvidence[number],string>={
+  'full-text':'支撑全文概括的完整原文','company-application':'企业实际执行或适用依据',
+  'current-risk':'能够核证当前风险的直接资料','other-sources':'回答其余问题的原始材料',
 }
 export function useStudy(initial:string) {
   const [status,setStatus]=useState('checking'),[entry,setEntry]=useState(()=>({q:initial,value:saved(initial)}))
