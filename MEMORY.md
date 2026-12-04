@@ -1,5 +1,7 @@
 # 项目记忆
 
+- 2026-12-04 P3-B 已按抚阳授权完成原域名生产切换。正式 Render 部署 `dep-dc9bc0rrjlhs73brapp0`，应用版本 `v2.0.0@afe6cb8`，连接同一 Neon 项目内的长效 `atlas-v2-production/zj_course/public`。冻结前后旧业务清册一致，两份加密备份可恢复。正式基线 31 篇已发、5 篇草稿、64 条历史及迁移审计。公网验收件已归档，保留七条明确标记的审计和一条真实模型调用。DBeaver 三套只读连接实连，使用本机 5438/5439/5440 回环转发，密钥由 DBeaver 安全存储。一键历史回退会带回旧启动配置，须使用纯 Express 覆盖及配对原数据库，先保护切换后产生的正式写入。独立 Render 预发布已暂停，数据库与旧资源保留。[P3-B 生产交付](docs/geological-expedition-atlas/p3b-production-delivery.md)
+
 - 2026-12-04 P3-A 取消 Neon staging 自动删除。以获批七日最小权限角色对账，原生产 31 篇已发、4 篇草稿和 62 条审计与 P1-C 分叉逐行一致。原生产及迁移后本机隔离候选分别以当前 Windows 用户 DPAPI 加密并恢复通过。演练结果 31 篇已发、5 篇草稿、64 条审计，排除验收账号、会话、审计及用量。Render 实际仍部署 `6150f1a`，现网旧站仍在 `a1b716e`。Groq 政策盲测归因通过，通俗化追问仍待复验。在 P3-B 正式授权和冻结水位后走同域切换，旧版回退要覆盖 Docker 启动避免触发旧种子流程。[P3-A 放行报告](docs/geological-expedition-atlas/p3a-production-release.md)
 
 - 2026-12-04 P2 从 `9aaa12b` 建立独立 `release/atlas-v2-rc` 和 Render Free 预发布，实际上线 `6150f1a`。新服务只使用 staging 专用数据库登录与独立预发布会话。Neon staging 延至 2026-12-12 14:02:23（UTC+7）；迁移后 DPAPI 备份在本机独立库恢复比对。真实 Groq 政策复验只回两份政策各自的原段并标明关系缺证。公网编目、模型、归档、重启后会话与账本通过，八处矿区切换保持画布分辨率。16 分钟空闲观测后约 16.6 秒恢复，原会话及 31 篇发布文献保留。生产 Neon 独立只读身份仍待解决。现有 Render 与 GitHub main 保持原部署。[P2 公网验收](docs/geological-expedition-atlas/p2-render-preview.md)

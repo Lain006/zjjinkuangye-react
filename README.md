@@ -10,7 +10,7 @@
 | 公网前端 | [紫金矿业跨境合规文献库](https://zjjinkuangye-react.onrender.com/) |
 | 公网后端 | [文献查询 API](https://zjjinkuangye-react.onrender.com/api/v1/documents) |
 
-答辩应用版本固定为 [v1.0.0](https://github.com/Lain006/zjjinkuangye-react/tree/v1.0.0)。
+正式生产应用为 [v2.0.0](https://github.com/Lain006/zjjinkuangye-react/tree/v2.0.0)，原域名提供 Geological Expedition Atlas 五个研究空间。正式馆藏、编目、证据关系和模型账本使用同一 Neon PostgreSQL。旧答辩版本保存在 [v1.0.0](https://github.com/Lain006/zjjinkuangye-react/tree/v1.0.0)。
 
 ## 本地运行
 
@@ -29,7 +29,7 @@ npm run build
 npm start
 ```
 
-全站使用同一入口 [本机应用](http://127.0.0.1:3001/)，[档案编目室](http://127.0.0.1:3001/registry) 和 [JSON API](http://127.0.0.1:3001/api/v1/documents) 共享同一 Express 与 PostgreSQL。日常编辑可用 `npm run dev` 开启 Vite 热更新。正式验收和生产接入见 [P1 清单](docs/geological-expedition-atlas/p1-neon-readiness.md)。
+全站使用同一入口 [本机应用](http://127.0.0.1:3001/)，[档案编目室](http://127.0.0.1:3001/registry) 和 [JSON API](http://127.0.0.1:3001/api/v1/documents) 共享同一 Express 与 PostgreSQL。日常编辑可用 `npm run dev` 开启 Vite 热更新。正式验收和生产接入见 [P3-B 交付](docs/geological-expedition-atlas/p3b-production-delivery.md)。
 
 ```powershell
 npm run typecheck
@@ -54,6 +54,7 @@ npm run test:e2e
 - [API 与数据库关系图](docs/API.md)
 - [来源核验与种子数据](docs/SEED-AUDIT.md)
 - [免费部署与只读演示](docs/DEPLOY.md)
+- [生产数据字典](docs/geological-expedition-atlas/production-data-dictionary.md) · [只读核验 SQL](docs/geological-expedition-atlas/production-readonly-verification.sql)
 - [答辩与个人报告材料](docs/DEMO.md)
 - [开源项目与引用](docs/SOURCES.md)
 - [验证记录](docs/VERIFICATION.md)

@@ -34,6 +34,7 @@
 - 正式仓库的本机主工作树为 `D:\benkeshengxiangmu\zjjinkuangye-react`。第三方参考源码、预览运行文件和交互录屏位于独立目录 `D:\benkeshengxiangmu\_references\geological-expedition-atlas`。
 - Git 远端：`https://github.com/Lain006/zjjinkuangye-react.git`（唯一）
 - 独立预发布分支为 `release/atlas-v2-rc`，工作树 `D:/benkeshengxiangmu/_worktrees/zjjinkuangye-atlas-r3`。Render 独立预发布采用 `6150f1a`，P1-C 云端验收基线为 `9aaa12b`。早期图鉴与实验工作树仅供历史对照。
+- 正式 V2 从 GitHub `main` 发布，应用版本为 `v2.0.0@afe6cb8`。生产使用独立的 Neon `atlas-v2-production/zj_course/public`。原 `main` 数据库仅供 V1 历史与回退。
 - 技术栈（不可替换）：React 19.2 + TypeScript 5.9 + Vite 7 + React Router 7 + Motion 12 + Radix Dialog + TanStack Table / Express 5 + pg + Zod / Node.js 24（`>=24 <25`）+ npm workspaces / PostgreSQL 17（Neon，新加坡）
 - 生产：前端与 API 同域 `https://zjjinkuangye-react.onrender.com/`（Render Free 新加坡）；公开只读接口 `/api/v1/documents`、`/api/v1/analytics`
 - 目录：`frontend/` 前端；`backend/` Express、迁移、课程数据集；`tests/` Playwright；`docs/` 交付与验证文档
@@ -128,6 +129,7 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-04 P3-B 已在原正式域名切换 V2。冻结旧写入后完成对账、双加密备份及恢复，生产迁移重跑一致。正式上线时 31 篇正式、5 篇真实草稿及 64 条历史审计。临时连通性验收件已撤权、撤回并归档，正式馆藏口径保持。DBeaver 三套只读连接实连、正式 ER 图和归档回读通过，独立 Render 预发布服务暂停。[正式发布与数据库交付](docs/geological-expedition-atlas/p3b-production-delivery.md)
 - 2026-12-04 P3-A 取消 Neon staging 自动删除。使用获批的七日最小权限角色直接读取原生产，35 篇文献及 62 条审计与 P1-C 分叉快照一致。生产快照及隔离迁移后快照分别加密、恢复并比对；同一入口通过 V1 至 V2 再回滚演练。[P3-A 放行报告](docs/geological-expedition-atlas/p3a-production-release.md)
 - 2026-12-04 P2 独立 Render 预发布上线于 `6150f1a`，域名 `zijin-atlas-v2-rc.onrender.com`。保留五空间、八处矿区与既有界面。Staging 延至 2026-12-12 14:02:23（UTC+7），迁移后加密备份恢复验证完成。政策关系回答使用逐文原段并标明缺证，预发布外发需要独立管理员会话。[P2 公网验收](docs/geological-expedition-atlas/p2-render-preview.md)
 
@@ -216,11 +218,11 @@
 
 ## 10. Next Action（动态）
 
-P2 已获人工验收。P3-A 有条件放行至 P3-B，等待抚阳明确授权生产切换。执行时重新读取冻结写入后的生产水位，以独立候选分支承接增量迁移，并在开放写入前核验原域名和回滚配对。旧版回滚必须显式覆盖 Docker 启动命令为纯 Express。[P3-A 切换与回滚](docs/geological-expedition-atlas/p3a-production-release.md#p3-b-同域切换与回滚清单)
+P3-B 已完成发布并交付，等待抚阳最终人工验收。保持艺术和功能冻结。按正式版 `v2.0.0` 与报告核对公网、DBeaver 和证据；需要回退时先冻结新版写入并对账，再配套回到 V1 和保留的原数据库。旧版 Docker 启动必须显式覆盖为纯 Express。[正式部署与回滚](docs/DEPLOY.md)
 
 ## 11. Known Issues（动态）
 
-- 本机原生直连 Neon 曾发生握手中断。P3-A 以受限临时角色完成生产只读对账，有效至 2026-12-11 18:01:34（UTC+7）。本次登录凭据未持久保存，P3-B 须以当时合法可用的只读权限重新对账。
+- 本机数据库直连存在代理线路握手中断。三套 DBeaver 连接用本机回环转发及 Neon TLS，数据库角色均为只读。Render 使用生产专用角色直接连接正式 Neon。
 - Groq 双文献政策盲测归属正确，通俗化追问仍以原段复述为主。移动 Chromium 模拟已验收，实体移动设备仍待核。
 - P1-C 双文献首答的政策归因差异经 P2 修复。政策对照复验返回两份文件各自的原段，并明确无法证明两项政策的关系。
 
@@ -237,7 +239,6 @@ P2 已获人工验收。P3-A 有条件放行至 P3-B，等待抚阳明确授权�
 - V1 旧 E2E 用例断言已退役的手作纸艺 DOM，已归档到 `tests/legacy/`（config `testIgnore`），新套件为 `tests/v2-platform.spec.ts`。
 - 本机 Windows 存在端口排除区间（55452 不可绑定），本地 PostgreSQL 使用 5433。
 - 本地无 `.env`；本地开发必须用隔离的本地 PostgreSQL（见第 13 节）。
-- 生产发布（推送 main、Render 部署）尚未获得授权；公网仍是 V1 版本，需用户确认后执行。
 
 ## 12. Definition of Done
 
