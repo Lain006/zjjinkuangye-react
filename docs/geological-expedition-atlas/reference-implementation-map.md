@@ -5,7 +5,7 @@
 | 现行空间 | 已核验机制与收尾落点 |
 |---|---|
 | I 图鉴收藏室 | Chronoscape 的可操作书脊、折页与目录继续共用馆藏。Oculi Mundi 的连续查阅路径保留地区、矿脉、研究词和管理卷宗的返回现场。 |
-| II 全球勘探图 | Chartogne-Taillet 的地形显影、留白与有限图例用于五处原地景，课程风险读数收在现有证据索引内。 |
+| II 全球勘探图 | 八处地景复用 Chartogne-Taillet 式地形显影、版画留白及有限图例。各矿区在同一场地完成区域测绘、近地版画和水彩显色。[R3 图版与测绘依据](map-r3.md) |
 | III 证据矿脉图 | 沿用科学剖面和冻结的矿纹动画。主题图例与课程分类、业务环节的明细在需要时展开，日期和地区下钻分别回收藏室和地图。 |
 | IV 证据研究室 | Oculi Mundi 式手稿聚焦与词表、Heron AI 的局部标注、Illoca 的可逆显影继续服务同一篇、同一段证据。`/copilot` 与旧报告入口进入透镜原有工作台。 |
 | V 档案编目室 | [Mosby's Files 的叠夹、底铰链与同卷换页](registry-a1-mosby.md)和既有后台会话、导入、审计继续使用。来源笺核验，发布与 AI 授权折页按当前版次操作。首页第五件直达；`/admin` 恢复原件。 |
@@ -27,7 +27,7 @@
 | `/guide` 出海向导 | Chartogne 地图及标记。Chronoscape 折叠资料辅助 | Terrain 测绘投影、Room 折页 | 八个真实环节、核查单与出海路径 | 旧 `Guide.vue` 与 compliance 数据，正式环节关系待对齐 | 各站可从地图与列表到达，证据不足如实显示 |
 | `/search` 智能检索 | Oculi Research 筛选及详情 | Gallery URL、筛选、焦点返回（待验） | 中文查询语义、出处摘录、相关性提示 | 发布文献 API 与现有筛选。旧 `useComplianceSearch` 作行为对照 | 深链与历史恢复筛选，键盘可查至原文 |
 | `/graph` 旧知识图谱 | [Palladio 双维关联、D3 与 Collection Cluster](e1-references.md) | 与第四站 `/research` 共享同一空间与状态 | 共现按同一已发布文献去重，按需浏览关系或选中墨线看依据 | [文献—关键词关系与验证口径](e1-data.md) | 历史入口可用，图版节点、完整关系与同条件目录逐项核对 |
-| `/map` 风险地图 | Chartogne 总图、地块显影、区域落地与完整设色 | 已通过 React Router 懒载接入 Expedition Atlas Shell。五处冻结地景共用 Terrain、测绘和镜头 | 历史课程风险、来源图版和股权关系分区显示，运输航线与正式企业评估分别报告未知状态 | [正式路由验收](mining-map-route.md)。地图和文献库读同一已发布馆藏。矿区原始材料独立登记 | 相同筛选计数同步，风险与原始资料分开，地图／文献双向下钻。深链、历史、移动、无 WebGL 和资源释放实测 |
+| `/map` 风险地图 | Chartogne 总图、地块显影、区域落地与完整设色 | 已通过 React Router 懒载接入 Expedition Atlas Shell。八处矿区共用 Terrain、测绘和镜头 | 历史课程风险、来源图版和股权关系分区显示，运输航线与正式企业评估分别报告未知状态 | [正式路由验收](mining-map-route.md)。地图和文献库读同一已发布馆藏。矿区原始材料独立登记 | 相同筛选计数同步，风险与原始资料分开，地图／文献双向下钻。深链、历史、移动、无 WebGL 和资源释放实测 |
 | `/risk-model` 风险评分 | Chronoscape 仪器读数与 Oculi 研究台 | Room 仪器位姿。Gallery 表格及读数筛选（待验） | 四维刻度、权重、热矩阵、缺项与因子说明 | 旧 `useRiskScoring.js` 四维课程模型。正式输入来自核证资料 | 分值可复算，说明缺值，保留可见的模型定义 |
 | `/intake` AI 录入 | Oculi 研究详情的图文并置 | Gallery 详情与筛选（待验） | 原文定位、草稿校验、人工核验和来源状态 | `/api/v1/admin/intake`，受保护草稿及发布流程。旧 `useLocalExtract` 供行为核对 | 错误可就地恢复，草稿、发布与出处状态明确 |
 | 第五站 A1 独立编目室 `/reference/field-registry/` | [Mosby's Files 底铰叠夹、纸签、跨卷与归位](registry-a1-mosby.md)，Letterform 工作桌及 Transkribus 核对单 | 固定版本 Codrops 悬停识别及内笺展开几何、既有 Atlas 色令、图版和暂停偏好 | 群岛附图、独立来源笺、卷内授权状态及测试卷回执 | [真实隔离库六件、只读字段与独立测试库](registry-a1-data.md)。正式管理仍走既有权限、导入、发布与审计 | [可操作样板、许可和验收材料](registry-a1.md)。桌面和手机核对开合、连续换卷、直接操作及写失败反馈 |

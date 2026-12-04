@@ -1,0 +1,38 @@
+{
+  "Copernicus_DSM_COG_10_N29_00_E091_00_DEM.tif": {
+    "url": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N29_00_E091_00_DEM/Copernicus_DSM_COG_10_N29_00_E091_00_DEM.tif",
+    "etag": "14562d345e9a55dc14e40344e86e524f",
+    "length": 38500243,
+    "etagMatchesWholeFile": true
+  },
+  "ESA_WorldCover_10m_2021_v200_N27E090_Map.tif": {
+    "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N27E090_Map.tif",
+    "etag": "ed68dad350fbcfa7a7e55dc043ce55f6-11",
+    "length": 84842890,
+    "etagMatchesWholeFile": true
+  },
+  "Copernicus_DSM_COG_10_S31_00_E121_00_DEM.tif": {
+    "url": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_S31_00_E121_00_DEM/Copernicus_DSM_COG_10_S31_00_E121_00_DEM.tif",
+    "etag": "d08f85640d0cc3824525cc055f5ddd2e",
+    "length": 39413359,
+    "etagMatchesWholeFile": true
+  },
+  "ESA_WorldCover_10m_2021_v200_S33E120_Map.tif": {
+    "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S33E120_Map.tif",
+    "etag": "eec60e9fd6789bedb36cdfc1d715f224-18",
+    "length": 143793232,
+    "etagMatchesWholeFile": true
+  },
+  "Copernicus_DSM_COG_10_N05_00_W056_00_DEM.tif": {
+    "url": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N05_00_W056_00_DEM/Copernicus_DSM_COG_10_N05_00_W056_00_DEM.tif",
+    "etag": "370d18236bee7410b2dc827d6379f151",
+    "length": 50144372,
+    "etagMatchesWholeFile": true
+  },
+  "ESA_WorldCover_10m_2021_v200_N03W057_Map.tif": {
+    "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N03W057_Map.tif",
+    "etag": "c904101ec4207f2682661d660ba07db6-3",
+    "length": 17803135,
+    "etagMatchesWholeFile": true
+  }
+}

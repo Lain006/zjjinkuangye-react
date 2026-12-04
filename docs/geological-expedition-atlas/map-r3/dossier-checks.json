@@ -1,0 +1,57 @@
+{
+  "base": "http://127.0.0.1:5437",
+  "mode": "Chrome / explicit WebGL-disabled fallback",
+  "checks": [
+    "全球矿标 → 档案 → Escape 后归还焦点；档案进入同一矿区测绘",
+    "波尔共享总图标记可打开两个独立档案，并进入指定实地坐标",
+    {
+      "site": "zijinshan",
+      "groupEquity": "100%",
+      "officialSources": 2
+    },
+    {
+      "site": "kamoa",
+      "groupEquity": "44.19%",
+      "officialSources": 3
+    },
+    {
+      "site": "buritica",
+      "groupEquity": "58.97%",
+      "officialSources": 2
+    },
+    {
+      "site": "krivelj",
+      "groupEquity": "63%",
+      "officialSources": 3
+    },
+    {
+      "site": "cukaru-peki",
+      "groupEquity": "100%",
+      "officialSources": 2
+    },
+    {
+      "site": "julong",
+      "groupEquity": "58.16%",
+      "officialSources": 2
+    },
+    {
+      "site": "rosebel",
+      "groupEquity": "80.75%",
+      "officialSources": 3
+    },
+    {
+      "site": "enterprise",
+      "groupEquity": "85%",
+      "officialSources": 4
+    },
+    {
+      "mobile": {
+        "horizontalOverflow": false,
+        "right": 371,
+        "viewport": 390,
+        "bottom": 689.484375,
+        "height": 744
+      }
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+[
+  {
+    "site": "buritica",
+    "width": 1354,
+    "height": 710,
+    "rgbMeanAbsoluteDeltaOf255": 0.003,
+    "pixelsWithinEightPerChannelPct": 99.991
+  },
+  {
+    "site": "cukaru-peki",
+    "width": 1354,
+    "height": 710,
+    "rgbMeanAbsoluteDeltaOf255": 0.0,
+    "pixelsWithinEightPerChannelPct": 100.0
+  },
+  {
+    "site": "kamoa",
+    "width": 1354,
+    "height": 710,
+    "rgbMeanAbsoluteDeltaOf255": 0.0,
+    "pixelsWithinEightPerChannelPct": 100.0
+  },
+  {
+    "site": "krivelj",
+    "width": 1354,
+    "height": 710,
+    "rgbMeanAbsoluteDeltaOf255": 0.0,
+    "pixelsWithinEightPerChannelPct": 100.0
+  },
+  {
+    "site": "zijinshan",
+    "width": 1354,
+    "height": 710,
+    "rgbMeanAbsoluteDeltaOf255": 0.0,
+    "pixelsWithinEightPerChannelPct": 99.999
+  }
+]

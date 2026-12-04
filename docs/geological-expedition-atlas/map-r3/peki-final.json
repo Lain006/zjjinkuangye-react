@@ -1,0 +1,256 @@
+{
+  "before": [
+    {
+      "site": "cukaru-peki",
+      "readyMs": 4340,
+      "activeFrames": 23,
+      "p95Ms": 66.7,
+      "meanFPS": 12.3,
+      "maxMs": 833.2,
+      "longTasks": 6,
+      "maxLongMs": 840,
+      "contexts": 1,
+      "links": 5,
+      "compiles": 10,
+      "textures": 9,
+      "buffers": 66,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "krivelj",
+      "readyMs": 5742,
+      "activeFrames": 21,
+      "p95Ms": 503.6,
+      "meanFPS": 11.2,
+      "maxMs": 833.37,
+      "longTasks": 6,
+      "maxLongMs": 1849,
+      "contexts": 1,
+      "links": 5,
+      "compiles": 10,
+      "textures": 9,
+      "buffers": 66,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "cukaru-peki",
+      "readyMs": 4720,
+      "activeFrames": 3,
+      "p95Ms": 466.6,
+      "meanFPS": 2.2,
+      "maxMs": 850.0,
+      "longTasks": 5,
+      "maxLongMs": 1801,
+      "contexts": 1,
+      "links": 5,
+      "compiles": 10,
+      "textures": 9,
+      "buffers": 66,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "krivelj",
+      "readyMs": 5017,
+      "activeFrames": 27,
+      "p95Ms": 33.8,
+      "meanFPS": 14.5,
+      "maxMs": 800.2,
+      "longTasks": 4,
+      "maxLongMs": 1823,
+      "contexts": 1,
+      "links": 5,
+      "compiles": 10,
+      "textures": 9,
+      "buffers": 66,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "cukaru-peki",
+      "readyMs": 2323,
+      "activeFrames": 91,
+      "p95Ms": 33.3,
+      "meanFPS": 49.2,
+      "maxMs": 116.3,
+      "longTasks": 4,
+      "maxLongMs": 1674,
+      "contexts": 1,
+      "links": 5,
+      "compiles": 10,
+      "textures": 9,
+      "buffers": 66,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  ],
+  "integrated": [
+    {
+      "site": "cukaru-peki",
+      "readyMs": 377,
+      "activeFrames": 101,
+      "p95Ms": 16.8,
+      "meanFPS": 54.1,
+      "maxMs": 116.6,
+      "longTasks": 1,
+      "maxLongMs": 62,
+      "contexts": 0,
+      "links": 0,
+      "compiles": 0,
+      "textures": 3,
+      "buffers": 58,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "krivelj",
+      "readyMs": 624,
+      "activeFrames": 92,
+      "p95Ms": 33.3,
+      "meanFPS": 48.9,
+      "maxMs": 183.6,
+      "longTasks": 0,
+      "maxLongMs": 0,
+      "contexts": 0,
+      "links": 0,
+      "compiles": 0,
+      "textures": 3,
+      "buffers": 58,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "cukaru-peki",
+      "readyMs": 419,
+      "activeFrames": 94,
+      "p95Ms": 16.8,
+      "meanFPS": 53.7,
+      "maxMs": 116.7,
+      "longTasks": 1,
+      "maxLongMs": 78,
+      "contexts": 0,
+      "links": 0,
+      "compiles": 0,
+      "textures": 3,
+      "buffers": 58,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "krivelj",
+      "readyMs": 475,
+      "activeFrames": 94,
+      "p95Ms": 16.8,
+      "meanFPS": 50.4,
+      "maxMs": 182.9,
+      "longTasks": 1,
+      "maxLongMs": 53,
+      "contexts": 0,
+      "links": 0,
+      "compiles": 0,
+      "textures": 3,
+      "buffers": 58,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    },
+    {
+      "site": "cukaru-peki",
+      "readyMs": 303,
+      "activeFrames": 102,
+      "p95Ms": 16.8,
+      "meanFPS": 55.1,
+      "maxMs": 100.03,
+      "longTasks": 0,
+      "maxLongMs": 0,
+      "contexts": 0,
+      "links": 0,
+      "compiles": 0,
+      "textures": 3,
+      "buffers": 58,
+      "css": [
+        1353.0625,
+        710
+      ],
+      "buffer": [
+        1353,
+        710
+      ],
+      "dpr": 1,
+      "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A0) Direct3D11 vs_5_0 ps_5_0, D3D11)"
+    }
+  ]
+}

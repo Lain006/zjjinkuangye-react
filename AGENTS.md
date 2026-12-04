@@ -110,7 +110,7 @@
 | [Chronoscape](https://chronoscape.ijlalahmad.dev/) | 主导交互工程与空间转换。研究图鉴书架、取书、翻盖、折页、仪器和相机。MIT 代码复用须保留许可声明，内容及第三方素材按各自许可处理。 |
 | [Oculi Mundi](https://oculi-mundi.com/) | 主导信息组织。研究空间陈列、文献发现和探索与研究模式；本项目沿用原有可访问的读写入口和数据语义。 |
 
-- 羊皮卷手记依次导览 I 图鉴收藏室、II 全球勘探图、III 证据矿脉图、IV 证据研究室、V 档案编目室。证据矿脉剖面承担主题分析，收藏室年代轴与检索承载日期查询，正式风险地图承载地区查询与五处实地踏勘。项目介绍保留序章或图鉴序言的后续位置。见[课程业务映射](docs/geological-expedition-atlas/library-and-business.md)。
+- 羊皮卷手记依次导览 I 图鉴收藏室、II 全球勘探图、III 证据矿脉图、IV 证据研究室、V 档案编目室。证据矿脉剖面承担主题分析，收藏室年代轴与检索承载日期查询，正式风险地图承载地区查询与八处实地踏勘。项目介绍保留序章或图鉴序言的后续位置。见[课程业务映射](docs/geological-expedition-atlas/library-and-business.md)。
 - A/B 样板保存在 `experiment/react-art-directions@e70c02a`，THE LIVING EARTH 保存在 `experiment/living-earth@dcd8890`，《蚀脉》《错层》《晶界》保存在 `experiment/geological-genesis@8240105`。这些存档及下列 ASSAY ATLAS 实验均供回看，现行全站基线为地质勘探图鉴。
 - 第一站文献收藏室和高效研究冻结于 `c2ec2e4`。Room Engine 继续从该实现继承。其他共享能力与实测入口见 [参考实现映射](docs/geological-expedition-atlas/reference-implementation-map.md) 和 [参考作品技术拆解](docs/geological-expedition-atlas/README.md)。
 
@@ -206,7 +206,7 @@
 
 R2 停在本机 [证据研究室](http://127.0.0.1:5338/research)，等待抚阳按[同视口对照、录屏与真实数据](docs/geological-expedition-atlas/research-r2.md)人工验收。R1 的其他空间与业务继续冻结。沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
 
-第二站本轮开发止于本地 `checkpoint/atlas-field-watercolor`。待抚阳查看五处三版同视角图与近景旋转，确认水彩日光、植被体积和地域辨识度。
+抚阳已通过第二站 `973dddf` 的水彩与三维植被人工艺术验收。R3 的八处测绘与地景采用同一场地栅格、测点、图层和镜头。新增图版须登记可核实的具体矿山、坐标含义、采坑边界依据和企业权益口径。按视口原生 DPR 比较性能，保存各阶段截图并等待人工艺术验收。见 [R3 验收记录](docs/geological-expedition-atlas/map-r3.md)。
 
 R1 停在本机检查点，由抚阳进行人工艺术验收。新增功能范围正式冻结。本阶段仅收尾五站内既有任务，沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
 

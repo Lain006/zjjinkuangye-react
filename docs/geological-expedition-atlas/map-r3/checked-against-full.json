@@ -1,0 +1,32 @@
+{
+  "julong": {
+    "julong-surface.png": {
+      "changedChannels": 0,
+      "sha256": "0adc2af98c1e5f1ef99226c34abf6f480037217ad844c44b0d210d45ad4ed28c"
+    },
+    "julong-osm.png": {
+      "changedChannels": 0,
+      "sha256": "c9fd481e5bd1ba2815b40f22dbe65add54221df6a3a1108c9975d7b5ab0789d0"
+    }
+  },
+  "enterprise": {
+    "enterprise-surface.png": {
+      "changedChannels": 0,
+      "sha256": "c83fa3d2b13ac2c2393fa06eebcdc64aff539fcc4abd7a1353f386ab3fdae29d"
+    },
+    "enterprise-osm.png": {
+      "changedChannels": 0,
+      "sha256": "0bb7101d699a6bf236954bb05cf1218efceb3cdceed87cf63ad3b0eb798d2536"
+    }
+  },
+  "rosebel": {
+    "rosebel-surface.png": {
+      "changedChannels": 0,
+      "sha256": "64711aa6db6d2b5145645c2391c631d232018dcaee9dbfdf1d3e8e3fc39dd3d8"
+    },
+    "rosebel-osm.png": {
+      "changedChannels": 0,
+      "sha256": "cd7a332e31f0abe8304629231b2f8bf674a8df23c98a1cfd9de11eb52c836f2d"
+    }
+  }
+}

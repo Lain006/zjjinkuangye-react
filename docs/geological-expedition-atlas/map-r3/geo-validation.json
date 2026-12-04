@@ -1,0 +1,169 @@
+{
+  "zijinshan": {
+    "layerSize": 320,
+    "heightMeters": [
+      190,
+      1042
+    ],
+    "counts": {
+      "1": 77379,
+      "8": 2922,
+      "3": 8672,
+      "4": 3393,
+      "5": 2525,
+      "6": 7509
+    },
+    "quarryIds": [
+      "247068516"
+    ],
+    "pinInsideDrawnQuarry": true,
+    "waterwayWays": 6,
+    "historicSurfaceAndRoadQuarryIdentical": true
+  },
+  "krivelj": {
+    "layerSize": 320,
+    "heightMeters": [
+      78,
+      979
+    ],
+    "counts": {
+      "1": 61605,
+      "3": 22625,
+      "4": 4290,
+      "5": 1434,
+      "6": 10583,
+      "8": 1846,
+      "9": 17
+    },
+    "quarryIds": [
+      "209984061"
+    ],
+    "pinInsideDrawnQuarry": true,
+    "waterwayWays": 14,
+    "historicSurfaceAndRoadQuarryIdentical": true
+  },
+  "cukaru-peki": {
+    "layerSize": 320,
+    "heightMeters": [
+      206,
+      567
+    ],
+    "counts": {
+      "1": 40685,
+      "3": 35876,
+      "5": 8780,
+      "8": 802,
+      "6": 4566,
+      "4": 11691
+    },
+    "quarryIds": [],
+    "pinInsideDrawnQuarry": false,
+    "waterwayWays": 16,
+    "historicSurfaceAndRoadQuarryIdentical": true
+  },
+  "buritica": {
+    "layerSize": 320,
+    "heightMeters": [
+      380,
+      2620
+    ],
+    "counts": {
+      "1": 61577,
+      "3": 38936,
+      "8": 1182,
+      "5": 364,
+      "6": 337,
+      "2": 4
+    },
+    "quarryIds": [],
+    "pinInsideDrawnQuarry": false,
+    "waterwayWays": 53,
+    "historicSurfaceAndRoadQuarryIdentical": true
+  },
+  "kamoa": {
+    "layerSize": 512,
+    "heightMeters": [
+      1253,
+      1529
+    ],
+    "counts": {
+      "1": 92994,
+      "3": 86489,
+      "2": 64788,
+      "4": 14769,
+      "5": 733,
+      "8": 117,
+      "6": 2238,
+      "9": 16
+    },
+    "quarryIds": [],
+    "pinInsideDrawnQuarry": false,
+    "waterwayWays": 26,
+    "historicSurfaceAndRoadQuarryIdentical": true
+  },
+  "julong": {
+    "layerSize": 320,
+    "heightMeters": [
+      4572,
+      5644
+    ],
+    "counts": {
+      "3": 48472,
+      "6": 41907,
+      "11": 11717,
+      "5": 18,
+      "8": 200,
+      "2": 86
+    },
+    "quarryIds": [],
+    "pinInsideDrawnQuarry": false,
+    "waterwayWays": 1,
+    "historicSurfaceAndRoadQuarryIdentical": null
+  },
+  "enterprise": {
+    "layerSize": 320,
+    "heightMeters": [
+      355,
+      488
+    ],
+    "counts": {
+      "1": 56778,
+      "2": 25174,
+      "3": 10655,
+      "6": 9607,
+      "8": 148,
+      "5": 38
+    },
+    "quarryIds": [
+      "1091390288"
+    ],
+    "pinInsideDrawnQuarry": true,
+    "waterwayWays": 0,
+    "historicSurfaceAndRoadQuarryIdentical": null
+  },
+  "rosebel": {
+    "layerSize": 320,
+    "heightMeters": [
+      -72,
+      191
+    ],
+    "counts": {
+      "3": 18972,
+      "1": 73004,
+      "8": 1544,
+      "9": 120,
+      "6": 8252,
+      "2": 32,
+      "5": 476
+    },
+    "quarryIds": [
+      "167343654",
+      "228654028",
+      "229643673",
+      "229643674"
+    ],
+    "pinInsideDrawnQuarry": true,
+    "waterwayWays": 0,
+    "historicSurfaceAndRoadQuarryIdentical": null
+  }
+}

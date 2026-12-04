@@ -1,0 +1,6 @@
+{
+  "initial": true,
+  "retry": true,
+  "switchRecovered": true,
+  "url": "http://127.0.0.1:5457/map?site=zijinshan&view=survey&region=%E4%B8%AD%E5%9B%BD"
+}
