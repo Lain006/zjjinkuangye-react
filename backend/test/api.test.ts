@@ -258,6 +258,61 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
   }
 })
 
+test('Preview protects model calls with a separate secure administrator session', {
+  skip: !databaseUrl && 'Requires isolated PostgreSQL',
+}, async () => {
+  assert.ok(databaseUrl)
+  const url=new URL(databaseUrl)
+  const schema='preview_'+randomUUID().replaceAll('-','')
+  const control=createPool(url.href)
+  url.searchParams.set('options','-c search_path='+schema)
+  const pool=createPool(url.href)
+  const previousKey=process.env.GROQ_API_KEY
+  delete process.env.GROQ_API_KEY
+  const servers:Server[]=[]
+  const origin='https://atlas-preview.invalid'
+  const previewSecret=randomUUID()
+  const options={pool,adminPassword:credentials,publicOrigin:origin,secureCookies:true}
+  try {
+    await control.query('CREATE SCHEMA '+schema)
+    await migrate(pool)
+    const preview=await start(createApp({...options,previewSessionSecret:previewSecret}))
+    servers.push(preview.server)
+    const data={question:'跨境资金',consent:true}
+    const post=(url:string,path:string,body:object,cookie?:string,currentOrigin=origin)=>fetch(url+path,{
+      method:'POST',headers:{Origin:currentOrigin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},
+      body:JSON.stringify(body),
+    })
+    assert.equal((await fetch(preview.url+'/documents')).status,200)
+    assert.equal((await fetch(preview.url+'/admin/documents')).status,401)
+    assert.equal((await post(preview.url,'/lens/study',data)).status,401)
+    assert.equal((await post(preview.url,'/admin/session',{password:credentials},undefined,'https://other.invalid')).status,403)
+    const signed=await post(preview.url,'/admin/session',{password:credentials})
+    assert.equal(signed.status,200)
+    const header=signed.headers.get('set-cookie')!
+    assert.match(header,/^zj_preview_session=/)
+    assert.match(header,/Path=\/api\/v1;/)
+    assert.match(header,/HttpOnly; Secure; SameSite=Strict/)
+    const cookie=header.split(';')[0]
+    assert.equal((await post(preview.url,'/lens/study',data,cookie)).status,200)
+    await close(preview.server)
+    servers.pop()
+    const restarted=await start(createApp({...options,previewSessionSecret:previewSecret}))
+    servers.push(restarted.server)
+    assert.equal((await post(restarted.url,'/lens/study',data,cookie)).status,200)
+    const rotated=await start(createApp({...options,previewSessionSecret:randomUUID()}))
+    servers.push(rotated.server)
+    assert.equal((await post(rotated.url,'/lens/study',data,cookie)).status,401)
+  }finally{
+    if(previousKey===undefined)delete process.env.GROQ_API_KEY
+    else process.env.GROQ_API_KEY=previousKey
+    for(const server of servers)await close(server)
+    await pool.end()
+    await control.query('DROP SCHEMA '+schema+' CASCADE')
+    await control.end()
+  }
+})
+
 test('Registry gates the live provider payload, all public readers and stale administrative writes', {
   skip: !databaseUrl && 'Requires isolated PostgreSQL',
 }, async () => {

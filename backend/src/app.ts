@@ -20,6 +20,7 @@ import { getResearchIndex } from './research.ts'
 type AppOptions = {
   pool: Pool
   adminPassword: string
+  previewSessionSecret?: string
   publicOrigin?: string
   secureCookies?: boolean
   trustProxy?: number
@@ -66,7 +67,7 @@ export function createApp(options: AppOptions) {
   const secure = options.secureCookies ?? false
   const configuredOrigin = options.publicOrigin ? new URL(options.publicOrigin).origin : undefined
   const app = express()
-  const auth = sessions(pool, options.adminPassword, secure)
+  const auth = sessions(pool, options.adminPassword, secure, options.previewSessionSecret)
   const loginAllowed = createRateLimit(10, 15 * 60_000)
   const collectionAllowed = createRateLimit(12, 60_000)
   const parseJson = express.json({ limit: '128kb' })
@@ -117,6 +118,7 @@ export function createApp(options: AppOptions) {
   api.get('/lens/status', (_req,res)=>res.json({...modelStatus(),integrated:process.env.LENS_RESEARCH_ACCEPTED!=='0'}))
   api.post('/lens/study', express.json({limit:'4kb'}), async (req,res)=>{
     if (!sameOrigin(req,configuredOrigin,secure)) throw new ApiError(403,'ORIGIN_NOT_ALLOWED','来源不受信任。')
+    if (options.previewSessionSecret && !await auth.authenticated(req)) throw unauthenticated()
     const lensScope=z.strictObject({doc:documentId.optional(),term:z.string().min(1).max(160).optional(),pair:z.string().min(1).max(160).optional(),
       passage:z.string().max(180).optional(),revision:z.number().int().positive().optional(),
       context:z.array(z.strictObject({doc:documentId,passage:z.string().max(180),revision:z.number().int().positive()})

@@ -3,25 +3,26 @@ import type { CookieOptions, Request } from 'express'
 import type { Pool } from 'pg'
 import { transaction } from './db.ts'
 
-const cookieName = 'zj_session'
 const sessionLifetime = 8 * 60 * 60 * 1000
 const digest = (value: string) => createHash('sha256').update(value).digest()
 
-function cookieToken(request: Request) {
+function cookieToken(request: Request, cookieName: string) {
   const raw = request.get('cookie')?.split(';').map((part) => part.trim())
     .find((part) => part.startsWith(`${cookieName}=`))?.slice(cookieName.length + 1)
   return raw && /^[A-Za-z0-9_-]{43}$/.test(raw) ? raw : null
 }
 
-export function sessions(pool: Pool, password: string, secure: boolean) {
+export function sessions(pool: Pool, password: string, secure: boolean, previewSecret?: string) {
+  const cookieName = previewSecret ? 'zj_preview_session' : 'zj_session'
   const expectedPassword = digest(password)
   // A password rotation also revokes previously issued sessions.
-  const hashToken = (token: string) => createHmac('sha256', expectedPassword).update(token).digest('hex')
+  const sessionKey = previewSecret ? createHmac('sha256',previewSecret).update(expectedPassword).digest() : expectedPassword
+  const hashToken = (token: string) => createHmac('sha256', sessionKey).update(token).digest('hex')
   const requestTokenHash = (request: Request) => {
-    const token = cookieToken(request)
+    const token = cookieToken(request,cookieName)
     return token && hashToken(token)
   }
-  const cookieOptions: CookieOptions = { httpOnly: true, sameSite: 'strict', secure, path: '/api/v1/admin' }
+  const cookieOptions: CookieOptions = { httpOnly: true, sameSite: 'strict', secure, path: previewSecret ? '/api/v1' : '/api/v1/admin' }
 
   return {
     options: cookieOptions,

@@ -120,3 +120,31 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
   process.env.GROQ_FREE_VERIFIED_ON=''
   assert.equal((await generate(data,new Set([source.id]),'unverified',new AbortController().signal,async()=>assert.fail())).reason,'unverified-free-project')
 })
+
+test('政策对照仅返回各自原段，并标明两项措施关系缺证', async () => {
+  process.env.LENS_PROVIDER='groq'
+  process.env.GROQ_API_KEY=randomUUID()
+  process.env.GROQ_FREE_VERIFIED_ON=new Date().toISOString().slice(0,10)
+  process.env.GROQ_MODEL='openai/gpt-oss-120b'
+  const hainan={...source,id:'hainan',title:'海南自由贸易港建设总体方案',
+    passages:[{...source.passages[0],id:'hainan:p1',text:'通过金融账户隔离方式，建立资金电子围网。'}]}
+  const trial={...source,id:'trial',title:'跨国公司本外币一体化资金池业务试点',
+    passages:[{...source.passages[0],id:'trial:p1',text:'允许跨国公司通过国内资金主账户，为境外成员企业办理本外币集中收付业务。'}]}
+  const answer=await generate({...data,documents:[hainan,trial],mode:'comparison',
+    question:'电子围网与跨国公司资金池试点是否属于同一政策？分别如何规定？'},new Set(['hainan','trial']),
+    randomUUID(),new AbortController().signal,async (_url,init)=>{
+      const {messages}=JSON.parse(String(init.body))
+      assert.match(messages[0].content,/不得把一个政策的执行方式归给另一个政策/)
+      return Response.json({choices:[{finish_reason:'stop',message:{content:JSON.stringify({
+        sufficient:true,claims:[
+          {index:1,conclusion:'海南电子围网是跨国公司资金池试点的强制条件。'},
+          {index:2,conclusion:'资金池试点应当在海南建立独立的电子围网。'},
+        ],
+      })}}]})
+    })
+  assert.equal(answer.reason,'verified')
+  assert.deepEqual(answer.claims?.map(({doc,conclusion})=>({doc,conclusion})),[
+    {doc:'hainan',conclusion:hainan.passages[0].text},{doc:'trial',conclusion:trial.passages[0].text},
+  ])
+  assert.deepEqual(answer.missing,['other-sources'])
+})
