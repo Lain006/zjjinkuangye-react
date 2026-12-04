@@ -1,18 +1,13 @@
 import * as T from 'three'
 import type { Ground } from './ground'
 import { fieldEcologies, type CoverInk, type EcologyKey } from './fieldEcology'
-import fujian from './botany/fujian.png'
-import miombo from './botany/miombo.png'
-import andes from './botany/andes.png'
-import bor from './botany/bor.png'
-import timok from './botany/timok.png'
+import { treeGeometry, seededRandom } from './treeGeometry'
 
-const sheets = { fujian, miombo, andes, bor, timok }
 const coverInks: readonly CoverInk[] = ['earth','wood','scrub','grass','crop','built','earth','earth','water','marsh','wood','grass']
 
 // Pre-mix the base washes at the survey resolution. Hardware filtering softens boundaries
 // without repeatedly decoding discrete cover IDs in the fragment shader.
-export function fieldWashes(ground: Ground, key: EcologyKey) {
+export function fieldWashes(ground: Ground, key: EcologyKey, shade: Uint8Array) {
   const {width,height} = ground.data.image
   const {coverPixels:data,geographyPixels:map} = ground
   const colors = fieldEcologies[key].colors
@@ -26,9 +21,10 @@ export function fieldWashes(ground: Ground, key: EcologyKey) {
     // WorldCover cannot identify reclamation projects or their legal boundaries.
     const fringe = key==='fujian' && (cover===2 || cover===3) && map[i+1]>120
     if (fringe) rgb=regrowth
-    rgba[i]=rgb>>16
-    rgba[i+1]=rgb>>8
-    rgba[i+2]=rgb
+    const penumbra=shade[i/4]/255
+    rgba[i]=(rgb>>16)*(1-.16*penumbra)
+    rgba[i+1]=((rgb>>8)&255)*(1-.14*penumbra)
+    rgba[i+2]=(rgb&255)*(1-.07*penumbra)
     rgba[i+3]=fringe?255:0
   }
   const texture = new T.DataTexture(rgba,width,height)
@@ -39,39 +35,81 @@ export function fieldWashes(ground: Ground, key: EcologyKey) {
   return texture
 }
 
-export function fieldSymbols(ground: Ground, key: EcologyKey, material: T.ShaderMaterial, redraw: ()=>void) {
+export function fieldSymbols(ground: Ground, key: EcologyKey, material: T.ShaderMaterial) {
   const ecology=fieldEcologies[key]
-  const geometry=new T.PlaneGeometry(1,1).translate(0,.50,0)
-  const placementData=new Float32Array(ecology.stamps*3)
-  geometry.setAttribute('botanicalPlacement',new T.InstancedBufferAttribute(placementData,3))
-  const mesh=new T.InstancedMesh(geometry,material,ecology.stamps)
-  const sheet=new T.TextureLoader().load(sheets[key],redraw)
-  material.uniforms.botany.value=sheet
-  const placement=new T.Object3D()
-  let seed=313367
-  const rand=()=>{seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
-  let count=0
-  for(let i=0;i<12000 && count<ecology.stamps;i++){
-    const x=(rand()-.5)*ground.widthUnits*.97, z=(rand()-.5)*ground.depthUnits*.97
-    const cover=ground.coverAt(x,z)
-    const grass=key==='miombo' && cover===3
-    if(!grass && cover!==1 && (cover!==2 || rand()>.35))continue
+  const rand=seededRandom(313367), root=new T.Group(), pose=new T.Object3D()
+  const plants:{position:T.Vector3;matrix:T.Matrix4;form:number;size:number;lod:number}[]=[]
+  const {width,height}=ground.data.image
+  const shade=new Uint8Array(width*height)
+  function contact(x:number,z:number,r:number){
+    const cx=(x/ground.widthUnits+.5)*width-.5, cz=(z/ground.depthUnits+.5)*height-.5
+    const radius=Math.max(.64,r*width/ground.widthUnits*.44)
+    for(let j=Math.max(0,Math.floor(cz-radius*1.3));j<=Math.min(height-1,Math.ceil(cz+radius));j++){
+      for(let i=Math.max(0,Math.floor(cx-radius));i<=Math.min(width-1,Math.ceil(cx+radius*1.6));i++){
+        const dx=(i-cx)/radius-.29,dz=(j-cz)/radius+.18
+        const weight=Math.max(0,1-dx*dx*.76-dz*dz*1.55)
+        shade[j*width+i]=Math.max(shade[j*width+i],Math.round(weight*weight*255))
+      }
+    }
+  }
+  for(let i=0;i<15000 && plants.length<ecology.stands;i++){
+    const x=(rand()-.5)*ground.widthUnits*.97,z=(rand()-.5)*ground.depthUnits*.97
+    const cover=ground.coverAt(x,z), grass=cover===3 && key==='miombo'
+    if(!grass && cover!==1 && (cover!==2 || rand()>.45))continue
     if(ground.isQuarry(x,z)||ground.roadAt(x,z)>.15)continue
     const patch=Math.sin(x*1.1+Math.sin(z*1.6))+Math.cos(z*1.3-x*.7)
-    if(patch<-.55 && rand()<.84)continue
-    const width=ecology.stampWidth*(.48+rand()*.97)*(cover===2?.56:1)
-    const slopeStep=.06
-    const dx=(ground.altitude(x+slopeStep,z)-ground.altitude(x-slopeStep,z))/(2*slopeStep)
-    const dz=(ground.altitude(x,z+slopeStep)-ground.altitude(x,z-slopeStep))/(2*slopeStep)
-    const variant=grass?3:Math.floor(rand()*(key==='miombo'?3:4))
-    placementData.set([dx,dz,variant],count*3)
-    placement.scale.set(width,width*(.85+rand()*.36),1)
-    placement.position.set(x,ground.altitude(x,z)-width*.035,z)
-    placement.updateMatrix()
-    mesh.setMatrixAt(count++,placement.matrix)
+    if(patch<-.55 && rand()<.78)continue
+    const form=grass?3:cover===2||rand()<.13?2:rand()<.51?1:0
+    const size=ecology.treeHeight*(.53+rand()*.94)*(form===2?.61:grass?.26:1)
+    const girth=size*(.86+rand()*.32)
+    pose.scale.set(girth,size,girth*(.83+rand()*.30))
+    pose.rotation.set((rand()-.5)*.10,rand()*Math.PI*2,(rand()-.5)*.09)
+    pose.position.set(x,ground.altitude(x,z),z)
+    pose.updateMatrix()
+    plants.push({position:pose.position.clone(),matrix:pose.matrix.clone(),form,size,lod:0})
+    if(!grass)contact(x,z,girth)
   }
-  mesh.count=count
-  // Billboards rotate in the shader and their deterministic positions span the plate.
-  mesh.frustumCulled=false
-  return {mesh, dispose(){sheet.dispose();geometry.dispose();mesh.dispose()}}
+  const forms=key==='miombo'?4:3
+  const levels=['stand','tree','twigs'] as const
+  const batches=Array.from({length:forms*levels.length},(_,i)=>{
+    const form=Math.floor(i/levels.length),capacity=plants.filter(p=>p.form===form).length
+    const mesh=new T.InstancedMesh(treeGeometry(key,form,levels[i%levels.length]),material,capacity)
+    mesh.count=0
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    // Visible instances are compacted below using individual crown bounds.
+    mesh.frustumCulled=false
+    root.add(mesh)
+    return mesh
+  })
+  const frustum=new T.Frustum(), transform=new T.Matrix4(), bounds=new T.Sphere()
+  const previous=new T.Matrix4().makeScale(0,0,0)
+  function update(camera:T.PerspectiveCamera,pixelHeight:number){
+    transform.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    if(previous.equals(transform)&&lastHeight===pixelHeight)return
+    previous.copy(transform)
+    lastHeight=pixelHeight
+    frustum.setFromProjectionMatrix(transform)
+    for(const mesh of batches)mesh.count=0
+    const focal=pixelHeight/(2*Math.tan(T.MathUtils.degToRad(camera.fov*.5)))
+    for(const plant of plants){
+      bounds.center.copy(plant.position)
+      bounds.center.y+=plant.size*.49
+      bounds.radius=plant.size*1.12
+      if(!frustum.intersectsSphere(bounds))continue
+      const pixels=plant.size*focal/Math.max(.15,camera.position.distanceTo(bounds.center))
+      // Hysteresis avoids alternating between twig meshes at a silhouette threshold.
+      if(pixels<(plant.form===3?3.4:2.4))continue
+      if(pixels>(plant.lod===2?34:42))plant.lod=2
+      else plant.lod=pixels>(plant.lod>=1?12:15)?1:0
+      const batch=batches[plant.form*levels.length+plant.lod]
+      batch.setMatrixAt(batch.count++,plant.matrix)
+    }
+    for(const mesh of batches)if(mesh.count){
+      mesh.instanceMatrix.clearUpdateRanges()
+      mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+      mesh.instanceMatrix.needsUpdate=true
+    }
+  }
+  let lastHeight=0
+  return {mesh:root,shade,update,dispose(){for(const batch of batches){batch.geometry.dispose();batch.dispose()}}}
 }

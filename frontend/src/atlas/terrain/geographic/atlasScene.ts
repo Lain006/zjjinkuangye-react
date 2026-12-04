@@ -66,20 +66,19 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   const camera=new T.PerspectiveCamera(42,1,.12,65)
   const screen=new T.Camera()
   const target=new T.WebGLRenderTarget(1,1,{count:2,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
-  const data=reliefMaterial(ground,false,site.pigmentScale), print=printMaterial(target), quad=new T.PlaneGeometry(2,2)
-  const canopy=reliefMaterial(ground,true,site.pigmentScale)
+  const data=reliefMaterial(ground,{pigmentScale:site.pigmentScale}), print=printMaterial(target), quad=new T.PlaneGeometry(2,2)
+  const canopy=reliefMaterial(ground,{canopy:true,pigmentScale:site.pigmentScale})
   const surface=new T.Mesh(ground.geometry,data)
   land.add(surface)
   let surveySymbols:ReturnType<typeof forestSymbols>|undefined
   let fieldPlate:ReturnType<typeof makeFieldPlate>|undefined
-  let disposed=false
   const ecology=fieldEcologies[site.ecology]
 
   function makeFieldPlate(){
-    const washes=fieldWashes(ground,site.ecology)
-    const relief=reliefMaterial(ground,false,undefined,washes,ecology.colors.works)
-    const leaves=reliefMaterial(ground,true,undefined,washes)
-    const symbols=fieldSymbols(ground,site.ecology,leaves,()=>{if(!disposed)invalidate()})
+    const leaves=reliefMaterial(ground,{botanical:true})
+    const symbols=fieldSymbols(ground,site.ecology,leaves)
+    const washes=fieldWashes(ground,site.ecology,symbols.shade)
+    const relief=reliefMaterial(ground,{fieldMap:washes,worksColor:ecology.colors.works})
     land.add(symbols.mesh)
     return {relief,leaves,symbols,dispose(){washes.dispose();relief.dispose();leaves.dispose();symbols.dispose()}}
   }
@@ -172,6 +171,7 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
     else if(wash<washTarget)wash=Math.min(washTarget,wash+dt*amount)
     else if(wash>washTarget)wash=Math.max(washTarget,wash-dt*.95)
     cameraAt()
+    if(view==='field')fieldPlate?.symbols.update(camera,height*dpr)
     for(const material of [surface.material,view==='field'&&fieldPlate?fieldPlate.leaves:canopy]){
       material.uniforms.wash.value=wash
       material.uniforms.origin.value.set(point.x,point.z)
@@ -289,7 +289,6 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
       window.removeEventListener('resize',resize)
       document.removeEventListener('visibilitychange',invalidate)
       pigment?.dispose()
-      disposed=true
       fieldPlate?.dispose()
       canopy.dispose();surveySymbols?.geometry.dispose();surveySymbols?.dispose()
       data.dispose();print.dispose();quad.dispose();target.dispose();renderer.dispose();ground.dispose()
