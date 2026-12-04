@@ -1,5 +1,6 @@
 import type { PoolClient } from 'pg'
 import { createPool, transaction } from './db.ts'
+import { topicAliases } from './topics.ts'
 
 // R6 accepted IDs. QA rows, sessions and audit snapshots are deliberately outside this import.
 const acceptedIds = [
@@ -43,7 +44,14 @@ async function insertRows(db: PoolClient, table: Table, rows: Row[]) {
 function sameDocument(left: Row, right: Row, ignoreRevision = false) {
   const ignored = new Set(['updated_at', ...(ignoreRevision ? ['revision','source_revision','ai_evidence_changed'] : [])])
   return Object.keys(left).length === Object.keys(right).length &&
-    Object.keys(left).every(key => ignored.has(key) || left[key] === right[key])
+    Object.keys(left).every(key => ignored.has(key) || left[key] === right[key] ||
+      (key === 'topic' && sameDerivedTopic(left,right)))
+}
+
+// The old API returned an effective topic even when the actual database field was NULL.
+function sameDerivedTopic(target: Row, source: Row) {
+  return target.topic === null && typeof target.category === 'string' && typeof source.topic === 'string' &&
+    target.category === source.category && topicAliases.get(target.category) === source.topic
 }
 
 // Observed on the public Render detail on 2026-12-04. The current draft keeps the route URL.
@@ -118,7 +126,7 @@ async function main() {
           await to.query('LOCK TABLE documents, atlas_course_risk, atlas_research_records, atlas_keyword_evidence, document_source_checks, document_ai_authorizations IN SHARE ROW EXCLUSIVE MODE')
         }
         await to.query("SET LOCAL TIME ZONE 'UTC'")
-        const plan: {id: string; title: unknown; state: unknown; operation: string; details?: string[]}[] = []
+        const plan: {id: string; title: unknown; state: unknown; operation: string; details?: string[]; derivedTopicPreserved?: boolean}[] = []
         const targetOnly = (await to.query<{id:string; status:string}>(
           'SELECT id,status FROM documents WHERE NOT (id=ANY($1)) ORDER BY id', [acceptedIds],
         )).rows
@@ -129,7 +137,8 @@ async function main() {
           }
           const collisions = await findCollisions(to,candidate)
           const [existing] = collisions
-          const entry = {id, title:candidate.title, state:candidate.status, operation:'unchanged', details:[] as string[]}
+          const entry = {id, title:candidate.title, state:candidate.status, operation:'unchanged', details:[] as string[],
+            ...(existing && sameDerivedTopic(existing,candidate) ? {derivedTopicPreserved:true} : {})}
           plan.push(entry)
           let reviewedSplit = false
           if (existing && (collisions.length !== 1 || !sameDocument(existing,candidate,id === 'legacy-31'))) {

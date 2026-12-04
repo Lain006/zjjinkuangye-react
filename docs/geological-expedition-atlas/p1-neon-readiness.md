@@ -1,5 +1,7 @@
 # P1 正式应用、数据库演练与发布门槛
 
+> 续验见 [P1-C 真实 Neon 验收](p1c-neon-acceptance.md)。以下内容保留此前本机演练、部署与回滚基线。
+
 ## 工程与本机入口
 
 正式远端为 `Lain006/zjjinkuangye-react`。P1 分支 `feat/atlas-p1-neon` 从已验收的 `cbd9751` 起步，位于 `D:\benkeshengxiangmu\_worktrees\zjjinkuangye-atlas-r3`。R2 研究室、R3 八处矿区、五空间发布闭环、R6 证据透镜均已进入该基线。ASSAY ATLAS、Living Earth 等旧创意实验保留在历史分支。

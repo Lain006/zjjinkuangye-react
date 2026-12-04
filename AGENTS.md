@@ -128,6 +128,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-04 P1-C 在真实 Neon Free 分支完成 004–008、原资料对账和独立业务闭环。以 `1b4028b` 为基线，保留五空间、八处矿区及证据透镜。旧主题回退的等价记录保留原字段，生产 Render 与数据库未写入。云端验收入口和备份、迁移、模型、限额证据见 [P1-C 验收](docs/geological-expedition-atlas/p1c-neon-acceptance.md)。
+
 - 2026-12-04 抚阳阶段性通过 `cbd9751`，冻结五个研究空间、八处矿区、证据透镜和已验收交互。P1 独立分支只做数据库统一、生产准备和真实业务验收。正式应用从仓库根目录 `npm start` 运行，编译产物同域提供页面与 API，数据库迁移、资料整合及 SQLite 账本导入各有显式入口。见 [P1 验收清单](docs/geological-expedition-atlas/p1-neon-readiness.md)。
 - 本机以现网只读发布快照演练升级，31 篇发布与 1 篇待核草稿通过对账，重跑 32 项一致。Neon 私有结构、备份与 staging 真实验收仍等隔离访问。正式外发仅允许本版登记授权，不沿用 27 篇课程范围授权。
 
@@ -211,11 +213,14 @@
 
 ## 10. Next Action（动态）
 
-在 [P1 本机正式预览](http://127.0.0.1:5408/) 核对业务证据；经受控环境注入 Neon 只读和独立验收连接后，按 [P1 清单](docs/geological-expedition-atlas/p1-neon-readiness.md) 完成云端独立验收。生产发布仍需抚阳批准。
+在 [P1-C Neon 验收入口](http://127.0.0.1:5418/) 人工复核已验收的五空间。验收分支控制台到期为 2026-12-05 14:02:23（UTC+7）。正式切换前仍需独立生产只读连接、Render 原生 PostgreSQL 连接检查及抚阳的发布批准。[P1-C 证据与边界](docs/geological-expedition-atlas/p1c-neon-acceptance.md)
 
 ## 11. Known Issues（动态）
 
-- A1 移动证据来自浏览器触屏模拟。印尼独立新闻稿和双文献通俗化追问的真实 Groq 复测等待免费额度恢复及对应授权。[第四站来源与模型](docs/geological-expedition-atlas/e2f.md#来源一致性收尾)
+- P1-C 本机直连 Neon 的 PostgreSQL 握手中断，云端业务使用官方 WSS 驱动通过。撤回后一次接口响应缺少预期字段，后续同一件目复核全部通过。正式运行的数据库连接链路仍待生产发布前验证。
+- 印尼新闻稿原句、双文献通俗追问已在 P1-C 免费 Groq 实测。双文献首答曾将海南电子围网误表述为资金池试点，通俗追问纠正，待正式公网验收关注证据范围。
+
+- A1 移动证据来自浏览器触屏模拟。
 
 - E2-R 当前为本机真实馆藏取证，Gemini 密钥与账户免费资格未落实。移动交互采用 Edge 触屏模拟。[模型边界](docs/geological-expedition-atlas/e2r-model.md) · [旧入口返回模糊的复现](docs/geological-expedition-atlas/e2r-diagnostics.md)。
 - E1 使用 Edge 桌面与模拟触屏验证。实体手机上的触感、字体和帧率仍待复核。[E1 实测](docs/geological-expedition-atlas/e1.md)。此前五空间验收中原收藏室墙图曾超时，单项复跑两次通过。
