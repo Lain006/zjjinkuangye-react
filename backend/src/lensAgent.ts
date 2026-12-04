@@ -1,6 +1,5 @@
-import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync, readFileSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { readFileSync } from 'node:fs'
+import type { ReserveLensCall } from './lensUsage.ts'
 import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { Pool } from 'pg'
@@ -79,33 +78,7 @@ export function validateAnswer(raw:unknown, packet:Packet) {
   return {reason:'verified',claims}
 }
 
-export function reserve(path:string,client:string,limit:number,now=Date.now()) {
-  mkdirSync(dirname(path),{recursive:true})
-  const db = new DatabaseSync(path)
-  try {
-    db.exec('PRAGMA busy_timeout=1500; CREATE TABLE IF NOT EXISTS calls(id INTEGER PRIMARY KEY, day TEXT, client TEXT, started INTEGER, active INTEGER); BEGIN IMMEDIATE')
-    const day = new Date(now).toISOString().slice(0,10)
-    db.prepare('DELETE FROM calls WHERE started < ?').run(now-172800000)
-    const row = db.prepare('SELECT COUNT(*) FILTER(WHERE day=?) AS daily, COUNT(*) FILTER(WHERE client=? AND started>?) AS recent, COUNT(*) FILTER(WHERE active=1 AND started>?) AS busy FROM calls').get(day,client,now-60000,now-35000)!
-    const reason = Number(row.daily)>=limit?'site-quota':Number(row.recent)>=6?'user-rate':Number(row.busy)>=2?'busy':null
-    if(reason) return {reason}
-    db.exec('CREATE TABLE IF NOT EXISTS usage(id INTEGER PRIMARY KEY, model TEXT, input INTEGER, output INTEGER, total INTEGER)')
-    const {lastInsertRowid:id}=db.prepare('INSERT INTO calls(id,day,client,started,active) VALUES(1+MAX(COALESCE((SELECT MAX(id) FROM calls),0),COALESCE((SELECT MAX(id) FROM usage),0)),?,?,?,1)').run(day,client,now)
-    db.exec('COMMIT')
-    return {release:(usage?:{model:string;input:number;output:number;total:number})=>{
-      const conn=new DatabaseSync(path)
-      try {
-        conn.exec('PRAGMA busy_timeout=1500; BEGIN IMMEDIATE')
-        conn.prepare('UPDATE calls SET active=0 WHERE id=?').run(id)
-        if(usage)conn.prepare('INSERT INTO usage VALUES(?,?,?,?,?)').run(id,usage.model,usage.input,usage.output,usage.total)
-        conn.exec('COMMIT')
-      } finally {conn.close()}
-    }}
-
-  } finally {db.close()}
-}
-
-export async function generate(data:Investigation, allowed: Set<string>, client:string, signal:AbortSignal, transport=fetch, historical:ReadonlySet<string> = new Set(), scopedDocument?:string) {
+export async function generate(reserve: ReserveLensCall, data:Investigation, allowed: Set<string>, client:string, signal:AbortSignal, transport: (url: string, init: RequestInit) => Promise<Response | null> = fetch, historical:ReadonlySet<string> = new Set(), scopedDocument?:string) {
   const {reason,model,provider}=modelStatus()
   if(reason!=='ready') return {reason}
   // Ordinary questions are authorized by consent. Reject obvious private material even when pasted by mistake.
@@ -115,9 +88,9 @@ export async function generate(data:Investigation, allowed: Set<string>, client:
   const packet=evidencePacket(data,allowed,historical)
   if(!packet.length) return {reason:evidencePacket({...data,question:''},allowed,historical).length?'insufficient':'no-authorized-evidence'}
   const limit=Number(process.env.LENS_DAILY_LIMIT??20)
-  if(!Number.isSafeInteger(limit)||limit<1) return {reason:'site-quota'}
+  if(!Number.isSafeInteger(limit)||limit<1 || limit>20) return {reason:'site-quota'}
   signal.throwIfAborted()
-  const slot=reserve(resolve(process.env.LENS_USAGE_FILE??'.local/lens/usage.sqlite'),createHash('sha256').update(client).digest('hex'),limit)
+  const slot=await reserve(createHash('sha256').update(client).digest('hex'),limit)
   if(!slot.release) return {reason:slot.reason}
   const deadline=AbortSignal.any([signal,AbortSignal.timeout(25000)])
   let usage
@@ -155,7 +128,9 @@ export async function generate(data:Investigation, allowed: Set<string>, client:
       systemInstruction:{parts:[{text:instruction}]},contents:[{role:'user',parts:[{text:evidence}]}],
       generationConfig:{maxOutputTokens:3000,responseMimeType:'application/json',responseJsonSchema:schema}
     }
+    deadline.throwIfAborted()
     const response=await transport(url,{method:'POST',redirect:'error',signal:deadline,headers,body:JSON.stringify(payload)})
+    if (!response) return {reason:'no-authorized-evidence'}
     const body=await response.json()
     if(!response.ok) {
       const message=String(body.error?.message)
@@ -211,5 +186,5 @@ export async function generate(data:Investigation, allowed: Set<string>, client:
     return {...validateAnswer(raw,packet),model}
   } catch {
     return {reason:deadline.reason?.name==='TimeoutError'?'timeout':signal.aborted?'cancelled':'service-unavailable'}
-  } finally {slot.release(usage)}
+  } finally {await slot.release(usage)}
 }

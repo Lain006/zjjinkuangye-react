@@ -22,15 +22,20 @@ if (!env.success) {
 
 const settings = env.data
 const production = settings.NODE_ENV === 'production'
-const pool = createPool(settings.DATABASE_URL)
 const directory = fileURLToPath(new URL('../../frontend/dist/', import.meta.url))
+const hasBuild = existsSync(new URL('../../frontend/dist/index.html', import.meta.url))
+if (production && (!hasBuild || !settings.PUBLIC_ORIGIN?.startsWith('https://'))) {
+  console.error('Production requires the frontend build and an HTTPS PUBLIC_ORIGIN.')
+  process.exit(1)
+}
+const pool = createPool(settings.DATABASE_URL)
 const app = createApp({
   pool,
   adminPassword: settings.ADMIN_PASSWORD,
   publicOrigin: settings.PUBLIC_ORIGIN,
   secureCookies: production,
   trustProxy: settings.TRUST_PROXY ?? (production ? 1 : 0),
-  staticDirectory: existsSync(new URL('../../frontend/dist/index.html', import.meta.url)) ? directory : undefined,
+  staticDirectory: hasBuild ? directory : undefined,
 })
 
 const host = settings.HOST ?? (production ? '0.0.0.0' : '127.0.0.1')

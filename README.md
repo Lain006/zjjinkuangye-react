@@ -21,12 +21,15 @@ npm ci
 docker compose up -d db
 $env:DATABASE_URL = 'postgresql://zj_course@127.0.0.1:55432/zj_course'
 $env:ADMIN_PASSWORD = Read-Host '设置本地维护员口令（至少 12 字符）' -MaskInput
+# 仅初始化新建的本机演示库
 npm run migrate
 npm run seed
-npm run dev
+
+npm run build
+npm start
 ```
 
-访问 [本地 React](http://localhost:5173/)、[维护后台](http://localhost:5173/admin) 和 [本地 JSON API](http://localhost:3001/api/v1/documents)。已有本地 PostgreSQL 时，直接设置对应的 `DATABASE_URL`。生产构建使用 `npm run build` 和 `npm start`，首页与 Node API 同在 3001 端口。
+全站使用同一入口 [本机应用](http://127.0.0.1:3001/)，[档案编目室](http://127.0.0.1:3001/registry) 和 [JSON API](http://127.0.0.1:3001/api/v1/documents) 共享同一 Express 与 PostgreSQL。日常编辑可用 `npm run dev` 开启 Vite 热更新。正式验收和生产接入见 [P1 清单](docs/geological-expedition-atlas/p1-neon-readiness.md)。
 
 ```powershell
 npm run typecheck

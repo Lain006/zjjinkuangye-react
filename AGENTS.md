@@ -31,9 +31,9 @@
 
 ## 1. Project Identity
 
-- 业务代码的唯一开发目标为 `D:\benkeshengxiangmu\zjjinkuangye-react`。第三方参考源码、预览运行文件和交互录屏位于独立目录 `D:\benkeshengxiangmu\_references\geological-expedition-atlas`。
+- 正式仓库的本机主工作树为 `D:\benkeshengxiangmu\zjjinkuangye-react`。第三方参考源码、预览运行文件和交互录屏位于独立目录 `D:\benkeshengxiangmu\_references\geological-expedition-atlas`。
 - Git 远端：`https://github.com/Lain006/zjjinkuangye-react.git`（唯一）
-- 地质勘探图鉴开发分支：`feat/geological-expedition-atlas`，工作树 `D:/benkeshengxiangmu/_worktrees/zjjinkuangye-geological-expedition-atlas`。
+- 正式 P1 验收分支为 `feat/atlas-p1-neon`，工作树 `D:/benkeshengxiangmu/_worktrees/zjjinkuangye-atlas-r3`，基线 `cbd9751`。早期图鉴与实验工作树仅供历史对照。
 - 技术栈（不可替换）：React 19.2 + TypeScript 5.9 + Vite 7 + React Router 7 + Motion 12 + Radix Dialog + TanStack Table / Express 5 + pg + Zod / Node.js 24（`>=24 <25`）+ npm workspaces / PostgreSQL 17（Neon，新加坡）
 - 生产：前端与 API 同域 `https://zjjinkuangye-react.onrender.com/`（Render Free 新加坡）；公开只读接口 `/api/v1/documents`、`/api/v1/analytics`
 - 目录：`frontend/` 前端；`backend/` Express、迁移、课程数据集；`tests/` Playwright；`docs/` 交付与验证文档
@@ -66,7 +66,7 @@
 
 1. **技术栈**：React 前端 + Node.js 后端 + 真实 PostgreSQL；不得退化为纯前端/假数据项目。
 2. **真实数据**：不得用 Mock 取代后端；不得伪造记录、出处、统计或交互结果。
-3. **生产边界**：未经用户明确授权，不得修改 Neon 生产库、不得推送 `main`、不得触发 Render 部署；本地开发只用隔离的本地 PostgreSQL。
+3. **生产边界**：未经用户明确授权，不得修改 Neon 生产库、不得推送 `main`、不得触发 Render 部署；本地开发与自动化回归使用隔离本机 PostgreSQL。P1 允许按清单只读核对生产，并在独立 Neon `atlas-v2-staging` 执行验收。
 4. **Vue 只读**：`D:\benkeshengxiangmu\zjjinkuangye-github` 与 `D:\benkeshengxiangmu\zjjinkuangye` 均为只读参考，禁止写入、提交、reset、clean。
 5. **Git 安全**：禁止 `reset --hard`、`clean -fd`、force push；工作区若有无关改动必须保留。
 6. **业务不可回退**：检索（关键词/地区/主题/来源类型/日期/分页）、深链接与 URL 参数、详情出处与证据定位、分析下钻、管理端登录、采集、批量导入、草稿、发布、归档、审计、会话鉴权都必须保留。
@@ -127,6 +127,9 @@
 - **悬停语义表**（详见 `DESIGN.md`）：文献=切开露层；导航=地层沉积定位；地球图钉=垂线落点+读数；图表=扫描游标+格值；按钮=压印/推进；标签=吸附对齐。
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
+
+- 2026-12-04 抚阳阶段性通过 `cbd9751`，冻结五个研究空间、八处矿区、证据透镜和已验收交互。P1 独立分支只做数据库统一、生产准备和真实业务验收。正式应用从仓库根目录 `npm start` 运行，编译产物同域提供页面与 API，数据库迁移、资料整合及 SQLite 账本导入各有显式入口。见 [P1 验收清单](docs/geological-expedition-atlas/p1-neon-readiness.md)。
+- 本机以现网只读发布快照演练升级，31 篇发布与 1 篇待核草稿通过对账，重跑 32 项一致。Neon 私有结构、备份与 staging 真实验收仍等隔离访问。正式外发仅允许本版登记授权，不沿用 27 篇课程范围授权。
 
 - 2026-12-04 R6 沿 `checkpoint/atlas-r5-lens-scope@ca1c00a` 修复镜口完整半径限位与纸页重排。证据透镜接受口语检索和文献上下文，矿区档案共用已核地图资料并独立于正式馆藏。模型只读取当前版本已授权原段，有证据先答、缺项单独提示。见 [R6 实测与复现](docs/geological-expedition-atlas/r6-lens-reliability.md)。
 - 2026-12-04 R5 沿 `checkpoint/atlas-r4-lens@dfff62d` 收敛证据透镜。入口直接提问，先给有引用的研究结论，点引文才打开黄铜透镜。追问按 published 文献、段号和版次校验，模型不可用时返回真实相关馆藏。全球总图去掉两处叠加大标题，保留八处矿区与已验收研究空间。见 [R5 验收](docs/geological-expedition-atlas/r5-lens-scope.md)。
@@ -208,11 +211,11 @@
 
 ## 10. Next Action（动态）
 
-停在 [R6 证据透镜](http://127.0.0.1:5411/copilot)，等待抚阳人工验收。全站生产数据库统一接入已有 [接入清单](docs/geological-expedition-atlas/r5-production-readiness.md)，正式执行等明确授权。
+在 [P1 本机正式预览](http://127.0.0.1:5408/) 核对业务证据；经受控环境注入 Neon 只读和独立验收连接后，按 [P1 清单](docs/geological-expedition-atlas/p1-neon-readiness.md) 完成云端独立验收。生产发布仍需抚阳批准。
 
 ## 11. Known Issues（动态）
 
-- A1 移动证据来自浏览器触屏模拟。第四站新增印尼新闻稿的真实模型复测等待额度恢复，独立列为待验证项。[第四站来源与模型](docs/geological-expedition-atlas/e2f.md#来源一致性收尾)
+- A1 移动证据来自浏览器触屏模拟。印尼独立新闻稿和双文献通俗化追问的真实 Groq 复测等待免费额度恢复及对应授权。[第四站来源与模型](docs/geological-expedition-atlas/e2f.md#来源一致性收尾)
 
 - E2-R 当前为本机真实馆藏取证，Gemini 密钥与账户免费资格未落实。移动交互采用 Edge 触屏模拟。[模型边界](docs/geological-expedition-atlas/e2r-model.md) · [旧入口返回模糊的复现](docs/geological-expedition-atlas/e2r-diagnostics.md)。
 - E1 使用 Edge 桌面与模拟触屏验证。实体手机上的触感、字体和帧率仍待复核。[E1 实测](docs/geological-expedition-atlas/e1.md)。此前五空间验收中原收藏室墙图曾超时，单项复跑两次通过。

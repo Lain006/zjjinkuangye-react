@@ -1,5 +1,7 @@
 # 免费部署与数据库演示
 
+> 本文保留既有 V1 公网发布记录。Atlas 的正式启动、显式迁移、Neon 验收及回滚步骤见 [P1 清单](geological-expedition-atlas/p1-neon-readiness.md)。
+
 ## 当前生产服务
 
 | 项目 | 当前值 |

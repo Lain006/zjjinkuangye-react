@@ -4,7 +4,7 @@ services:
     runtime: docker
     region: singapore
     plan: free
-    healthCheckPath: /api/v1/livez
+    healthCheckPath: /api/v1/health
     envVars:
       - key: DATABASE_URL
         sync: false
@@ -12,3 +12,9 @@ services:
         sync: false
       - key: PUBLIC_ORIGIN
         sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GROQ_FREE_VERIFIED_ON
+        sync: false
+      - key: GROQ_MODEL
+        value: openai/gpt-oss-120b

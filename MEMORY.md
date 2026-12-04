@@ -1,5 +1,7 @@
 # 项目记忆
 
+- 2026-12-04 P1 从已阶段性验收的 `cbd9751` 开始，冻结美术和功能。Express 同域正式启动与迁移、导入分离。PostgreSQL 持久账本保持 UTC 日 20 次及原有防滥用约束。以公网 31 篇的只读快照在本机演练，印尼路线图原行撤回为待核草稿，ESDM 新闻稿独立发布。目标内容冲突留档，排除历史 QA 归档、审计和会话。27 份历史授权为课程范围，正式模型只可外发本版独立批准摘录。Neon 私有连接、备份及 staging 验收仍待配置；Groq 配额未增加。见 [P1 交付清单](docs/geological-expedition-atlas/p1-neon-readiness.md)。
+
 - 2026-12-04 R6 纸面拖镜复现发现中心限位只留半径的一部分，手动状态使纸面缩短后的限位失效。按实际纸面重算完整镜口边界，注纸间距独立于手动位置。口语召回复用馆藏字段与八处现有档案，地图档案未经模型许可仅站内读取。多轮引用传 ID、段号和版次，服务器复核授权与原句。按 [R6 报告](docs/geological-expedition-atlas/r6-lens-reliability.md) 进入人工验收。
 - 2026-12-04 R5 的正式证据透镜只承载馆藏 AI 问答及结论核证。先看结论，点引用进入黄铜镜，追问绑定当前文献、段号和版次。模型失败回到本次相关公开材料。历史校读和对读可从 `checkpoint/atlas-r4-lens@dfff62d` 复原。全站接生产库前需明确分离启动期数据写入和模型用量的临时 SQLite，按发表版本复核 AI 外发许可。[R5 验收](docs/geological-expedition-atlas/r5-lens-scope.md) · [接入清单](docs/geological-expedition-atlas/r5-production-readiness.md)
 - 2026-12-04 R4 只精修证据透镜。原整合版 `445572e` 仍可从 `checkpoint/atlas-map-r3` 复原。件目在纸外按需展开，原句引据在段内留位，两份排字使用相同几何以保留 1.85× 对位。窄屏须实点引据按钮，避免镜面拦截。带边注去馆藏正文时，回程地址保留展开意图，文献、段号与摘录仍按本次馆藏复验。真实回答的引文可定位，结论的因果和适用范围仍须对照原句判断。[R4 验收与限制](docs/geological-expedition-atlas/r4-lens.md)

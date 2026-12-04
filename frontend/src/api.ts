@@ -64,7 +64,7 @@ class ApiError extends Error {
   }
 }
 
-const apiBase = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '')
+const apiBase = import.meta.env.DEV ? (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '') : ''
 
 const publicationEvents = typeof BroadcastChannel === 'function' ? new BroadcastChannel('zijin-publication') : null
 const publicationKey = 'zijin-publication-change'

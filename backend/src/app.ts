@@ -1,4 +1,5 @@
 import { transaction } from './db.ts'
+import { reserveLensCall } from './lensUsage.ts'
 import { scopeEvidence, scopedIds } from './lensRetrieval.ts'
 import { generate, modelStatus, research } from './lensAgent.ts'
 import { randomUUID } from 'node:crypto'
@@ -93,8 +94,9 @@ export function createApp(options: AppOptions) {
   api.get('/livez', (_request, response) => response.json({ status: 'ok' }))
   api.get('/health', async (_request, response) => {
     try {
-      const result = await pool.query('SELECT 1 FROM schema_migrations LIMIT 1')
+      const result = await pool.query('SELECT 1 FROM schema_migrations WHERE filename = $1', ['008_lens_usage.sql'])
       if (!result.rowCount) throw new Error('No migration has been applied')
+      await pool.query('SELECT id FROM lens_calls LIMIT 0')
     } catch {
       throw new ApiError(503, 'SERVICE_UNAVAILABLE', '资料服务正在准备中，请稍后重试。')
     }
@@ -133,26 +135,38 @@ export function createApp(options: AppOptions) {
       if(!res.destroyed)res.json({reason:signal.reason?.name==='TimeoutError'?'timeout':'retrieval-failed'})
       return
     }
-    // Catalogue retrieval may span multiple queries. Recheck versions under shared locks through
-    // dispatch, then release the locks while the remote service generates its answer.
-    const {answer,versions} = await transaction(pool,async client => {
-      const ids = data.documents.map(doc => doc.id)
-      await client.query('SELECT id FROM documents WHERE id=ANY($1) ORDER BY id FOR SHARE',[ids])
-      const meta = await registryMetadata(client,ids)
-      const eligible = new Set(data.documents.filter(doc => meta.some(row => row.id === doc.id &&
-        row.revision === doc.revision && row.aiState === 'excerpt-only')).map(doc => doc.id))
-      const historical = new Set(meta.filter(row => eligible.has(row.id) && row.authorization?.includesReviewedIndex).map(row => row.id))
-      const versions = new Map(meta.filter(row=>eligible.has(row.id)).map(row=>[row.id,row.revision]))
-      return {versions,answer:generate(data,eligible,req.ip??'unknown',signal,options.modelTransport,historical,scope.doc)}
-    })
-    const result = await answer
-    if(res.destroyed) return
-    if(result.reason === 'verified') {
-      const latest = await registryMetadata(pool,[...versions.keys()])
-      if(latest.length !== versions.size || latest.some(row=>row.revision!==versions.get(row.id) || row.aiState!=='excerpt-only')) {
-        res.json({reason:'no-authorized-evidence'})
-        return
-      }
+    const currentEvidence = (row: Awaited<ReturnType<typeof registryMetadata>>[number]) =>
+      row.aiState === 'excerpt-only' && (!secure || !row.authorization?.includesReviewedIndex)
+    const meta = await registryMetadata(pool,data.documents.map(doc => doc.id))
+    const versions = new Map(meta.filter(row => currentEvidence(row) &&
+      data.documents.some(doc => doc.id === row.id && doc.revision === row.revision)).map(row => [row.id,row.revision]))
+    const historical = new Set(meta.filter(row => versions.has(row.id) && row.authorization?.includesReviewedIndex).map(row => row.id))
+    const ids = [...versions.keys()]
+    const stillEligible = (rows: typeof meta) => rows.length === ids.length &&
+      rows.every(row => currentEvidence(row) && row.revision === versions.get(row.id))
+    // Recheck through dispatch after the independent quota transaction commits.
+    const guardedTransport = async (url: string, init: RequestInit) => {
+      const {pending} = await transaction(pool, async client => {
+        await client.query('SELECT id FROM documents WHERE id=ANY($1) ORDER BY id FOR SHARE',[ids])
+        if (!stillEligible(await registryMetadata(client,ids))) return {pending:null}
+        signal.throwIfAborted()
+        // Attach rejection handling immediately while the row locks are released.
+        const pending = (options.modelTransport ?? fetch)(url,init).then(
+          response => ({response}), error => ({error}),
+        )
+        return {pending}
+      })
+      const outcome = await pending
+      if (!outcome) return null
+      if ('error' in outcome) throw outcome.error
+      return outcome.response
+    }
+    const result = await generate((client,limit) => reserveLensCall(pool,client,limit),
+      data,new Set(ids),req.ip??'unknown',signal,guardedTransport,historical,scope.doc)
+    if (res.destroyed) return
+    if (result.reason === 'verified' && !stillEligible(await registryMetadata(pool,ids))) {
+      res.json({reason:'no-authorized-evidence'})
+      return
     }
     res.json(result)
   })
@@ -297,7 +311,7 @@ export function createApp(options: AppOptions) {
       for(const key of keys)if(typeof req.query[key]==='string')params.set(key,req.query[key])
       res.redirect(302,(integrated?'/reference/evidence-lens/':'/research')+'?'+params)
     })
-    app.get('/admin',(req,res)=>res.redirect(302,'/registry'+new URL(req.originalUrl,'http://localhost').search))
+    app.get('/admin',(req,res)=>res.redirect(302,'/registry'+req.originalUrl.slice(req.path.length)))
     app.get(['/registry','/reference/registry/'], (_req,res)=>res.sendFile(join(staticDirectory,'reference/registry/index.html')))
     app.get('/reference/evidence-lens/', (_req,res)=>res.sendFile(join(staticDirectory,'reference/evidence-lens/index.html')))
     app.get('/{*path}', (request, response, next) => {

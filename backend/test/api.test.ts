@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
-import { mkdtemp } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import type { Server } from 'node:http'
 import test from 'node:test'
 import { createApp } from '../src/app.ts'
@@ -11,6 +8,7 @@ import { backfillEvidence } from '../src/documents.ts'
 import { createPool } from '../src/db.ts'
 import { sources } from '../src/intake.ts'
 import { migrate } from '../src/migrate.ts'
+import { reserveLensCall } from '../src/lensUsage.ts'
 import type { Document } from '../src/model.ts'
 import { seed } from '../src/seed.ts'
 
@@ -46,7 +44,7 @@ test('PostgreSQL-backed publication, collection, visibility, audit and session l
   try {
     await controlPool.query(`CREATE SCHEMA ${schema}`)
     assert.deepEqual(await migrate(pool), ['001_initial.sql', '002_document_editorial.sql',
-      '003_evidence_source_url.sql', '004_atlas_course_risk.sql', '005_research_index.sql', '006_registry.sql', '007_registry_publication.sql'])
+      '003_evidence_source_url.sql', '004_atlas_course_risk.sql', '005_research_index.sql', '006_registry.sql', '007_registry_publication.sql','008_lens_usage.sql'])
     assert.deepEqual(await migrate(pool), [])
     const seeds = [{ ...sample, legacyId: 1, status: 'published' },
       { ...sample, sourceUrl: 'https://example.com/legacy', legacyId: 2 }]
@@ -275,7 +273,6 @@ test('Registry gates the live provider payload, all public readers and stale adm
   const testEnv = {
     LENS_PROVIDER:'groq', GROQ_API_KEY:randomUUID(), GROQ_MODEL:'openai/gpt-oss-120b',
     GROQ_FREE_VERIFIED_ON:new Date().toISOString().slice(0,10),
-    LENS_USAGE_FILE:join(await mkdtemp(join(tmpdir(),'registry-model-')),'quota.sqlite'),
     LENS_DAILY_LIMIT:'3',
   }
   const previous = Object.fromEntries(Object.keys(testEnv).map(key=>[key,process.env[key]]))
@@ -394,5 +391,42 @@ test('Registry gates the live provider payload, all public readers and stale adm
       if(value===undefined) delete process.env[key]
       else process.env[key]=value
     }
+  }
+})
+
+
+test('PostgreSQL ledger shares concurrency, site quota and rate limits across connections', {
+  skip: !databaseUrl && 'Requires isolated PostgreSQL',
+}, async () => {
+  assert.ok(databaseUrl)
+  const url = new URL(databaseUrl)
+  const schema = 'quota_' + randomUUID().replaceAll('-','')
+  const control = createPool(url.href)
+  url.searchParams.set('options','-c search_path='+schema)
+  const first = createPool(url.href)
+  const second = createPool(url.href)
+  try {
+    await control.query('CREATE SCHEMA '+schema)
+    await migrate(first)
+    const hash = (n: number) => n.toString(16).padStart(64,'0')
+    const simultaneous = await Promise.all(Array.from({length:3}, (_, i) =>
+      reserveLensCall(i % 2 ? first : second, hash(i), 20)))
+    assert.equal(simultaneous.filter(slot => slot.reason === 'busy').length,1)
+    for (const slot of simultaneous) await slot.release?.({model:'fixture',input:4,output:5,total:9})
+    await first.end()
+    assert.equal((await reserveLensCall(second,hash(3),2)).reason,'site-quota')
+    for (let i=0;i<6;i++) {
+      const slot = await reserveLensCall(second,hash(4),20)
+      assert.ok(slot.release)
+      await slot.release()
+    }
+    assert.equal((await reserveLensCall(second,hash(4),20)).reason,'user-rate')
+    assert.equal((await reserveLensCall(second,hash(5),21)).reason,'site-quota')
+    assert.equal((await second.query('SELECT sum(total_tokens)::int AS tokens FROM lens_calls')).rows[0].tokens,18)
+  } finally {
+    if (!first.ended) await first.end()
+    await second.end()
+    await control.query('DROP SCHEMA '+schema+' CASCADE')
+    await control.end()
   }
 })

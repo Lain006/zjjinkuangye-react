@@ -1,15 +1,13 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
-import { spawnSync } from 'node:child_process'
-import { reserve, generate, evidencePacket, validateAnswer } from '../src/lensAgent.ts'
+import { generate as generateWithLedger, evidencePacket, validateAnswer } from '../src/lensAgent.ts'
 import { scopeEvidence } from '../src/lensRetrieval.ts'
 import type { Investigation } from '../src/lensTypes.ts'
 
-const directory=mkdtempSync(join(tmpdir(),'lens-faults-'))
+const generate = (...args: Parameters<typeof generateWithLedger> extends [unknown, ...infer Rest] ? Rest : never) =>
+  generateWithLedger(async () => ({release: async () => {}}), ...args)
+
 const source={id:'published',title:'夹具',sourceName:'测试机构',sourceUrl:'https://example.org',publishDate:'2026-01-01',topic:'测试',matchedTerms:['研究'],catalogueTerms:[],catalogued:[],passages:[
   {id:'published:p1',text:'仅供故障注入的测试原句。',kind:'source-excerpt' as const,locator:'第1段',sourceUrl:'https://example.org',matchedTerms:['研究']}]}
 const data:Investigation={question:'测试研究问题',terms:['研究'],mode:'lookup',documents:[source,{...source,id:'excluded',title:'不得外发'}],comparison:[],sharedDocumentIds:[],gaps:[]}
@@ -50,25 +48,11 @@ test('多文献追问只保留匹配当前版次的原段，随后仍受外发�
   assert.deepEqual(evidencePacket(scoped,new Set([source.id])).map(p=>p.passage),[origin.passage])
 })
 
-test('站点额度跨进程；同时约束频率与并发',()=>{
-  const db=join(directory,'quota.sqlite')
-  const first=reserve(db,'a',5)
-  const second=reserve(db,'b',5)
-  assert.equal(reserve(db,'c',5).reason,'busy')
-  first.release!();second.release!()
-  for(let i=0;i<5;i++)reserve(db,'a',15).release!()
-  assert.equal(reserve(db,'a',15).reason,'user-rate')
-  const module=new URL('../src/lensAgent.ts',import.meta.url).href
-  const check=spawnSync(process.execPath,['--input-type=module','-e',`import {reserve} from ${JSON.stringify(module)};console.log(reserve(process.argv[1],'other',7).reason)`,db],{encoding:'utf8'})
-  assert.equal(check.stdout.trim(),'site-quota')
-})
-
 test('故障注入 · 同一生成入口仅使用注入的传输函数',async()=>{
   process.env.LENS_PROVIDER='gemini'
   process.env.GEMINI_API_KEY=randomUUID()
   process.env.GEMINI_FREE_VERIFIED_ON=new Date().toISOString().slice(0,10)
-  process.env.LENS_DAILY_LIMIT='30'
-  process.env.LENS_USAGE_FILE=join(directory,'transport.sqlite')
+  process.env.LENS_DAILY_LIMIT='20'
   for(const [status,message,expected] of [[429,'limit','provider-quota'],[400,'User location is not supported','region-restricted'],[503,'down','service-unavailable'],[403,'denied','model-unavailable']] as const){
     const value=await generate(data,new Set([source.id]),randomUUID(),new AbortController().signal,async()=>Response.json({error:{message}},{status}))
     assert.equal(value.reason,expected)
@@ -91,7 +75,6 @@ test('Groq 双候选使用相同证据校验，额度或模型拒绝后停止',a
   process.env.LENS_PROVIDER='groq'
   process.env.GROQ_API_KEY=randomUUID()
   process.env.GROQ_FREE_VERIFIED_ON=new Date().toISOString().slice(0,10)
-  process.env.LENS_USAGE_FILE=join(directory,'groq.sqlite')
   for(const model of ['qwen/qwen3.8-27b','openai/gpt-oss-120b']){
     process.env.GROQ_MODEL=model
     const result=await generate(data,new Set([source.id]),randomUUID(),new AbortController().signal,async(url,init)=>{
