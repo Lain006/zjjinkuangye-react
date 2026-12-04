@@ -109,8 +109,9 @@ def build(slug, cache, out):
             target.unlink()
         if not target.exists():
             os.link(cache / name, target)
+    quarry_args = [arg for way in site.get('quarries', []) for arg in ('--quarry', str(way))]
     subprocess.run([sys.executable, str(TOOLS / 'prepare.py'), str(raw), str(out), '--slug', slug,
-                    '--bounds', *map(str, site['bounds']), '--roads-only', '--no-world',
+                    '--bounds', *map(str, site['bounds']), *(quarry_args or ['--roads-only']), '--no-world',
                     '--pixels', str(site.get('pixels', 320))], check=True)
     metadata = out / f'{slug}-metadata.json'
     payload = json.loads(metadata.read_text(encoding='utf-8'))

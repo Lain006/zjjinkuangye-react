@@ -1,0 +1,41 @@
+{
+  "bounds": [
+    121.054,
+    -30.402,
+    121.124,
+    -30.342
+  ],
+  "pixels": 320,
+  "heightMeters": [
+    355,
+    488
+  ],
+  "coverPixelCounts": {
+    "1": 56778,
+    "2": 25174,
+    "3": 10655,
+    "5": 38,
+    "6": 9607,
+    "8": 148
+  },
+  "horizontalKm": 6.715,
+  "verticalKm": 6.672,
+  "roadWaysRead": 17,
+  "quarryWayIds": [
+    "1091390288"
+  ],
+  "waterwayWaysRead": 0,
+  "inputSha256": {
+    "source-heights.npy": "8da29f7e21b3ba09dbae5b90a257450ea62c9fa4efe45cdf0670c09a54587896",
+    "source-cover.npy": "881eb19dfa687fb8aed0beba492bd7a8f88df2331085224fd2041c86eb92d48f",
+    "roads.osm": "719bc2a197460b8a6dfa3c53cc335063fb444ad0e7fde0b175ff9c17d66dc9a6",
+    "land.json": "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
+  },
+  "sampling": "Original COG tiles intersecting the map window, extracted from source; source-heights.npy and source-cover.npy hashes describe sampled source grids.",
+  "inputSources": {
+    "source-heights.npy": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_S31_00_E121_00_DEM/Copernicus_DSM_COG_10_S31_00_E121_00_DEM.tif",
+    "source-cover.npy": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_S33E120_Map.tif",
+    "roads.osm": "https://api.openstreetmap.org/api/0.6/map?bbox=121.054,-30.402,121.124,-30.342",
+    "land.json": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson"
+  }
+}

@@ -24,6 +24,7 @@ float line(float x,float w){
 interface ReliefOptions {
   canopy?:boolean
   pigmentScale?:readonly [number,number,number]
+  fieldPlate?:boolean
   fieldMap?:THREE.DataTexture
   worksColor?:string
   botanical?:boolean
@@ -33,12 +34,13 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
   const {botanical=false,canopy=botanical,pigmentScale=[1,1,1],fieldMap,worksColor}=options
   return new THREE.ShaderMaterial({
     glslVersion:THREE.GLSL3,
-    defines:botanical ? {BOTANICAL:1} : fieldMap ? {FIELD_PLATE:1} : {},
+    defines:botanical ? {BOTANICAL:1} : (fieldMap || options.fieldPlate) ? {FIELD_PLATE:1} : {},
     vertexColors:botanical,
     uniforms:{
       surfaceMap:{value:ground.data}, geography:{value:ground.geography}, gridSize:{value:new THREE.Vector2(ground.widthUnits,ground.depthUnits)},
-      fieldMap:{value:fieldMap},
+      fieldMap:{value:fieldMap}, surveyInk:{value:0},contourHeight:{value:new THREE.Vector2()},
       worksColor:{value:new THREE.Color(worksColor ?? '#aca18b').convertLinearToSRGB()},
+      waterColor:{value:new THREE.Color()},
       pigmentScale:{value:new THREE.Vector3(...pigmentScale)},
       wash:{value:0}, origin:{value:new THREE.Vector2()}, selection:{value:0},
       pixels:{value:ground.data.image.width}, canopy:{value:canopy?1:0}, selectedQuarry:{value:0},
@@ -75,10 +77,11 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
       uniform sampler2D surfaceMap,geography;
       uniform vec2 gridSize,origin;
       uniform vec3 pigmentScale;
-      uniform float wash,selection,pixels,canopy,selectedQuarry;
+      uniform float wash,selection,pixels,canopy,selectedQuarry,surveyInk;
       #ifdef FIELD_PLATE
         uniform sampler2D fieldMap;
-        uniform vec3 worksColor;
+        uniform vec3 worksColor,waterColor;
+        uniform vec2 contourHeight;
       #endif
       #ifdef BOTANICAL
         in vec3 leafPigment;
@@ -118,7 +121,7 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
         vec2 p=surface.xz;
         vec2 uv=p/gridSize+.5;
         float cover=coverClass(uv);
-        vec2 layer=texture(geography,uv).rg;
+        vec3 layer=texture(geography,uv).rgb;
         float road=layer.r;
         vec3 normal=normalize(slope);
         float light=clamp(dot(normal,normalize(vec3(-.66,.67,.31)))*.48+.64,.20,1.);
@@ -127,6 +130,12 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
         float heightT=clamp(surface.y/3.0,0.,1.);
         float opacity=smoothstep(0.,.20,min(min(uv.x,1.-uv.x),min(uv.y,1.-uv.y))+(field-.5)*.045);
         float lines=line(surface.y/.175+field*.09,.028)*.25;
+        #ifdef FIELD_PLATE
+        if(surveyInk>0.){
+          float band=surface.y*contourHeight.x+contourHeight.y;
+          lines=mix(lines,line(band,.025)*.28+line(band/5.,.009)*.15,surveyInk);
+        }
+        #endif
         float strokes=line(dot(p,vec2(9.4,15.9))+field*1.7+normal.x*(p.x*.2),.048);
         float crossInk=line(dot(p,vec2(-12.2,21.8))+n21(p*4.)*.6,.022);
         #ifdef FIELD_PLATE
@@ -173,7 +182,7 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
           float blades=line(dot(p,vec2(17.,5.))+field*1.7,.055)*dry;
           float ripple=line(p.y*26.+field*.45,.05);
           float crown=n21(p*15.+vec2(field*2.,0.));
-          float forest=cover==1.?1.:0.;
+          float forest=(cover==1.||cover==10.)?1.:0.;
           // Overlapping canopy shadows break the wash into ridges of woodland even
           // below the scale of individual trees. Grazing highlights face the same light as the DEM.
           vec2 grove=p*9. + vec2(field*2.2,washNoise*3.);
@@ -182,14 +191,24 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
           float moss=forest*(canopyLight*.15+(crown-.5)*.075);
           engrave+=forest*(max(0.,-canopyLight)*.31+wood*.14);
           float marks=rock*furrow*.32+meadow*blades*.13+tint.a*furrow*.22;
+          if(cover==11.)marks+=smoothstep(.60,.87,dry)*.13;
           if(cover==8. || cover==9.)marks+=ripple*.095;
           engrave+=marks;
+          // Survey hatch fades along the original descent. Distinct marks follow
+          // exactly the same classified pixels and extraction footprint as the wash.
+          float quarryHatch=layer.g*crossInk*.40;
+          float cropRows=(cover==4.?1.:0.)*blades*.28;
+          float pools=(cover==8.?1.:0.)*(.115+ripple*.28);
+          engrave+=surveyInk*(quarryHatch+cropRows+pools+road*.10);
+          float stream=layer.b*(cover==8.?.18:1.);
+          engrave+=stream*(.22+surveyInk*.11);
           vec3 shade=base*vec3(.83,.91,.97)+vec3(.022,.030,.036);
           vec3 sunlight=base*vec3(1.14,1.12,1.015)+vec3(.044,.037,.012);
           base=mix(shade,sunlight,smoothstep(.36,1.,light));
           base*=.96+.14*(field-.43)+.19*(washNoise-.44)+moss;
           base+=forest*max(0.,field-.30)*vec3(.078,.080,.014);
           base=mix(base,worksColor,layer.g*(cover==6.?.18:.055));
+          base=mix(base,waterColor,stream*.82);
           base=mix(base,vec3(.77,.72,.61),road*.88);
           base+=moss*.52-marks*.10;
           base=mix(base,vec3(.73,.74,.62),forest*max(0.,canopyLight)*.32);

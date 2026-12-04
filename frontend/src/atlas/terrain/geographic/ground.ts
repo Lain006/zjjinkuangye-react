@@ -4,7 +4,7 @@ import type { AtlasSite, GeoPoint } from './types'
 export const extent=23
 export const verticalExaggeration=1.65
 
-// Cache decoded pixels for these five fixed plates. Each renderer owns its textures and geometry.
+// Cache decoded pixels for the finite site catalogue. Each renderer owns its textures and geometry.
 const rasters = new Map<string, ReturnType<typeof decodeRaster>>()
 function cachedRaster(url: string) {
   let raster = rasters.get(url)
@@ -37,7 +37,11 @@ export async function loadGround(site:AtlasSite){
   const [west,south,east,north]=site.bounds
   const widthUnits=extent, depthUnits=extent*site.sizeKm[1]/site.sizeKm[0]
   const metersPerUnit=site.sizeKm[0]*1000/extent
-  const read=(i:number,j:number)=>packed[(j*width+i)*4]*256+packed[(j*width+i)*4+1]
+  const read=(i:number,j:number)=>{
+    const offset=(j*width+i)*4
+    const raw=packed[offset]*256+packed[offset+1]
+    return raw>=32768?raw-65536:raw
+  }
   function meters(x:number,z:number){
     const i=THREE.MathUtils.clamp((x/widthUnits+.5)*width-.5,0,width-1)
     const j=THREE.MathUtils.clamp((z/depthUnits+.5)*height-.5,0,height-1)
@@ -54,6 +58,7 @@ export async function loadGround(site:AtlasSite){
   }
   const coverAt=(x:number,z:number)=>packed[indexAt(x,z)+2]
   const roadAt=(x:number,z:number)=>osm.packed[indexAt(x,z)]/255
+  const streamAt=(x:number,z:number)=>osm.packed[indexAt(x,z)+2]/255
   const isQuarry=(x:number,z:number)=>osm.packed[indexAt(x,z)+1]>120
   function fromGeo(point:GeoPoint){
     const x=((point.lon-west)/(east-west)-.5)*widthUnits
@@ -66,33 +71,16 @@ export async function loadGround(site:AtlasSite){
   const segments=width>=512?384:256
   const geometry=new THREE.PlaneGeometry(widthUnits,depthUnits,segments,segments).rotateX(-Math.PI/2)
   const positions=geometry.getAttribute('position')
-  for(let i=0;i<positions.count;i++)positions.setY(i,altitude(positions.getX(i),positions.getZ(i)))
+  let reliefHeight=0
+  for(let i=0;i<positions.count;i++){
+    const y=altitude(positions.getX(i),positions.getZ(i))
+    positions.setY(i,y)
+    reliefHeight=Math.max(reliefHeight,y)
+  }
+  const heightMetersPerUnit=metersPerUnit/verticalExaggeration
+  const contourInterval=[5,10,20,25,50,100,200,500].find(m=>m>=reliefHeight*heightMetersPerUnit/22)??500
   geometry.computeVertexNormals()
-  return {data, geography, coverPixels:packed, geographyPixels:osm.packed, geometry, widthUnits, depthUnits, metersPerUnit, altitude, meters, coverAt, roadAt, isQuarry, fromGeo, toGeo,
+  return {data, geography, coverPixels:packed, geographyPixels:osm.packed, geometry, widthUnits, depthUnits, metersPerUnit, heightMetersPerUnit, contourInterval, altitude, meters, coverAt, roadAt, streamAt, isQuarry, fromGeo, toGeo,
     dispose(){data.dispose();geography.dispose();geometry.dispose()}}
 }
 export type Ground = Awaited<ReturnType<typeof loadGround>>
-
-export function forestSymbols(ground:Ground, material:THREE.ShaderMaterial){
-  const geometry=new THREE.IcosahedronGeometry(1,1)
-  const symbols=new THREE.InstancedMesh(geometry,material,2400)
-  const placement=new THREE.Object3D()
-  const seed=(index:number)=>{
-    const value=Math.sin(index*113.73+17.4)*13758.4
-    return value-Math.floor(value)
-  }
-  let count=0
-  for(let i=1;i<6000&&count<symbols.count;i++){
-    const x=(seed(i*5)-.5)*ground.widthUnits*.94
-    const z=(seed(i*5+1)-.5)*ground.depthUnits*.94
-    if(ground.coverAt(x,z)!==1)continue
-    const radius=.026+seed(i*5+2)*.067
-    placement.position.set(x,ground.altitude(x,z)+radius*.82,z)
-    placement.scale.set(radius,radius*(.92+seed(i*5+3)*.85),radius*.78)
-    placement.rotation.y=seed(i*5+4)*Math.PI
-    placement.updateMatrix()
-    symbols.setMatrixAt(count++,placement.matrix)
-  }
-  symbols.count=count
-  return symbols
-}

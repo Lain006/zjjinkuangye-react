@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Ground } from './ground'
-import { fieldEcologies, type CoverInk, type EcologyKey } from './fieldEcology'
+import { alpineLichen, fieldEcologies, type CoverInk, type EcologyKey } from './fieldEcology'
 import { treeGeometry, seededRandom } from './treeGeometry'
 
 const coverInks: readonly CoverInk[] = ['earth','wood','scrub','grass','crop','built','earth','earth','water','marsh','wood','grass']
@@ -12,6 +12,8 @@ export function fieldWashes(ground: Ground, key: EcologyKey, shade: Uint8Array) 
   const {coverPixels:data,geographyPixels:map} = ground
   const colors = fieldEcologies[key].colors
   const palette = coverInks.map(ink => parseInt(colors[ink].slice(1),16))
+  palette[7] = 0xe5ece9 // WorldCover 70 — permanent snow or ice.
+  if(key==='alpine')palette[11]=parseInt(alpineLichen.slice(1),16)
   const regrowth = parseInt(colors.regrowth.slice(1),16)
   const rgba = new Uint8Array(width*height*4)
   for (let i=0; i<rgba.length; i+=4) {
@@ -54,8 +56,10 @@ export function fieldSymbols(ground: Ground, key: EcologyKey, material: T.Shader
   }
   for(let i=0;i<15000 && plants.length<ecology.stands;i++){
     const x=(rand()-.5)*ground.widthUnits*.97,z=(rand()-.5)*ground.depthUnits*.97
-    const cover=ground.coverAt(x,z), grass=cover===3 && key==='miombo'
-    if(!grass && cover!==1 && (cover!==2 || rand()>.45))continue
+    const cover=ground.coverAt(x,z)
+    const grass=cover===3 && (key==='miombo'||key==='alpine')
+    const woodland=cover===1 || (cover===10 && key==='guiana')
+    if(!grass && !woodland && (cover!==2 || rand()>.45))continue
     if(ground.isQuarry(x,z)||ground.roadAt(x,z)>.15)continue
     const patch=Math.sin(x*1.1+Math.sin(z*1.6))+Math.cos(z*1.3-x*.7)
     if(patch<-.55 && rand()<.78)continue
@@ -66,13 +70,15 @@ export function fieldSymbols(ground: Ground, key: EcologyKey, material: T.Shader
     pose.rotation.set((rand()-.5)*.10,rand()*Math.PI*2,(rand()-.5)*.09)
     pose.position.set(x,ground.altitude(x,z),z)
     pose.updateMatrix()
+    if(ground.streamAt(x,z)>.25)continue
     plants.push({position:pose.position.clone(),matrix:pose.matrix.clone(),form,size,lod:0})
     if(!grass)contact(x,z,girth)
   }
-  const forms=key==='miombo'?4:3
+  const forms=key==='miombo'||key==='alpine'?4:3
   const levels=['stand','tree','twigs'] as const
   const batches=Array.from({length:forms*levels.length},(_,i)=>{
     const form=Math.floor(i/levels.length),capacity=plants.filter(p=>p.form===form).length
+    if(!capacity)return null
     const mesh=new T.InstancedMesh(treeGeometry(key,form,levels[i%levels.length]),material,capacity)
     mesh.count=0
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -89,7 +95,7 @@ export function fieldSymbols(ground: Ground, key: EcologyKey, material: T.Shader
     previous.copy(transform)
     lastHeight=pixelHeight
     frustum.setFromProjectionMatrix(transform)
-    for(const mesh of batches)mesh.count=0
+    for(const mesh of batches)if(mesh)mesh.count=0
     const focal=pixelHeight/(2*Math.tan(T.MathUtils.degToRad(camera.fov*.5)))
     for(const plant of plants){
       bounds.center.copy(plant.position)
@@ -102,14 +108,14 @@ export function fieldSymbols(ground: Ground, key: EcologyKey, material: T.Shader
       if(pixels>(plant.lod===2?34:42))plant.lod=2
       else plant.lod=pixels>(plant.lod>=1?12:15)?1:0
       const batch=batches[plant.form*levels.length+plant.lod]
-      batch.setMatrixAt(batch.count++,plant.matrix)
+      if(batch)batch.setMatrixAt(batch.count++,plant.matrix)
     }
-    for(const mesh of batches)if(mesh.count){
+    for(const mesh of batches)if(mesh?.count){
       mesh.instanceMatrix.clearUpdateRanges()
       mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
       mesh.instanceMatrix.needsUpdate=true
     }
   }
   let lastHeight=0
-  return {mesh:root,shade,update,dispose(){for(const batch of batches){batch.geometry.dispose();batch.dispose()}}}
+  return {mesh:root,shade,update,dispose(){for(const batch of batches){batch?.geometry.dispose();batch?.dispose()}}}
 }

@@ -9,6 +9,7 @@ export type SiteEvidence = {
 export type AtlasSite = {
   id:string; label:string; region:string; areaLabel:string; countryCode:string; point:GeoPoint
   ecology:EcologyKey
+  coverage:{coverPixelCounts:Readonly<Record<string,number>>;roadWaysRead:number;quarryWayIds:readonly string[]}
   raster:string; geography:string; bounds:readonly [number,number,number,number]
   sizeKm:readonly [number,number]; minElevation:number
   quarryNote?:string

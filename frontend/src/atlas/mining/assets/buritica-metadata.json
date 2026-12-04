@@ -34,5 +34,6 @@
     "cover.tif": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N06W078_Map.tif",
     "land.json": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson",
     "roads.osm": "https://api.openstreetmap.org/api/0.6/map?bbox=-75.9380000,6.6630000,-75.8470000,6.7630000"
-  }
+  },
+  "waterwayWaysRead": 53
 }

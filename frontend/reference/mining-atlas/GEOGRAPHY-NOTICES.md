@@ -37,3 +37,17 @@ The second scene uses the same licenses and derivation as the Zijinshan scene. I
 | Kamoa–Kakula | S11_00_E025_00 | S12E024 | 25.151, −10.890, 25.320, −10.725 |
 
 OSM road rasters are separate Produced Works, © OpenStreetMap contributors, ODbL 1.0. The per-scene metadata under `frontend/src/atlas/mining/assets` records input URLs, SHA-256 checksums, OSM request extents and the generated grid resolution. The worldwide base remains Natural Earth 1:110m v5.1.2, public domain. Copyright in the linked mining reports remains with their holders.
+
+## R3 regional surveys · 2026-12-04
+
+The same Copernicus GLO-30, ESA WorldCover 2021 v200 and OpenStreetMap terms above apply to the Qulong, Royal Hill and Enterprise crops. All three are sampled on 320 × 320 grids. See the [geographic source register](../../../docs/geological-expedition-atlas/r3-geographic-sources.md) for coordinate provenance, project reports and Sentinel-2 verification images.
+
+| Scene | Copernicus GLO-30 tile | ESA WorldCover tile | Bounds (west, south, east, north) |
+| --- | --- | --- | --- |
+| Qulong, Julong Copper | N29_00_E091_00 | N27E090 | 91.551, 29.585, 91.647, 29.665 |
+| Royal Hill, Rosebel | N05_00_W056_00 | N03W057 | −55.271, 5.045, −55.173, 5.137 |
+| Enterprise Open Pit, Ora Banda | S31_00_E121_00 | S33E120 | 121.054, −30.402, 121.124, −30.342 |
+
+The separate `*-osm.png` rasters encode mapped roads in red, reviewed extraction outlines in green, and mapped surface river, stream and canal lines in blue. Ways tagged seasonal, intermittent, tunnelled or underground are excluded from the water layer. The source supplies centre lines. Displayed widths are cartographic symbols. Permanent water and wetland areas come from the WorldCover classes. The five earlier scenes use their original OSM extracts for this update.
+
+R3 uses public OSM outlines for the [Enterprise](https://www.openstreetmap.org/way/1091390288), [Royal Hill](https://www.openstreetmap.org/way/229643673), [Pay Caro](https://www.openstreetmap.org/way/229643674), [Koolhoven](https://www.openstreetmap.org/way/228654028) and [Mayo](https://www.openstreetmap.org/way/167343654) open pits within the map extents. The [Qulong Mining Area polygon](https://www.openstreetmap.org/way/1349825962) identifies a mine-wide area and was excluded from the pit layer. Ownership and operating status are sourced separately from these map features.

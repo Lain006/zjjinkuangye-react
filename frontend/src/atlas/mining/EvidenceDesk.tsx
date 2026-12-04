@@ -65,6 +65,7 @@ type EvidenceProps={
   onRelation:(link:DocumentRelation)=>void
   onInvestment:()=>void
   site:AtlasSite|undefined
+  onSiteProfile:(site:AtlasSite)=>void
   page:number
   selected:string
   integrated:boolean
@@ -75,7 +76,7 @@ type EvidenceProps={
   onClose:()=>void
 }
 
-export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,relation,documentLink,related,onRelation,onInvestment,site,page,selected,integrated,mapReturn,onFilter,onPage,onSelected,onClose}:EvidenceProps){
+export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,relation,documentLink,related,onRelation,onInvestment,site,onSiteProfile,page,selected,integrated,mapReturn,onFilter,onPage,onSelected,onClose}:EvidenceProps){
   const typing=useRef(false)
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(()=>{heading.current?.focus({preventScroll:true})},[])
@@ -178,6 +179,7 @@ export function EvidenceDesk({filter,summary,regions,sourceTypes,risk,openRisk,r
 
     {site&&<section aria-label="矿区专属来源" className="atlas-index-group">
       <h3>{site.label} · 原始来源</h3>
+      <button type="button" aria-haspopup="dialog" onClick={()=>onSiteProfile(site)}>查阅矿区档案 ↗</button>
       <p className="atlas-index-note">矿区独立原始资料 · {site.evidence.length} 份公开材料 · 按当前矿区展示</p>
       {site.evidence.map(item=><article key={item.id} className="atlas-record">
         <span>{item.institution} · {item.date??'披露页未标日期'}</span>

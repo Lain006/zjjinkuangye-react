@@ -8,6 +8,9 @@ const habits:Record<EcologyKey,Habit>={
   andes:{spread:.52,crownDepth:.26,fork:.34,limbs:8,lower:'#386951',upper:'#90b778',bark:'#77694d'},
   bor:{spread:.55,crownDepth:.22,fork:.23,limbs:6,lower:'#657147',upper:'#b0ad66',bark:'#897356'},
   timok:{spread:.33,crownDepth:.24,fork:.19,limbs:7,lower:'#637944',upper:'#b0b96d',bark:'#877751'},
+  alpine:{spread:.53,crownDepth:.14,fork:.11,limbs:4,lower:'#83874f',upper:'#c3b973',bark:'#847358'},
+  goldfields:{spread:.43,crownDepth:.16,fork:.27,limbs:5,lower:'#79825a',upper:'#bac18a',bark:'#ac8e69'},
+  guiana:{spread:.57,crownDepth:.24,fork:.44,limbs:8,lower:'#3f7650',upper:'#a4bd72',bark:'#896e50'},
 }
 
 export function seededRandom(seed:number){
