@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
-import { ArrowUpRight, Focus, Scan, BookmarkPlus, CornerUpLeft } from 'lucide-react'
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
+import { ArrowUpRight, ChevronDown, Scan, BookmarkPlus, CornerUpLeft, X } from 'lucide-react'
 import type { EvidenceDocument, EvidencePassage } from './types'
 import { catalogueLink, letter, safeSource, type Clip } from './folio'
 import { Optic, magnification } from './Optic'
 import { intersects, selectionBox, selectionGradient, type PlatePoint } from '../agentE2/selection'
+import './source-annotation.css'
 
 function ink(text:string, terms:string[]) {
   const hits=terms.filter(Boolean).sort((a,b)=>b.length-a.length)
@@ -19,7 +20,15 @@ function ink(text:string, terms:string[]) {
   result.push(text.slice(start))
   return result
 }
-function PrintFace({doc, number, active}:{doc:EvidenceDocument;number:number;active:string}) {
+interface FaceProps {
+  doc: EvidenceDocument
+  number: number
+  active: string
+  noteOpen: boolean
+  noteId?: string
+  onToggle?: (passage: EvidencePassage) => void
+}
+function PrintFace({doc, number, active, noteOpen, noteId, onToggle}:FaceProps) {
   const passages=doc.passages.filter((p,i,all)=>all.findIndex(s=>s.text===p.text)===i)
   const focusText=doc.passages.find(p=>p.id===active)?.text
   return <div className="print-face">
@@ -27,26 +36,52 @@ function PrintFace({doc, number, active}:{doc:EvidenceDocument;number:number;act
     <h3>{doc.title}</h3>
     <div className="sheet-byline"><span>{doc.sourceName}</span><time>{doc.publishDate?.slice(0,10) || '日期待核'}</time></div>
     {passages.map((p,i)=><div key={p.id} className="printed-passage" data-passage={p.id} data-focus={p.text===focusText}>
-      <i aria-hidden="true">§ {i+1}</i><div><small>{p.kind==='source-index'?'原文索引引句':'馆藏所录原句'}</small>
-      <p>{(p.text.match(/[^，。！？；：、,;.!?\n]+[，。！？；：、,;.!?\n]*|[\s\S]/gu)||[p.text]).map((run,j)=><span key={j} data-run={j}>{ink(run,doc.matchedTerms)}</span>)}</p></div>
+      <div className="passage-head">
+        <i aria-hidden="true">§ {i+1}</i><small>{p.kind==='source-index'?'原文索引引句':'馆藏所录原句'}</small>
+        <button type="button" className="witness-toggle" aria-expanded={noteOpen && p.text===focusText}
+          aria-controls={noteOpen && p.text===focusText ? noteId : undefined} aria-label={'查看第 '+(i+1)+' 段引据'} onClick={()=>onToggle?.(p)}>引据 <ChevronDown/></button>
+      </div>
+      <p>{(p.text.match(/[^，。！？；：、,;.!?\n]+[，。！？；：、,;.!?\n]*|[\s\S]/gu)||[p.text]).map((run,j)=><span key={j} data-run={j}>{ink(run,doc.matchedTerms)}</span>)}</p>
+      {noteOpen && p.text===focusText && <div className="witness-space" aria-hidden="true"/>}
     </div>)}
     {!doc.passages.length&&<p className="paper-empty">此条馆藏只有发现线索，尚无可摘引的原句。</p>}
     <div className="sheet-end"><span/><i>{doc.topic}</i><span/></div>
   </div>
 }
-interface Props {doc:EvidenceDocument;number:number;clip:Clip|null;onClip:(c:Clip)=>void;onPin:()=>void;pinned:boolean;onFollow:()=>void}
-export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props){
+// A model or a hand selection may cite only a few words in the middle of a paragraph.
+function quotePosition(paragraph: HTMLElement, quote: string) {
+  let offset=(paragraph.textContent??'').indexOf(quote)
+  if(offset<0 || !quote)return
+  const walker=document.createTreeWalker(paragraph,NodeFilter.SHOW_TEXT)
+  let node: Node|null
+  while((node=walker.nextNode())){
+    if(offset>=node.textContent!.length){offset-=node.textContent!.length;continue}
+    const range=document.createRange()
+    range.setStart(node,offset)
+    range.setEnd(node,Math.min(offset+1,node.textContent!.length))
+    return range.getClientRects()[0]
+  }
+}
+interface Props {doc:EvidenceDocument;number:number;clip:Clip|null;onClip:(c:Clip)=>void;onPin:()=>void;pinned:boolean;onFollow:()=>void;revealCitation?:number}
+export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow,revealCitation=0}:Props){
   const sheet=useRef<HTMLDivElement>(null), print=useRef<HTMLDivElement>(null)
-  const work=useRef<HTMLElement>(null), guide=useRef<SVGPathElement>(null)
+  const note=useRef<HTMLElement>(null), noteId=useId()
+  const alignNote=useRef<(()=>void)|null>(null)
   const box=useRef<HTMLDivElement>(null), spot=useRef({x:0,y:0})
   const handPosition=useRef('')
+  const measuredWidth=useRef(0)
+  const movedPassage=useRef<{id:string;lineOffset:number;viewportY:number}|null>(null)
   const gesture=useRef<{mode:'glass'|'brush';id:number;start:PlatePoint;offset:PlatePoint}|null>(null)
   const [brush,setBrush]=useState(false),[message,setMessage]=useState('')
+  const [noteOpen,setNoteOpen]=useState(revealCitation>0)
+  const lastReveal=useRef(0)
+  const focusNote=useRef(false)
   const current=doc.passages.find(p=>p.id===clip?.passage) || doc.passages[0]
   const uniqueTexts=Array.from(new Set(doc.passages.map(p=>p.text)))
   const origins=current?doc.passages.filter(p=>p.text===current.text):[]
   const sectionNumber=current?uniqueTexts.indexOf(current.text)+1:0
   const surfaceStyle={'--optical-scale':magnification} as CSSProperties
+  const selectedText=clip?.text
   function locate(x:number,y:number){
     const el=sheet.current
     if(!el)return
@@ -54,45 +89,122 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
     const radius=parseFloat(getComputedStyle(el).getPropertyValue('--r'))||70
     spot.current={x:Math.min(w-radius*.48,Math.max(radius*.48,x)),y:Math.min(h-radius*.5,Math.max(radius*.5,y))}
     el.dataset.handleSide=spot.current.x+radius*3.45>w+12?'left':'right'
+    const noteEdge=spot.current.x>w/2?'left':'right'
+    if(el.dataset.noteEdge!==noteEdge)el.dataset.noteEdge=noteEdge
     el.style.setProperty('--lx',spot.current.x+'px');el.style.setProperty('--ly',spot.current.y+'px')
   }
   useLayoutEffect(()=>{
     const target=sheet.current!, real=print.current!
+    if(revealCitation && revealCitation!==lastReveal.current)handPosition.current=''
     const measure=()=>{
-      target.style.setProperty('--sheet-width', target.clientWidth+'px')
+      const width=target.clientWidth
+      if(measuredWidth.current!==width){handPosition.current='';measuredWidth.current=width}
+      target.style.setProperty('--sheet-width', width+'px')
+      const paragraph=real.querySelector<HTMLElement>('[data-focus=true] p')
+      const moved=movedPassage.current
+      if(current && paragraph && moved?.id===current.id){
+        // Moving an open annotation may shift the new paragraph. Keep its ink under the same screen point.
+        const nextY=paragraph.getBoundingClientRect().top+moved.lineOffset
+        movedPassage.current=null
+        locate(spot.current.x,nextY-target.getBoundingClientRect().top)
+        window.scrollBy({top:nextY-moved.viewportY,behavior:'instant'})
+      }
       if(current?.id && handPosition.current===current.id)return
-      const focus=real.querySelector<HTMLElement>('[data-focus=true] mark') || real.querySelector<HTMLElement>('[data-focus=true] [data-run]')
-      const sr=target.getBoundingClientRect(), line=focus?.getClientRects()[0]
-      // Set the lens on the first line, leaving most of the passage available for reading.
-      locate(line?line.left-sr.left+line.width*.5:target.clientWidth*.67,line?line.top-sr.top+line.height*.5:target.clientHeight*.60)
+      const focus=paragraph?.querySelector<HTMLElement>('mark') ?? paragraph?.querySelector<HTMLElement>('[data-run]')
+      const exact=paragraph && selectedText && selectedText!==current?.text ? quotePosition(paragraph,selectedText) : undefined
+      const line=exact ?? focus?.getClientRects()[0], sr=target.getBoundingClientRect()
+      locate(line?line.left-sr.left+Math.min(line.width*.5,54):target.clientWidth*.67,line?line.top-sr.top+line.height*.5:target.clientHeight*.60)
     }
     let live=true
     const ro=new ResizeObserver(measure);ro.observe(real);measure()
     void document.fonts.ready.then(()=>{if(live)measure()})
     return ()=>{live=false;ro.disconnect()}
-  },[doc.id,current?.id])
+  },[current,selectedText,noteOpen,revealCitation])
   useLayoutEffect(()=>{
-    const root=work.current!, el=sheet.current!, real=print.current!
-    const note=root.querySelector<HTMLElement>('.tab-head')!
-    const draw=()=>{
-      const mark=real.querySelector<HTMLElement>('[data-focus=true] mark') || real.querySelector<HTMLElement>('[data-focus=true] [data-run]')
-      const rect=mark?.getClientRects()[0]
-      if(!rect||!guide.current)return
-      const r=root.getBoundingClientRect(), n=note.getBoundingClientRect(), page=el.getBoundingClientRect()
-      const x=rect.right-r.left, y=rect.bottom-r.top+3
-      const far=page.right-r.left-9, nx=n.left-r.left-3, ny=n.top-r.top+9
-      guide.current.setAttribute('d',`M ${x-9} ${y+3} Q ${x+6} ${y} ${x+9} ${y+2} L ${far-14} ${y+2} L ${far+2} ${y-8} L ${nx-9} ${ny} H ${nx}`)
+    const target=sheet.current, panel=note.current, slot=print.current?.querySelector<HTMLElement>('.witness-space')
+    if(!noteOpen || !target || !panel || !slot)return
+    // Both print layers reserve this exact space. The sheet carries a single interactive annotation.
+    const align=()=>{
+      const paper=target.getBoundingClientRect(), anchor=slot.getBoundingClientRect()
+      const previousGap=parseFloat(target.style.getPropertyValue('--witness-gap'))||0
+      const naturalTop=anchor.top-paper.top-previousGap
+      const housing=target.querySelector('.lens-optic')?.getBoundingClientRect()
+      // Account for the full photographed housing and handle once the glass has stopped on this passage.
+      const gap=housing && spot.current.y<=naturalTop ? Math.max(0,Math.ceil(housing.bottom-paper.top+8-naturalTop)) : 0
+      target.style.setProperty('--witness-gap',gap+'px')
+      Object.assign(panel.style,{left:anchor.left-paper.left+'px',top:naturalTop+gap+'px',width:anchor.width+'px'})
+      target.style.setProperty('--witness-height',panel.offsetHeight+'px')
     }
-    const observer=new ResizeObserver(draw);observer.observe(root);observer.observe(note);draw()
-    let live=true;void document.fonts.ready.then(()=>{if(live)draw()})
-    return ()=>{live=false;observer.disconnect()}
-  },[current?.id,doc.id,clip?.text])
+    align()
+    if(focusNote.current){
+      focusNote.current=false
+      panel.focus({preventScroll:true})
+      const top=panel.getBoundingClientRect().top
+      if(top>innerHeight-112)window.scrollBy({top:top-innerHeight+112,behavior:'instant'})
+    }
+    const observer=new ResizeObserver(align)
+    alignNote.current=align
+    observer.observe(print.current!);observer.observe(slot);observer.observe(panel)
+    return ()=>{observer.disconnect();alignNote.current=null}
+  },[current?.id,noteOpen,selectedText,brush])
+  useLayoutEffect(()=>{
+    if(!revealCitation){lastReveal.current=0;return}
+    if(lastReveal.current===revealCitation||!current)return
+    if(!noteOpen){setNoteOpen(true);return}
+    lastReveal.current=revealCitation
+    note.current?.focus({preventScroll:true})
+    sheet.current?.querySelector('.probe-control')?.scrollIntoView({block:'center',behavior:'instant'})
+  },[revealCitation,noteOpen,current])
   function local(e:ReactPointerEvent){const r=sheet.current!.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
-  function select(p:EvidencePassage,text=p.text){if(gesture.current?.mode!=='glass')handPosition.current='';onClip({doc:doc.id,passage:p.id,text});setMessage('')}
+  function select(p:EvidencePassage,text=p.text,open=true){
+    if(gesture.current?.mode!=='glass')handPosition.current=''
+    onClip({doc:doc.id,passage:p.id,text})
+    if(open)setNoteOpen(true)
+    setMessage('')
+  }
+  function closeNote(){
+    setNoteOpen(false)
+    const marker=print.current?.querySelector<HTMLButtonElement>('[data-focus=true] .witness-toggle')
+    marker?.focus({preventScroll:true})
+    if(marker)requestAnimationFrame(()=>{if(document.activeElement===marker)marker.scrollIntoView({block:'nearest',behavior:'instant'})})
+  }
+  function toggleNote(p:EvidencePassage){
+    if(p.text===current?.text && noteOpen){closeNote();return}
+    focusNote.current=true
+    if(p.text===current?.text)setNoteOpen(true)
+    else select(p)
+  }
+  function chooseLocator(id:string) {
+    const passage=doc.passages.find(p=>p.id===id)
+    if(!passage)return
+    select(passage,passage.text===current?.text?clip?.text:passage.text)
+    requestAnimationFrame(()=>note.current?.scrollIntoView({block:'nearest',behavior:'instant'}))
+  }
+  function textAtGlass(){
+    const y=sheet.current!.getBoundingClientRect().top+spot.current.y
+    return Array.from(print.current!.querySelectorAll<HTMLElement>('.printed-passage p')).find(paragraph=>{
+      const rect=paragraph.getBoundingClientRect()
+      return y>=rect.top && y<=rect.bottom
+    })
+  }
+  function passageFor(node:Element|undefined){
+    return doc.passages.find(p=>p.id===node?.closest<HTMLElement>('[data-passage]')?.dataset.passage)
+  }
+  function clearNoteUnderGlass(){
+    if(!note.current || !sheet.current)return
+    const panel=note.current.getBoundingClientRect(), paper=sheet.current.getBoundingClientRect()
+    const x=paper.left+spot.current.x, y=paper.top+spot.current.y
+    if(x<panel.left || x>panel.right || y<panel.top || y>panel.bottom)return
+    // The annotation stays readable. Restore the lens to its source when released over the note itself.
+    const paragraph=print.current?.querySelector<HTMLElement>('[data-focus=true] p')
+    const rect=paragraph && quotePosition(paragraph,selectedText||current?.text||'')
+    if(rect){handPosition.current='';locate(rect.x+rect.width/2-paper.left,rect.y+rect.height/2-paper.top)}
+  }
   function clearBox(){if(box.current)box.current.hidden=true;print.current?.querySelectorAll('[data-brushed]').forEach(n=>n.removeAttribute('data-brushed'))}
   function cancel(){
     const g=gesture.current;gesture.current=null
     if(g&&sheet.current?.hasPointerCapture(g.id))sheet.current.releasePointerCapture(g.id)
+    if(g?.mode==='glass' && sheet.current)delete sheet.current.dataset.glassMoving
     clearBox()
   }
   function brushed(start:PlatePoint,end:PlatePoint){
@@ -103,12 +215,14 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
   }
   function down(e:ReactPointerEvent){
     if(!e.isPrimary||e.button!==0)return
+    if((e.target as Element).closest('.witness-tab,.witness-toggle'))return
     const pos=local(e), glass=!!(e.target as Element).closest('.probe-control')
     if(!glass&&!brush)return
     e.preventDefault()
     if(glass)(e.target as Element).closest<HTMLElement>('.probe-control')?.focus({preventScroll:true})
     else sheet.current?.focus({preventScroll:true})
     gesture.current={mode:glass?'glass':'brush',id:e.pointerId,start:pos,offset:{x:pos.x-spot.current.x,y:pos.y-spot.current.y}}
+    if(glass)sheet.current!.dataset.glassMoving='true'
     sheet.current!.setPointerCapture(e.pointerId)
   }
   function move(e:ReactPointerEvent) {
@@ -126,6 +240,7 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
     const g=gesture.current
     const target=e.target as Element
     if(g&&g.id!==e.pointerId)return
+    if(!g&&target.closest('.witness-tab,.witness-toggle'))return
     if(g?.mode==='brush'){
       const nodes=brushed(g.start,local(e))
       const first=nodes[0]?.closest<HTMLElement>('[data-passage]')
@@ -139,41 +254,50 @@ export function SourcePlate({doc,number,clip,onClip,onPin,pinned,onFollow}:Props
       cancel();setBrush(false);return
     }
     if(g?.mode==='glass'){
-      const rect=sheet.current!.getBoundingClientRect(), y=rect.top+spot.current.y
-      const hit=Array.from(print.current!.querySelectorAll<HTMLElement>('.printed-passage')).find(n=>{const b=n.getBoundingClientRect();return y>=b.top&&y<=b.bottom})
-      const p=doc.passages.find(s=>s.id===hit?.dataset.passage)
-      if(p&&current?.text!==p.text){handPosition.current=p.id;select(p)}
+      const paragraph=textAtGlass(), p=passageFor(paragraph)
+      const end=local(e), tap=Math.hypot(end.x-g.start.x,end.y-g.start.y)<5
+      if(p&&paragraph&&current?.text!==p.text){
+        handPosition.current=p.id
+        if(noteOpen){
+          const viewportY=sheet.current!.getBoundingClientRect().top+spot.current.y
+          movedPassage.current={id:p.id,lineOffset:viewportY-paragraph.getBoundingClientRect().top,viewportY}
+        }
+        select(p,p.text,tap)
+      }
+      else if(p&&tap)setNoteOpen(true)
+      else if(!p)clearNoteUnderGlass()
+      if(noteOpen&&(!p||p.text===current?.text))alignNote.current?.()
       cancel();return
     }
     const p=doc.passages.find(s=>s.id===target.closest<HTMLElement>('[data-passage]')?.dataset.passage)
     if(p){const picked=window.getSelection()?.toString().trim();select(p,picked&&p.text.includes(picked)?picked:p.text)}
   }
-  return <section className="folio-work" ref={work} aria-label="文献校读">
-    <svg className="citation-leader" aria-hidden="true"><path ref={guide} pathLength="1" /></svg>
+  const face={doc,number,active:current?.id??'',noteOpen}
+  return <section className="folio-work" aria-label="文献校读">
     <div className="leaf-stack"><div className="back-leaf" aria-hidden="true"/><div className="source-sheet" ref={sheet} style={surfaceStyle} data-brush={brush} tabIndex={-1}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={cancel} onLostPointerCapture={cancel}
-      onKeyDown={e=>{if(e.key==='Escape'){cancel();setBrush(false)}}}>
-      <div ref={print} className="print-master"><PrintFace doc={doc} number={number} active={current?.id||''}/></div>
+      onKeyDown={e=>{if(e.key==='Escape'){cancel();setBrush(false);if(noteOpen)closeNote()}}}>
+      <div ref={print} className="print-master"><PrintFace {...face} noteId={noteId} onToggle={toggleNote}/></div>
       {!brush&&current&&<div className="probe">
-        <div className="lens-window" aria-hidden="true"><div className="optical-carrier"><div className="optical-type"><PrintFace doc={doc} number={number} active={current.id}/></div></div><div className="lens-light"/></div>
-        <Optic/><button type="button" className="probe-control" aria-label="移动放大镜，方向键移镜，回车定位原句" title="拖动镜柄或用方向键移镜" onKeyDown={e=>{
+        <div className="lens-window" aria-hidden="true" inert><div className="optical-carrier"><div className="optical-type"><PrintFace {...face}/></div></div><div className="lens-light"/></div>
+        <Optic/><button type="button" className="probe-control" aria-label="移动放大镜，方向键移镜，回车定位原句" title="拖动镜柄或用方向键移镜" onKeyUp={e=>{if(e.key.startsWith('Arrow')){clearNoteUnderGlass();alignNote.current?.()}}} onKeyDown={e=>{
           const shifts:Record<string,[number,number]>={ArrowLeft:[-14,0],ArrowRight:[14,0],ArrowDown:[0,14],ArrowUp:[0,-14]}
-          if(shifts[e.key]){e.preventDefault();const [x,y]=shifts[e.key];locate(spot.current.x+x,spot.current.y+y)}
-          if(e.key==='Enter'||e.key===' '){e.preventDefault();const sr=sheet.current!.getBoundingClientRect();const passages=Array.from(print.current!.querySelectorAll<HTMLElement>('.printed-passage'));const nearest=passages.sort((a,b)=>Math.abs(a.getBoundingClientRect().top-sr.top-spot.current.y)-Math.abs(b.getBoundingClientRect().top-sr.top-spot.current.y))[0];const p=doc.passages.find(q=>q.id===nearest?.dataset.passage);if(p)select(p)}
+          if(shifts[e.key]){e.preventDefault();handPosition.current=current.id;const [x,y]=shifts[e.key];locate(spot.current.x+x,spot.current.y+y)}
+          if(e.key==='Enter'||e.key===' '){e.preventDefault();const p=passageFor(textAtGlass());if(p){if(p.text===current.text)setNoteOpen(true);else select(p)}else setMessage('请将镜面移至原句，或使用段旁的引据按钮。')}
         }}/>
       </div>}
       <div ref={box} hidden className="word-brush"/>
+    {noteOpen&&current&&<aside id={noteId} ref={note} className="witness-tab" tabIndex={-1} aria-label="镜下引据"><div className="tab-head"><span>镜下引据</span><i>{letter(number)} · § {sectionNumber}</i><button type="button" onClick={closeNote} aria-label="收起镜下引据"><X/></button></div>
+      <blockquote>{clip?.text||current.text}</blockquote>
+      <a href={safeSource(current.sourceUrl||doc.sourceUrl)} target="_blank" rel="noreferrer">{current.locator||'查阅原始出处'} <ArrowUpRight size={13}/></a>
+      {origins.length>1&&<small className="locator-count">同段出处 {origins.indexOf(current)+1} / {origins.length}</small>}
+      {doc.passages.length>1&&<label className="locator-choice">引据定位<select aria-label="选择引文及来源位置" value={current.id} onChange={e=>chooseLocator(e.target.value)}>{doc.passages.map((p,i)=><option value={p.id} key={p.id}>§ {uniqueTexts.indexOf(p.text)+1} · {p.locator||'原始出处 '+(i+1)}</option>)}</select></label>}
+      <div className="witness-buttons"><button onClick={onPin} disabled={pinned}><BookmarkPlus size={15}/>{pinned?'已收入对读稿':'摘入对读稿'}</button>
+      <button className="follow" onClick={onFollow}>据此追问 ↗</button></div>
+    </aside>}
     </div></div>
     <div className="plate-actions"><button type="button" aria-pressed={brush} onClick={()=>{cancel();setBrush(!brush)}} disabled={!current}>{brush?<CornerUpLeft/>:<Scan/>}{brush?'退出圈句':'圈选原句'}</button>
-      <a href={catalogueLink(doc,doc.matchedTerms[0])}>读馆藏正文 <ArrowUpRight/></a></div>
+      <a href={catalogueLink(doc,doc.matchedTerms[0],noteOpen)}>读馆藏正文 <ArrowUpRight/></a></div>
     {message&&<p role="status" className="interaction-note">{message}</p>}
-    <aside className="witness-tab" tabIndex={-1} aria-label="镜下引据"><div className="tab-head"><Focus size={17}/><span>镜下引据</span><i>{letter(number)} · § {sectionNumber||'—'}</i></div>
-      {current?<><blockquote>{clip?.text||current.text}</blockquote>
-      <a href={safeSource(current.sourceUrl||doc.sourceUrl)} target="_blank" rel="noreferrer">{current.locator||'查阅原始出处'} <ArrowUpRight size={13}/></a>
-      {current&&origins.length>1&&<small className="locator-count">同段出处 {origins.indexOf(current)+1} / {origins.length}</small>}
-      {doc.passages.length>1&&<label className="locator-choice">引据定位<select aria-label="选择引文及来源位置" value={current.id} onChange={e=>{const p=doc.passages.find(s=>s.id===e.target.value);if(p)select(p)}}>{doc.passages.map((p,i)=><option value={p.id} key={p.id}>§ {uniqueTexts.indexOf(p.text)+1} · {p.locator||'原始出处 '+(i+1)}</option>)}</select></label>}
-      <div className="witness-buttons"><button onClick={onPin} disabled={pinned}><BookmarkPlus size={15}/>{pinned?'已收入对读稿':'摘入对读稿'}</button>
-      <button className="follow" onClick={onFollow}>据此追问 ↗</button></div></>:<p>只有编目线索，可先打开来源核对。</p>}
-    </aside>
   </section>
 }

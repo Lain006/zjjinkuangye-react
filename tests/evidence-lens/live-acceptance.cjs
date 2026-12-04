@@ -3,7 +3,7 @@ const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
 const {mkdir,writeFile}=require('node:fs/promises')
 const path=require('node:path')
-const base='http://127.0.0.1:5284'
+const base=process.env.LENS_ACCEPTANCE_BASE||'http://127.0.0.1:5284'
 const dir=process.argv[2]||path.resolve('test-results/evidence-lens-live')
 const questions=['跨境资金集中运营有哪些政策依据？','紫金矿业海外运营中心有哪些公开资料？','CBAM 对矿产贸易有哪些涉及本馆藏的要求？','现有资料能否证明某个未经核实的企业风险结论？','斯瓦尔巴群岛冰川融水同位素许可']
 ;(async()=>{
@@ -18,7 +18,11 @@ const questions=['跨境资金集中运营有哪些政策依据？','紫金矿�
   const page=await ctx.newPage()
   try {
     await page.goto(base+'/reference/evidence-lens/')
-    await page.getByRole('checkbox').check()
+    async function consent(){
+      await page.getByRole('button',{name:'AI 问答',exact:true}).click()
+      await page.getByRole('checkbox').check()
+    }
+    await consent()
     for(const [i,question] of questions.entries()){
       if(i===2)await new Promise(resolve=>setTimeout(resolve,61000))
       await page.getByLabel('研究问题',{exact:true}).fill(question)
@@ -46,7 +50,7 @@ const questions=['跨境资金集中运营有哪些政策依据？','紫金矿�
         await page.locator('.manuscript-quote').first().getByRole('link',{name:'读馆藏正文'}).click()
         await page.getByRole('link',{name:'返回证据透镜'}).first().click()
         await page.locator('.manuscript-quote').first().waitFor()
-        if(i<questions.length-1)await page.getByRole('checkbox').check()
+        if(i<questions.length-1)await consent()
       }
     }
   }finally{await ctx.close();await browser.close();await save()}

@@ -1,0 +1,108 @@
+/* The original page and its optical copy share the same type and line breaks. */
+.lens-app .folio-work {
+  display: block;
+  min-width: 0;
+  padding: 3px 0;
+}
+.folio-work .leaf-stack::before { transform: rotate(-.8deg) translate(-2px, 3px); }
+.folio-work .back-leaf { transform: rotate(.65deg) translate(2px, 1px); }
+.folio-work .print-face {
+  padding: clamp(22px, 3vw, 47px) clamp(24px, 4.5vw, 69px) 30px;
+  min-height: 365px;
+}
+.folio-work .print-face h3 {
+  margin-block: 22px 10px;
+  font-size: clamp(23px, 2vw, 31px);
+  line-height: 1.42;
+}
+.folio-work .printed-passage {
+  display: block;
+  padding-top: 14px;
+}
+.folio-work .passage-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--atlas-target);
+}
+.folio-work .passage-head i {
+  color: var(--atlas-brass);
+  font: italic 15px var(--atlas-display);
+}
+.folio-work .passage-head small { margin: 0; color: var(--atlas-muted); }
+.folio-work .witness-toggle {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--atlas-target);
+  min-width: var(--atlas-target);
+  justify-content: flex-end;
+  color: var(--atlas-link);
+  font: 13px var(--atlas-song);
+}
+.folio-work .witness-toggle svg { width: 13px; }
+/* Leave the passage marker on the clear side of the lens on smaller sheets. */
+@media (max-width: 850px) {
+  .source-sheet[data-note-edge=left] .printed-passage[data-focus=true] .passage-head small { order: 1; }
+  .source-sheet[data-note-edge=left] .printed-passage[data-focus=true] .witness-toggle {
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+}
+.folio-work .witness-toggle[aria-expanded=true] svg { transform: rotate(180deg); }
+.folio-work .witness-toggle:hover { text-decoration: underline; text-underline-offset: 4px; }
+.folio-work .printed-passage p {
+  font: 18px/1.93 var(--atlas-song);
+}
+.folio-work .witness-space {
+  margin-top: calc(14px + var(--witness-gap, 0px));
+  height: var(--witness-height, 0px);
+}
+.folio-work .witness-tab {
+  position: absolute;
+  z-index: 4;
+  margin: 0;
+  padding: 0 16px 12px;
+  border: 0;
+  border-inline-start: 2px solid var(--atlas-cinnabar);
+  background: color-mix(in srgb, var(--atlas-parchment) 73%, transparent);
+  animation: none;
+}
+.folio-work .source-sheet[data-glass-moving=true] .probe { z-index: 5; }
+.folio-work .witness-tab:focus-visible { outline: 2px solid var(--atlas-focus); outline-offset: 2px; }
+.folio-work .tab-head i {
+  margin: 0;
+  color: var(--atlas-muted);
+  font-size: 12px;
+}
+.folio-work .tab-head button {
+  display: grid;
+  place-items: center;
+  margin-inline-start: auto;
+  min-width: var(--atlas-target);
+  min-height: var(--atlas-target);
+  color: var(--atlas-muted);
+}
+.folio-work .witness-tab blockquote { margin: 0; font-size: 16px; }
+.folio-work .witness-tab > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: var(--atlas-target);
+  color: var(--atlas-link);
+  overflow-wrap: anywhere;
+}
+.folio-work .locator-count { display: block; }
+.folio-work .locator-choice { margin-top: 4px; gap: 3px; }
+.folio-work .locator-choice select { min-height: var(--atlas-target); width: fit-content; }
+.folio-work .witness-buttons { display: flex; margin: 7px 0 0; gap: 2px 14px; }
+.folio-work .plate-actions { margin-top: 11px; }
+@media (max-width: 660px) {
+  .folio-work .print-face { padding: 20px 21px; min-height: 290px; }
+  .folio-work .print-face h3 { font-size: 21px; margin-block: 16px 8px; }
+  .folio-work .printed-passage { padding-top: 7px; }
+  .folio-work .printed-passage p { font-size: 16px; line-height: 1.84; }
+  .folio-work .sheet-end { margin-top: 24px; }
+  .folio-work .witness-tab { padding-inline: 10px; }
+}

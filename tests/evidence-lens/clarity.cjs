@@ -237,6 +237,28 @@ async function verifyView(browser, name, options) {
     }
     const base=await snap('opening')
     const optic=page.locator('.probe-control')
+    const note=page.getByRole('complementary',{name:'镜下引据'})
+    const firstSource=master.getByRole('button',{name:'查看第 1 段引据'})
+    assert.equal(await note.count(),0)
+    await firstSource.press('Enter')
+    await note.waitFor()
+    assert.ok(await note.evaluate(el=>el===document.activeElement))
+    assert.equal(await firstSource.getAttribute('aria-expanded'),'true')
+    const firstQuote=await note.locator('blockquote').innerText()
+    const locator=note.getByRole('combobox')
+    if(await locator.count() && await note.locator('.locator-count').count()){
+      const indices=await locator.locator('option').evaluateAll(nodes=>nodes.filter(n=>n.textContent.startsWith('§ 1 ·')).map(n=>n.value))
+      assert.ok(indices.length>1)
+      await locator.selectOption(indices[1])
+      assert.equal(await note.locator('blockquote').innerText(),firstQuote)
+      assert.equal(await locator.inputValue(),indices[1])
+    }
+    await note.getByRole('button',{name:'收起镜下引据'}).press('Escape')
+    assert.equal(await note.count(),0)
+    assert.ok(await firstSource.evaluate(el=>el===document.activeElement))
+    await optic.press('Enter')
+    assert.equal(await note.locator('blockquote').innerText(),firstQuote)
+    await optic.press('Escape')
     await optic.press('ArrowRight')
     const moved=await page.evaluate(inspectGlass)
     await optic.press('ArrowLeft')
@@ -248,21 +270,34 @@ async function verifyView(browser, name, options) {
     report.calibrationDocument=await master.locator('h3').innerText()
     const sourceParagraphs=await master.locator('.printed-passage p').allInnerTexts()
     assert.ok(new Set(sourceParagraphs).size>=2,'Expected distinct calibration passages')
+    const lastMarker=master.getByRole('button',{name:/查看第 .* 段引据/}).last()
+    await lastMarker.press('Enter')
+    assert.equal(await note.locator('blockquote').innerText(),sourceParagraphs.at(-1))
+    const deepAnchor=await master.locator('.printed-passage[data-focus=true] p').boundingBox()
+    const deepGlass=await optic.boundingBox()
+    assert.ok(deepAnchor && deepGlass && deepGlass.y+deepGlass.height/2>=deepAnchor.y && deepGlass.y+deepGlass.height/2<=deepAnchor.y+deepAnchor.height)
+    const housing=await page.locator('.lens-optic').boundingBox(), noteBox=await note.boundingBox()
+    assert.ok(housing && noteBox && noteBox.y>=housing.y+housing.height+6,'Open annotation overlaps the magnifier or handle')
+    report.annotations={hiddenAtOpening:true,keyboardRestored:true,lastPassage:sourceParagraphs.length}
+    await note.getByRole('button',{name:'收起镜下引据'}).click()
+    await master.getByRole('button',{name:'查看第 1 段引据'}).press('Enter')
+    await note.getByRole('button',{name:'收起镜下引据'}).press('Escape')
     report.paragraphs=await scanPassages(page,options.hasTouch)
     report.cancelled=await interruptBrush(page,options.hasTouch)
     await page.getByRole('button',{name:'上一份文献'}).click()
     const nav=page.getByRole('navigation',{name:'研究视图'})
-    await nav.evaluate(el=>{
+    await page.evaluate(()=>{
       window.clarityNav=[]
-      el.addEventListener('click',event=>{
+      document.addEventListener('click',event=>{
         const button=event.target.closest('button')
         if(button)window.clarityNav.push({text:button.innerText,ms:performance.now(),trusted:event.isTrusted})
       },true)
     })
     // Reverse directions before an entrance transition can finish. Each click
     // still travels through the user-facing navigation and its own React handler.
-    for(const text of ['跨件对读','对读稿','校读原件','对读稿','校读原件']){
-      await nav.getByRole('button',{name:text}).click()
+    for(const text of ['跨件对读','对读稿','回校读台','对读稿','回校读台']){
+      const action=(text==='回校读台'?page:nav).getByRole('button',{name:text})
+      await action.click()
     }
     report.navigation=await page.evaluate(()=>window.clarityNav)
     await snap('rapid-return')
@@ -339,6 +374,28 @@ async function verifyView(browser, name, options) {
   }
 }
 
+async function checkMarkerTouch(browser,width){
+  const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:width===390?3:2,hasTouch:true,isMobile:true})
+  try{
+    const page=await context.newPage()
+    await page.goto(url)
+    await settle(page)
+    const mark=page.getByRole('button',{name:'查看第 1 段引据'})
+    await mark.scrollIntoViewIfNeeded()
+    const hit=await mark.evaluate(button=>{
+      const b=button.getBoundingClientRect(),x=b.x+b.width/2,y=b.y+b.height/2
+      return {x,y,w:b.width,h:b.height,reachable:button.contains(document.elementFromPoint(x,y))}
+    })
+    assert.ok(hit.reachable && hit.w>=44 && hit.h>=44, 'Magnifier hides the citation control at '+width+'px')
+    await page.touchscreen.tap(hit.x,hit.y)
+    const note=page.getByRole('complementary',{name:'镜下引据'})
+    await note.waitFor()
+    const housing=await page.locator('.lens-optic').boundingBox(), box=await note.boundingBox()
+    const clearance=box.y-housing.y-housing.height
+    assert.ok(clearance>=6,'Open citation covers the housing at '+width+'px')
+    return {viewport:width,dpr:await page.evaluate(()=>devicePixelRatio),...hit,clearance}
+  }finally{await context.close()}
+}
 async function main(){
   await fs.mkdir(output,{recursive:true})
   const browser=await chromium.launch({channel:process.env.E2R_BROWSER_CHANNEL||'msedge'})
@@ -350,6 +407,11 @@ async function main(){
       try { await verifyView(browser,name,options) }
       catch(error){ failures.push(new Error(name+': '+error.message)); console.error(failures.at(-1).message) }
     }
+    const markers=[]
+    for(const width of [320,390,768]){
+      markers.push(await checkMarkerTouch(browser,width))
+    }
+    await fs.writeFile(path.join(output,'marker-hit-targets.json'),JSON.stringify(markers,null,2))
   }finally{await browser.close()}
   if(failures.length)throw new AggregateError(failures,'Evidence lens clarity regression')
 }

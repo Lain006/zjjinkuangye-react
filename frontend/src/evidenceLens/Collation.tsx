@@ -195,6 +195,6 @@ export function Manuscript({data,clips,conclusions,onConclusion,onRemove,onRead,
         <button aria-label={'移除引文 '+(i+1)} onClick={()=>onRemove({doc:doc.id,passage:passage.id,text})}><Trash2/></button>
       </li>)}</ol></>:<p>当前尚未摘入引文。请在校读台选择原句，或从两份材料的对读视图摘引成稿。</p>}
       <h4>仍待核实</h4><ul>{data.gaps.map(t=><li key={t}>{t}</li>)}{names.size<2&&<li>所选引文缺少不同署名机构的交叉印证。</li>}</ul>
-      <footer>整理方式 · 馆藏检索与摘引核对。当前没有生成式 AI 能力。</footer>
+      <footer>{conclusions.length?'AI 依据授权摘录成稿。点击结论可核对对应原句。':'整理方式 · 馆藏检索与摘引核对。'}</footer>
   </section>
 }

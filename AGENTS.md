@@ -128,6 +128,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-04 抚阳阶段性通过 R3 整合版 `445572e`。原分支 `feat/atlas-r3-integrated` 和标签 `checkpoint/atlas-map-r3` 均保留。R4 在 `feat/atlas-r4-lens-focus` 精简证据透镜。件目默认收起，引据随原段展开，校读、对读和问答共用既有馆藏与授权。见 [R4 验收记录](docs/geological-expedition-atlas/r4-lens.md)。
+
 - 2026-12-04 抚阳通过 R1 的 `f8cbf7b` 并冻结其余模块。[R2 证据研究室知识图鉴](docs/geological-expedition-atlas/research-r2.md) 从该检查点独立交付于 `feat/atlas-research-r2`，预览为 [本机 5338](http://127.0.0.1:5338/research)。同一图版承载七主题、词聚焦、同篇共现、依据和文献／透镜回程。只读 PostgreSQL 核对 128 词、145 条文献标引及 285 组共现。原研究室及坐标书签保留，人工验收等待抚阳。
 
 - 2026-12-04 第二站地景终修将近中景贴片替换为有树干、分枝和分层冠叶的三维植被。每处沿用原地形、覆盖和镜头，树形按区域作图鉴化表达。[三版对照、旋转录屏与帧时间](docs/geological-expedition-atlas/field-watercolor.md)
@@ -204,11 +206,7 @@
 
 ## 10. Next Action（动态）
 
-R2 停在本机 [证据研究室](http://127.0.0.1:5338/research)，等待抚阳按[同视口对照、录屏与真实数据](docs/geological-expedition-atlas/research-r2.md)人工验收。R1 的其他空间与业务继续冻结。沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
-
-抚阳已通过第二站 `973dddf` 的水彩与三维植被人工艺术验收。R3 的八处测绘与地景采用同一场地栅格、测点、图层和镜头。新增图版须登记可核实的具体矿山、坐标含义、采坑边界依据和企业权益口径。按视口原生 DPR 比较性能，保存各阶段截图并等待人工艺术验收。见 [R3 验收记录](docs/geological-expedition-atlas/map-r3.md)。
-
-R1 停在本机检查点，由抚阳进行人工艺术验收。新增功能范围正式冻结。本阶段仅收尾五站内既有任务，沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
+停在 [R4 证据透镜](http://127.0.0.1:5405/copilot)，等待抚阳复核初始纸面、移动端引据、跨件对读及真实问答回程。其他研究空间冻结于已通过的 R3 整合基线。[原版图鉴与研究室记录](docs/geological-expedition-atlas/map-r3.md) · [R4 对照与录像](docs/geological-expedition-atlas/r4-lens.md)
 
 ## 11. Known Issues（动态）
 

@@ -12,7 +12,7 @@ export function entryScope() {
   const p=new URLSearchParams(location.search)
   return {term:p.get('term')||undefined,pair:p.get('pair')||undefined,doc:p.get('doc')||undefined}
 }
-export function sessionKey(question:string) { return JSON.stringify([question,entryScope(),new URLSearchParams(location.search).get('fromDoc')]) }
+export function sessionKey(question:string,fromDoc:string|null=new URLSearchParams(location.search).get('fromDoc')) { return JSON.stringify([question,entryScope(),fromDoc]) }
 export const questionText = (value:string) => value.split('（沿用馆藏线索「')[0].trim()
 export function savedSelection(q:string):Clip|null {
   try {
@@ -20,10 +20,10 @@ export function savedSelection(q:string):Clip|null {
     return c && typeof c.doc==='string' && typeof c.passage==='string' && typeof c.text==='string'?c:null
   }catch{return null}
 }
-export function storedClips(question: string): Clip[] {
+export function storedClips(question: string,fromDoc?:string|null): Clip[] {
   let clips: Clip[] = []
   try {
-    const data: unknown = JSON.parse(sessionStorage.getItem('atlas-lens/quotes/' + (Object.values(entryScope()).some(Boolean)?sessionKey(question):question)) || '[]')
+    const data: unknown = JSON.parse(sessionStorage.getItem('atlas-lens/quotes/' + (Object.values(entryScope()).some(Boolean)?sessionKey(question,fromDoc):question)) || '[]')
     if (Array.isArray(data)) clips = data.filter((x):x is Clip => x && typeof x.doc==='string' && typeof x.passage==='string' && typeof x.text==='string').slice(0,12)
   } catch { /* The reading desk also works without storage. */ }
   return clips
@@ -35,8 +35,14 @@ export function readField(): Field {
   const raw=params.get('q')
   const question=questionText(raw||'')||[scope.term,scope.pair].filter(Boolean).join('与')||initialQuestion
   const clips = storedClips(question)
-  const origin: unknown = history.state?.lensOrigin
-  const from = isOrigin(origin) ? {...origin,question:questionText(origin.question)} : undefined
+  const fromDoc=params.get('fromDoc')
+  let origin:unknown=history.state?.lensOrigin
+  // The catalogue return link opens a fresh history entry in the same tab.
+  if(fromDoc && !isOrigin(origin)){
+    try { origin=JSON.parse(sessionStorage.getItem('lens-origin/'+sessionKey(question))??'null') }
+    catch { /* A new tab or disabled storage can still run the ordinary search. */ }
+  }
+  const from = isOrigin(origin) && origin.quote.doc===fromDoc ? {...origin,question:questionText(origin.question)} : undefined
   if(raw && raw!==question){
     params.set('q',question)
     history.replaceState(history.state,'',location.pathname+'?'+params+location.hash)
@@ -65,7 +71,10 @@ export function persist(next: Field, push = false) {
     if(push) history.pushState(routeState,'',url)
     else history.replaceState(routeState,'',url)
   }
-  try {sessionStorage.setItem('atlas-lens/quotes/' + (Object.values(entryScope()).some(Boolean)?sessionKey(next.q):next.q),JSON.stringify(next.clips))} catch { /* Optional session persistence. */ }
+  try {
+    if(next.origin)sessionStorage.setItem('lens-origin/'+sessionKey(next.q),JSON.stringify(next.origin))
+    sessionStorage.setItem('atlas-lens/quotes/' + (Object.values(entryScope()).some(Boolean)?sessionKey(next.q):next.q),JSON.stringify(next.clips))
+  } catch { /* Optional session persistence. */ }
 }
 export function verifyClips(inquiry: Investigation, clips: Clip[]) {
   return clips.flatMap(clip=>{
@@ -75,13 +84,16 @@ export function verifyClips(inquiry: Investigation, clips: Clip[]) {
   })
 }
 export type VerifiedClip = { doc:EvidenceDocument; passage:EvidencePassage; text:string }
-export function catalogueLink(doc:EvidenceDocument, term?:string) {
+export function catalogueLink(doc:EvidenceDocument, term?:string, revealCitation=false) {
   const p=new URLSearchParams({catalog:'1',record:doc.id})
   if(term && doc.catalogued.some(edge=>edge.term===term)){
     p.set('keyword',term)
     p.set('researchReturn','/research?'+new URLSearchParams({term}))
   }
-  p.set('lensReturn','/reference/evidence-lens/'+location.search)
+  const reading=new URLSearchParams(location.search)
+  reading.delete('citation')
+  if(revealCitation)reading.set('citation','1')
+  p.set('lensReturn','/reference/evidence-lens/'+(reading.size?'?'+reading:''))
   return '/documents?'+p
 }
 export function safeSource(url:string) {

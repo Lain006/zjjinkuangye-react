@@ -51,6 +51,8 @@ async function run(page, width) {
     assert.equal(pressed,'rgb(52, 37, 28)')
   }
   await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')})
+  await inspect('read')
+  await page.getByRole('button',{name:'查看第 1 段引据'}).click()
   const select = page.getByLabel('选择引文及来源位置')
   if (await select.locator('option').count()>1) {
     const text = await page.locator('.witness-tab blockquote').innerText()
@@ -60,10 +62,16 @@ async function run(page, width) {
       assert.match(await page.locator('.locator-count').innerText(),/2 \/ 2/)
     }
   }
-  await inspect('read')
+  await inspect('annotation')
   await page.getByRole('button',{name:'据此追问'}).click()
   await query('有哪些共同出处？')
   await page.locator('.print-master').waitFor()
+  await page.locator('.follow-origin summary').waitFor()
+  await page.getByRole('link',{name:'读馆藏正文'}).click()
+  await page.getByRole('link',{name:'返回证据透镜'}).first().click()
+  await page.locator('.print-master').waitFor()
+  assert.equal(await page.locator('.follow-origin summary').count(),1,'reader return must preserve the follow-up origin')
+  await page.addScriptTag({path:require.resolve('axe-core/axe.min.js')})
   await page.locator('.follow-origin summary').click()
   await page.getByRole('button',{name:'回到起始引文'}).click()
   await page.locator('.print-master').waitFor()
@@ -74,7 +82,7 @@ async function run(page, width) {
   await inspect('report')
   await query('KRYPTON-ZZZ-49183')
   await page.locator('.desk-state.empty').waitFor()
-  assert.equal(await page.getByRole('button',{name:'对读稿',exact:true}).isDisabled(),true)
+  assert.equal(await page.getByRole('button',{name:'对读稿',exact:true}).count(),0)
   await inspect('empty')
   await page.route('**/api/v1/research', route=>route.fulfill({status:503,body:'Service unavailable'}))
   await query('CBAM')
