@@ -33,7 +33,7 @@
 
 - 正式仓库的本机主工作树为 `D:\benkeshengxiangmu\zjjinkuangye-react`。第三方参考源码、预览运行文件和交互录屏位于独立目录 `D:\benkeshengxiangmu\_references\geological-expedition-atlas`。
 - Git 远端：`https://github.com/Lain006/zjjinkuangye-react.git`（唯一）
-- 正式 P1 验收分支为 `feat/atlas-p1-neon`，工作树 `D:/benkeshengxiangmu/_worktrees/zjjinkuangye-atlas-r3`，基线 `cbd9751`。早期图鉴与实验工作树仅供历史对照。
+- 独立预发布分支为 `release/atlas-v2-rc`，工作树 `D:/benkeshengxiangmu/_worktrees/zjjinkuangye-atlas-r3`。Render 独立预发布采用 `6150f1a`，P1-C 云端验收基线为 `9aaa12b`。早期图鉴与实验工作树仅供历史对照。
 - 技术栈（不可替换）：React 19.2 + TypeScript 5.9 + Vite 7 + React Router 7 + Motion 12 + Radix Dialog + TanStack Table / Express 5 + pg + Zod / Node.js 24（`>=24 <25`）+ npm workspaces / PostgreSQL 17（Neon，新加坡）
 - 生产：前端与 API 同域 `https://zjjinkuangye-react.onrender.com/`（Render Free 新加坡）；公开只读接口 `/api/v1/documents`、`/api/v1/analytics`
 - 目录：`frontend/` 前端；`backend/` Express、迁移、课程数据集；`tests/` Playwright；`docs/` 交付与验证文档
@@ -128,6 +128,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-04 P2 独立 Render 预发布上线于 `6150f1a`，域名 `zijin-atlas-v2-rc.onrender.com`。保留五空间、八处矿区与既有界面。Staging 延至 2026-12-12 14:02:23（UTC+7），迁移后加密备份恢复验证完成。政策关系回答使用逐文原段并标明缺证，预发布外发需要独立管理员会话。[P2 公网验收](docs/geological-expedition-atlas/p2-render-preview.md)
+
 - 2026-12-04 P1-C 在真实 Neon Free 分支完成 004–008、原资料对账和独立业务闭环。以 `1b4028b` 为基线，保留五空间、八处矿区及证据透镜。旧主题回退的等价记录保留原字段，生产 Render 与数据库未写入。云端验收入口和备份、迁移、模型、限额证据见 [P1-C 验收](docs/geological-expedition-atlas/p1c-neon-acceptance.md)。
 
 - 2026-12-04 抚阳阶段性通过 `cbd9751`，冻结五个研究空间、八处矿区、证据透镜和已验收交互。P1 独立分支只做数据库统一、生产准备和真实业务验收。正式应用从仓库根目录 `npm start` 运行，编译产物同域提供页面与 API，数据库迁移、资料整合及 SQLite 账本导入各有显式入口。见 [P1 验收清单](docs/geological-expedition-atlas/p1-neon-readiness.md)。
@@ -213,12 +215,12 @@
 
 ## 10. Next Action（动态）
 
-在 [P1-C Neon 验收入口](http://127.0.0.1:5418/) 人工复核已验收的五空间。验收分支控制台到期为 2026-12-05 14:02:23（UTC+7）。正式切换前仍需独立生产只读连接、Render 原生 PostgreSQL 连接检查及抚阳的发布批准。[P1-C 证据与边界](docs/geological-expedition-atlas/p1c-neon-acceptance.md)
+在 [Atlas V2 独立公网预发布](https://zijin-atlas-v2-rc.onrender.com/) 等待抚阳亲自验收。Staging 到期为 2026-12-12 14:02:23（UTC+7）。生产切换仍需现有独立生产只读身份、生产备份与恢复演练及明确发布批准。[P2 证据与回滚](docs/geological-expedition-atlas/p2-render-preview.md)
 
 ## 11. Known Issues（动态）
 
-- P1-C 本机直连 Neon 的 PostgreSQL 握手中断，云端业务使用官方 WSS 驱动通过。撤回后一次接口响应缺少预期字段，后续同一件目复核全部通过。正式运行的数据库连接链路仍待生产发布前验证。
-- 印尼新闻稿原句、双文献通俗追问已在 P1-C 免费 Groq 实测。双文献首答曾将海南电子围网误表述为资金池试点，通俗追问纠正，待正式公网验收关注证据范围。
+- 本机原生直连 Neon 曾发生握手中断。P2 已由 Render 原生 PostgreSQL 连接通过 staging 健康检查和公网读写。生产私有结构仍受只读授权限制。
+- P1-C 双文献首答的政策归因差异经 P2 修复。政策对照复验返回两份文件各自的原段，并明确无法证明两项政策的关系。
 
 - A1 移动证据来自浏览器触屏模拟。
 
