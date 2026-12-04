@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { AtlasSite } from './catalogue'
 import { ownershipReport, siteDossiers } from './siteDossiers'
 
@@ -15,11 +15,15 @@ type Props = {
 export default function SiteDossier({ site, fromWorld, neighbors, onNeighbor, onClose, onSurvey, onSources }: Props) {
   const dialog = useRef<HTMLDialogElement>(null)
   const profile = siteDossiers[site.id]
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = dialog.current
     if (!element) return
+    const trigger = document.activeElement
     element.showModal()
-    return () => element.close()
+    return () => {
+      element.close()
+      if (trigger instanceof HTMLElement && trigger.isConnected) trigger.focus({preventScroll: true})
+    }
   }, [])
   return <dialog ref={dialog} className="atlas-project-folio" aria-labelledby="atlas-folio-name"
     onCancel={event => { event.preventDefault(); onClose() }}
@@ -42,7 +46,7 @@ export default function SiteDossier({ site, fromWorld, neighbors, onNeighbor, on
       <dt>运营状态</dt><dd>{profile.status}</dd>
       <dt>经营与权益</dt><dd>{profile.operator}</dd>
     </dl>
-    <p className="atlas-folio-note">权益口径截至 2026-06-30，项目资料核对于 2026-12-04。图版依据公开高程、土地覆盖绘制。树形与水彩设色为生态演绎。</p>
+    <p className="atlas-folio-note">权益口径截至 <time dateTime="2026-06-30">2026-06-30</time>，项目资料核对于 <time dateTime="2026-12-04">2026-12-04</time>。图版依据公开高程、土地覆盖绘制。树形与水彩设色为生态演绎。</p>
     <details>
       <summary>项目资料出处</summary>
       <a href={profile.projectUrl} target="_blank" rel="noreferrer">紫金矿业 · 项目概况 ↗</a>

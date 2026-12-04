@@ -159,7 +159,7 @@ test('选择的区域测点在近地版画和水彩显色后保持经纬度', as
   await expect(enter).toBeEnabled({ timeout: 15_000 })
   const canvas = page.locator('canvas.atlas-relief')
   const box = (await canvas.boundingBox())!
-  await canvas.click({ position: { x: box.width * .53, y: box.height * .50 } })
+  await canvas.click({ position: { x: box.width * .43, y: box.height * .57 } })
   await page.mouse.move(0, 0)
   await expect(page.getByRole('button', { name: '恢复矿区主测点' })).toBeAttached()
   const reading = page.locator('.atlas-coordinate')

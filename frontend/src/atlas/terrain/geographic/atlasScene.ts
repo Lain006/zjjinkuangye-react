@@ -115,6 +115,7 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
     uniforms.pixels.value=ground.data.image.width
   }
   relief.uniforms.fieldMap.value=washes
+  relief.uniforms.alpine.value=site.ecology==='alpine'?1:0
   relief.uniforms.contourHeight.value.set(ground.heightMetersPerUnit/ground.contourInterval,site.minElevation/ground.contourInterval)
   relief.uniforms.worksColor.value.set(ecology.colors.works).convertLinearToSRGB()
   relief.uniforms.waterColor.value.set(ecology.colors.water).convertLinearToSRGB()

@@ -360,6 +360,7 @@ body:has(.mining-atlas) {
 .atlas-project-folio dt, .atlas-folio-note { color: var(--atlas-muted); }
 .atlas-project-folio dd { margin: 0; }
 .atlas-folio-note { font-size: 13px; margin: 0; }
+.atlas-folio-note time { white-space: nowrap; }
 .atlas-project-folio details { margin: 5px 0 12px; font-size: 14px; }
 .atlas-project-folio summary { cursor: pointer; padding: 10px 0; }
 .atlas-project-folio details a { display: block; padding: 4px 0; color: var(--atlas-link); text-underline-offset: 3px; }
