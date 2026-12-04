@@ -32,7 +32,7 @@ def main():
     parser.add_argument('--slug', default='zijinshan')
     parser.add_argument('--bounds', nargs=4, type=float, metavar=('W','S','E','N'),
                         default=[116.356,25.142,116.464,25.239])
-    parser.add_argument('--quarry', help='Only rasterise this named and reviewed OSM way')
+    parser.add_argument('--quarry', action='append', help='Rasterise a reviewed OSM way (repeatable)')
     parser.add_argument('--roads-only', action='store_true', help='Do not render any unreviewed extraction footprint')
     parser.add_argument('--no-world', action='store_true', help='Keep existing global outlines')
     parser.add_argument('--pixels', type=int, choices=(320, 512), default=320)
@@ -64,6 +64,9 @@ def main():
     roads = Image.new('L',(drawing_pixels,drawing_pixels))
     draw = ImageDraw.Draw(roads)
     footprint = Image.new('L',(drawing_pixels,drawing_pixels))
+    streams = Image.new('L', (drawing_pixels, drawing_pixels))
+    stream_draw = ImageDraw.Draw(streams)
+    waterway_count = 0
     quarry_ids = []
     road_count = 0
     for way in osm.findall('way'):
@@ -73,9 +76,15 @@ def main():
             continue
         line = [((lon-west)/(east-west)*drawing_pixels,(north-lat)/(north-south)*drawing_pixels) for lon,lat in coordinates]
         if (not args.roads_only and tags.get('landuse') == 'quarry' and coordinates[0] == coordinates[-1] and len(coordinates)>3
-                and (args.quarry is None or way.attrib['id']==args.quarry)):
+                and (args.quarry is None or way.attrib['id'] in args.quarry)):
             ImageDraw.Draw(footprint).polygon(line,fill=255)
             quarry_ids.append(way.attrib['id'])
+        waterway = tags.get('waterway')
+        if (waterway in {'river', 'stream', 'canal'}
+                and tags.get('intermittent', 'no') == 'no' and tags.get('seasonal', 'no') == 'no'
+                and tags.get('tunnel', 'no') == 'no' and tags.get('location') != 'underground'):
+            stream_draw.line(line, fill=255, width=max(1, round((3 if waterway == 'river' else 1.5)*pixels/320)))
+            waterway_count += 1
         highway = tags.get('highway')
         if not highway or highway in {'proposed','construction','steps','platform','raceway'}:
             continue
@@ -84,15 +93,20 @@ def main():
         road_count += 1
 
     z = np.rint(heights).astype(np.int32)
-    assert z.min() >= 0 and z.max() <= 65535 and (cat>0).mean()>.99
+    if args.quarry and set(quarry_ids) != set(args.quarry):
+        raise ValueError(f'Reviewed quarry ways missing from extract: {set(args.quarry) - set(quarry_ids)}')
+    assert z.min() >= -32768 and z.max() <= 32767 and (cat>0).mean()>.99
+    # A mine floor can fall below mean sea level. Preserve signed metre values.
+    packed_z = z.astype(np.int16).view(np.uint16)
     rgba = np.zeros((pixels,pixels,3), dtype=np.uint8)
-    rgba[:,:,0] = z//256
-    rgba[:,:,1] = z%256
+    rgba[:,:,0] = packed_z//256
+    rgba[:,:,1] = packed_z%256
     rgba[:,:,2] = cat
     Image.fromarray(rgba).save(args.out/f'{args.slug}-surface.png',optimize=True)
     osm_grid = np.zeros((pixels,pixels,3), dtype=np.uint8)
     osm_grid[:,:,0] = np.asarray(roads.resize((pixels,pixels),Image.Resampling.LANCZOS))
     osm_grid[:,:,1] = np.asarray(footprint.resize((pixels,pixels),Image.Resampling.BOX))
+    osm_grid[:,:,2] = np.asarray(streams.resize((pixels,pixels),Image.Resampling.LANCZOS))
     Image.fromarray(osm_grid).save(args.out/f'{args.slug}-osm.png',optimize=True)
 
     if not args.no_world:
@@ -113,6 +127,7 @@ def main():
         'coverPixelCounts':{str(code):int((cat==code).sum()) for code in sorted(set(cat.flat))},
         'horizontalKm':round((east-west)*111.195*math.cos(math.radians((north+south)/2)),3),
         'verticalKm':round((north-south)*111.195,3), 'roadWaysRead':road_count, 'quarryWayIds':quarry_ids,
+        'waterwayWaysRead':waterway_count,
         'inputSha256':{src:hashlib.file_digest((args.raw/src).open('rb'),'sha256').hexdigest() for src in sources},
     }
     metadata_name='surface-metadata.json' if args.slug=='zijinshan' else f'{args.slug}-metadata.json'

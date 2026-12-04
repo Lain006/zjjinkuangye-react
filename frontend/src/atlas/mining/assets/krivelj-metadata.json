@@ -30,5 +30,6 @@
     "cover.tif": "abd79b6b7ded84268d43cf5fcd320e391397415c5983a677db64578efa76aa6b",
     "roads.osm": "50063548addd87abc44c3539d9bc10089ed9a2264d916b33852d6b203085d77b",
     "land.json": "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
-  }
+  },
+  "waterwayWaysRead": 14
 }

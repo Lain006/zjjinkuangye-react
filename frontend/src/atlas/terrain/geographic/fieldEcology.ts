@@ -1,5 +1,6 @@
-export type EcologyKey = 'fujian' | 'miombo' | 'andes' | 'bor' | 'timok'
+export type EcologyKey = 'fujian' | 'miombo' | 'andes' | 'bor' | 'timok' | 'alpine' | 'guiana' | 'goldfields'
 export type CoverInk = 'wood' | 'scrub' | 'grass' | 'crop' | 'built' | 'earth' | 'water' | 'marsh' | 'regrowth' | 'works'
+export const alpineLichen='#a6aa83'
 
 interface Ecology {
   colors: Record<CoverInk, string>
@@ -28,5 +29,17 @@ export const fieldEcologies: Record<EcologyKey, Ecology> = {
   timok: {
     colors: {wood:'#88945a', scrub:'#9da571', grass:'#b4b37a', crop:'#d1bc7f', built:'#98938a', earth:'#c99970', water:'#79928d', marsh:'#98a58c', regrowth:'#889877', works:'#9a968e'},
     mist:.21, stands:840, treeHeight:.21,
+  },
+  alpine: {
+    colors:{wood:'#637a56',scrub:'#93936b',grass:'#ada369',crop:'#b3ab79',built:'#aaa093',earth:'#b38c71',water:'#739eac',marsh:'#98aa80',regrowth:'#879470',works:'#ab9c88'},
+    mist:.09, stands:770, treeHeight:.14,
+  },
+  goldfields: {
+    colors:{wood:'#888b5c',scrub:'#ac9d6a',grass:'#ceba74',crop:'#c7b580',built:'#ada391',earth:'#c78359',water:'#889e90',marsh:'#9ba778',regrowth:'#889378',works:'#bb9877'},
+    mist:.10, stands:740, treeHeight:.21,
+  },
+  guiana: {
+    colors:{wood:'#4d8858',scrub:'#80a065',grass:'#a2b273',crop:'#c2b77c',built:'#a19685',earth:'#c67d58',water:'#689b9d',marsh:'#85ab83',regrowth:'#8da972',works:'#a78c73'},
+    mist:.27, stands:1890, treeHeight:.34,
   },
 }

@@ -1,8 +1,8 @@
-import { useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointer } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent as ReactPointer } from 'react'
 import { useLocation, useNavigationType, useSearchParams } from 'react-router-dom'
 import { type Analytics, type DocumentList, type Tally, useApi, withQuery } from '../../api'
 import { useStageMotion } from '../../stageMotion'
-import type { AtlasScene } from '../terrain/geographic/atlasScene'
+import type { AtlasRenderer, AtlasScene } from '../terrain/geographic/atlasScene'
 import { atlasPoint, mapRegionLabel, sites, type AtlasSite, type AtlasView, type GeoPoint } from './catalogue'
 import { FieldLegend } from './FieldLegend'
 import { EvidenceDesk, evidenceParams, type EvidenceFilter } from './EvidenceDesk'
@@ -13,6 +13,7 @@ import type { AtlasRisk } from './risk'
 import geographicNotices from '../../../reference/mining-atlas/GEOGRAPHY-NOTICES.md?url'
 
 const views:Record<AtlasView,string>={world:'全球总图',survey:'区域测绘',field:'地景踏勘'}
+const SiteDossier=lazy(()=>import('./SiteDossier'))
 const firstSite=sites[0]
 function formatCoordinate(value:number,positive:string,negative:string){
   return Math.abs(value).toFixed(4)+'°'+(value<0?negative:positive)
@@ -59,6 +60,11 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   const [load,setLoad]=useState<{site:string;status:'loading'|'ready'|'failed'}>()
   const [retry,setRetry]=useState(0)
   const [tour,setTour]=useState(0)
+  const [folio,setFolio]=useState<{site:AtlasSite;neighbors:AtlasSite[];route:string}|null>(null)
+  const dossier=folio?.route===location.key?folio.site:null
+  function openDossier(next:AtlasSite,neighbors:AtlasSite[]=[]){
+    setFolio({site:next,neighbors,route:location.key})
+  }
   const [pin,setPin]=useState<(GeoPoint&{meters:number;quarry:boolean})|null>(null)
   const [hover,setHover]=useState<(GeoPoint&{x:number;y:number})|null>(null)
   const motion=useStageMotion()
@@ -67,6 +73,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
   const mark=useRef<HTMLButtonElement>(null), scale=useRef<HTMLDivElement>(null), heading=useRef<HTMLElement>(null)
   const indexButton=useRef<HTMLButtonElement>(null)
   const scene=useRef<AtlasScene|null>(null)
+  const renderer=useRef<AtlasRenderer|null>(null)
   const lastHover=useRef(0)
   const drag=useRef<{x:number;y:number;distance:number}|null>(null)
   const touches=useRef(new Map<number,{x:number;y:number}>())
@@ -121,13 +128,19 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
     function lost(event:Event){event.preventDefault();setReady('failed')}
     el.addEventListener('webglcontextlost',lost)
     async function loadScene(element:HTMLCanvasElement){
-      const [{createAtlasScene},{loadGround}]=await Promise.all([
+      const [{createAtlasScene,createAtlasRenderer},{loadGround}]=await Promise.all([
         import('../terrain/geographic/atlasScene'),import('../terrain/geographic/ground'),
       ])
       if(!active)return
+      if(renderer.current?.renderer.getContext().isContextLost()){
+        setRetry(value=>value+1)
+        return
+      }
       const ground=await loadGround(site)
       if(!active){ground.dispose();return}
       try{
+        renderer.current??=createAtlasRenderer(element,ground)
+        const contourLabel='等高距 '+ground.contourInterval+' m'
         const engine=createAtlasScene(element,site,ground,readout=>{
           plate.current?.style.setProperty('--overhead',String(readout.overhead))
           if(mark.current){
@@ -138,10 +151,13 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
           }
           if(heading.current)heading.current.style.setProperty('--heading',readout.heading+'deg')
           if(scale.current){
+            if(scale.current.title!==contourLabel)scale.current.title=contourLabel
             scale.current.style.width=readout.scale+'px'
             scale.current.hidden=readout.scale<28
+            const unit=scale.current.lastElementChild
+            if(unit){const label=readout.scaleMeters===1000?'1 km':readout.scaleMeters+' m';if(unit.textContent!==label)unit.textContent=label}
           }
-        })
+        },renderer.current)
         scene.current=engine
         setReady('ready')
       }catch{
@@ -157,6 +173,8 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
       scene.current=null
     }
   },[site,retry,requested])
+
+  useEffect(()=>()=>{renderer.current?.dispose();renderer.current=null},[retry])
 
   useEffect(()=>{scene.current?.setReduced(reduced)},[ready,reduced])
   useEffect(()=>{
@@ -283,7 +301,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
         onClick={()=>index?closeIndex():updateRoute({desk:'1'})}>证据索引{total!==null?' · 馆藏 '+total:''}</button>
     </header>
     <section className="atlas-plate" ref={plate} data-atlas-view={view} data-visible={regionShown} data-paint={paint} aria-label="勘探图版">
-      <canvas key={site.id+':'+retry} ref={canvas} className="atlas-relief" aria-label={site.label+'地表与镜头'}
+      <canvas key={retry} ref={canvas} className="atlas-relief" aria-label={site.label+'地表与镜头'}
         tabIndex={regionShown?0:-1}
         onPointerDown={event=>{
           if(event.button!==0)return
@@ -313,7 +331,8 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
         <WorldPlate regions={geography.status==='ready'?regions:[]} sites={sites} selected={filter.region}
           risk={mapRisk.status==='ready'?mapRisk.data:undefined} motion={!reduced&&view==='world'}
           relations={documentLinks} relationId={relationId} search={filter.q}
-          onRelation={link=>updateRoute({documentRelation:link.id,relation:'',desk:'1',record:'',page:''})} onSite={openSite} onRegion={pickRegion}/>
+          onRelation={link=>updateRoute({documentRelation:link.id,relation:'',desk:'1',record:'',page:''})}
+          onSite={openSite} onSiteMarker={openDossier} onRegion={pickRegion}/>
       </div>
       <div className="atlas-engraved-frame" aria-hidden="true"/>
       {regionShown&&<div className="atlas-survey-grid" aria-hidden="true"/>}
@@ -329,12 +348,12 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
       {regionShown&&<>
         {hover&&view==='survey'&&<span className="atlas-survey-hover" aria-hidden="true" style={{left:hover.x,top:hover.y}}/>}
         <button className="atlas-ground-mark" ref={mark} type="button" data-visible="false"
-          aria-label={pin?'恢复矿区主测点':'查看'+site.label+'原始来源'} onClick={()=>{
-            if(pin){setPin(null);scene.current?.mark(null)}else pickRegion(site.region)
+          aria-label={pin?'恢复矿区主测点':'查看'+site.label+'矿区档案'} aria-haspopup={pin?undefined:'dialog'} onClick={()=>{
+            if(pin){setPin(null);scene.current?.mark(null)}else {setTour(0);scene.current?.holdFlight();openDossier(site)}
           }}><i aria-hidden="true"/><span>{pin?.quarry?'OSM 采掘图斑':pin?'地表读数':site.label}
-            <b>{pin?(pin.quarry?(site.quarryNote??'待补绘')+' · ':'')+Math.round(pin.meters)+' m':'矿区原始来源 ↗'}</b></span></button>
+            <b>{pin?(pin.quarry?(site.quarryNote??'待补绘')+' · ':'')+Math.round(pin.meters)+' m':'矿区档案 ↗'}</b></span></button>
         <div className="atlas-compass" aria-hidden="true"><b>N</b><i ref={heading}>↑</i></div>
-        <div className="atlas-scale" ref={scale} hidden aria-label="区域比例尺一公里"><span>0</span><span>1 km</span></div>
+        <div className="atlas-scale" ref={scale} hidden aria-label="区域比例尺"><span>0</span><span>1 km</span></div>
         <div className="atlas-coordinate">WGS84 · {pin||hover?'':'约 '}{formatCoordinate(scaleLabel.lat,'N','S')}{'  '}{formatCoordinate(scaleLabel.lon,'E','W')}</div>
       </>}
       {view==='world'&&<div className="atlas-map-legend">
@@ -344,7 +363,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
           <span data-risk="lower">20–39</span><span data-risk="lowest">＜20</span><span data-risk="unassessed">未评估</span>
         </div></details>
       </div>}
-      {field&&paint&&<FieldLegend ecology={site.ecology}/>}
+      {field&&paint&&<FieldLegend site={site}/>}
     </section>
     <footer className="atlas-controls">
       <div className="atlas-flight-tools">
@@ -368,8 +387,12 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
       documentLink={documentLink} related={filter.region ? documentLinks.filter(link=>link.from===filter.region||link.to===filter.region) : []}
       onRelation={link=>updateRoute({documentRelation:link.id,relation:'',record:'',page:''})}
       onInvestment={()=>openRelation(atlasRelations[0])}
-      site={readableSite} page={page} selected={selected} integrated={integrated} mapReturn={mapReturn}
+      site={readableSite} onSiteProfile={openDossier} page={page} selected={selected} integrated={integrated} mapReturn={mapReturn}
       onFilter={updateFilter} onPage={value=>updateRoute({record:'',page:value===1?'':String(value)})}
       onSelected={record=>updateRoute({record,desk:'1'})} onClose={closeIndex}/>}
+    {dossier&&folio&&<Suspense fallback={null}><SiteDossier site={dossier} fromWorld={view==='world'}
+      neighbors={folio.neighbors} onNeighbor={next=>openDossier(next,folio.neighbors)}
+      onClose={()=>setFolio(null)} onSurvey={()=>{setFolio(null);openSite(dossier)}}
+      onSources={()=>{setFolio(null);pickRegion(dossier.region)}}/></Suspense>}
   </Surface>
 }

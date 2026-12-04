@@ -29,13 +29,16 @@ const legacyPlaceNotes:Record<string,string>={
   CHL:'上学期智利散点为示意定位，暂无可归属的项目坐标。',
 }
 const hasSite=(sites:readonly AtlasSite[],place:Country)=>sites.some(site=>site.countryCode===place.id)
+function shareWorldMark(a:AtlasSite,b:AtlasSite) {
+  return Math.hypot(a.point.lon-b.point.lon,a.point.lat-b.point.lat)<.8
+}
 type WorldProps={
   regions:Tally[]; sites:readonly AtlasSite[]; selected:string; risk:AtlasRisk|undefined
   relations:readonly DocumentRelation[]; motion:boolean; relationId:string; search:string
-  onSite:(site:AtlasSite)=>void; onRegion:(label:string)=>void; onRelation:(relation:DocumentRelation)=>void
+  onSite:(site:AtlasSite)=>void; onSiteMarker:(site:AtlasSite,neighbors:AtlasSite[])=>void; onRegion:(label:string)=>void; onRelation:(relation:DocumentRelation)=>void
 }
 
-export function WorldPlate({regions,sites,selected,risk,relations,motion,relationId,search,onSite,onRegion,onRelation}:WorldProps){
+export function WorldPlate({regions,sites,selected,risk,relations,motion,relationId,search,onSite,onSiteMarker,onRegion,onRelation}:WorldProps){
   const [pose,setPose]=useState(HOME)
   const [hover,setHover]=useState('')
   const [activeRegion, setActiveRegion] = useState('')
@@ -218,12 +221,13 @@ export function WorldPlate({regions,sites,selected,risk,relations,motion,relatio
             aria-label={'查看'+mapRegionLabel(region.label)+'文献，'+region.count+'条'}>
             <span>{mapRegionLabel(region.label)} <b>{region.count}</b></span></button>
         })}
-        {sites.filter((site,i)=>!sites.slice(0,i).some(other=>
-          Math.hypot(site.point.lon-other.point.lon,site.point.lat-other.point.lat)<.8)).map(site=>{
+        {sites.filter((site,i)=>!sites.slice(0,i).some(other=>shareWorldMark(site,other))).map(site=>{
           const {visible,left,top}=anchor(site.point)
           if(!visible)return null
+          const group=sites.filter(other=>shareWorldMark(site,other))
           return <button key={site.id} className="atlas-site-pin" style={{left,top}}
-            aria-label={site.label+' 区域测绘'} onClick={()=>onSite(site)}><i aria-hidden="true"/><span>{site.label}<b>区域测绘 ↗</b></span></button>
+            aria-label={group.map(item=>item.label).join('、')+' 矿区档案与区域测绘'} aria-haspopup="dialog" onClick={()=>onSiteMarker(site,group)}>
+            <i aria-hidden="true"/><span>{site.label}<b>{group.length>1?group.length+' 处矿区档案':'矿区档案'} ↗</b></span></button>
         })}
       </div>
     </div>

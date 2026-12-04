@@ -106,7 +106,7 @@ test('跨场景快速切换时晚到的旧栅格不能覆盖当前地景', async
   })
   await page.goto('/map')
   const register = page.locator('#atlas-site-register-list')
-  await page.getByRole('button', { name: '踏勘目录 · 5 处' }).click()
+  await page.getByRole('button', { name: '踏勘目录 · 8 处' }).click()
   const requested = page.waitForRequest(raster)
   await register.getByRole('button', { name: 'Veliki Krivelj 铜矿', exact: true }).click()
   await requested
@@ -122,6 +122,53 @@ test('跨场景快速切换时晚到的旧栅格不能覆盖当前地景', async
   await page.getByRole('button', { name: '进入地景 ↓' }).click()
   await expect(page.getByRole('button', { name: '铺开彩色地景' })).toBeVisible()
   await expect(page.getByText(/75\.8885°W/)).toBeVisible()
+})
+
+test('八处矿区标记按需打开有来源的业务档案，进入测绘后仍可核查', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/map')
+  const markers = page.getByRole('button', { name: /矿区档案与区域测绘$/ })
+  await expect(markers).toHaveCount(7)
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  for (const marker of await markers.all()) {
+    await marker.focus()
+    await marker.press('Enter')
+    const dossier = page.getByRole('dialog')
+    await expect(dossier).toContainText('WGS84')
+    await expect(dossier).toContainText('经营与权益')
+    await expect(dossier).toContainText('2026-06-30')
+    await dossier.getByText('项目资料出处').click()
+    await expect(dossier.getByRole('link', { name: /项目概况/ })).toHaveAttribute('href', /zijinmining\.com/)
+    if ((await marker.getAttribute('aria-label'))?.includes('Čukaru Peki')) {
+      await dossier.getByRole('navigation', { name: '邻近矿区' }).getByRole('button', { name: /Čukaru Peki/ }).click()
+      await expect(dossier).toHaveAccessibleName('Čukaru Peki Copper-Gold Mine')
+    }
+    await dossier.getByRole('button', { name: '合上矿区档案' }).click()
+  }
+  await markers.filter({ hasText: 'Enterprise' }).press('Enter')
+  await page.getByRole('dialog').getByRole('button', { name: /进入区域测绘/ }).click()
+  await expect(page).toHaveURL(/site=enterprise/)
+  const enter = page.getByRole('button', { name: '进入地景 ↓' })
+  await expect(enter).toBeEnabled({ timeout: 15_000 })
+})
+
+test('选择的区域测点在近地版画和水彩显色后保持经纬度', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/map?site=julong&view=survey')
+  const enter = page.getByRole('button', { name: '进入地景 ↓' })
+  await expect(enter).toBeEnabled({ timeout: 15_000 })
+  const canvas = page.locator('canvas.atlas-relief')
+  const box = (await canvas.boundingBox())!
+  await canvas.click({ position: { x: box.width * .53, y: box.height * .50 } })
+  await page.mouse.move(0, 0)
+  await expect(page.getByRole('button', { name: '恢复矿区主测点' })).toBeAttached()
+  const reading = page.locator('.atlas-coordinate')
+  const picked = await reading.innerText()
+  await enter.click()
+  await expect(reading).toHaveText(picked)
+  await page.getByRole('button', { name: '铺开彩色地景' }).click()
+  await expect(reading).toHaveText(picked)
+  await expect(page.locator('.atlas-scale')).toContainText(/km|m/)
 })
 
 test('总图墨线按真实共同主题下钻，地区名与原始地理数据分离', async ({ page, request }) => {

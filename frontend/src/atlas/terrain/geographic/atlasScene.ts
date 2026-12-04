@@ -3,13 +3,13 @@ import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer
 import type { AtlasSite, AtlasView, GeoPoint } from './types'
 import { fieldWashes, fieldSymbols } from './fieldPlate'
 import { fieldEcologies } from './fieldEcology'
-import { forestSymbols, type Ground } from './ground'
+import type { Ground } from './ground'
 import { printMaterial, reliefMaterial, wetFragment, wetSimulation, wetVertex } from './reliefInk'
 
 type Pose={target:T.Vector3;yaw:number;pitch:number;range:number;fov:number}
 type RegionView=Exclude<AtlasView,'world'>
 type Transition={start:number; duration:number; from:Pose; to:Pose}
-export type SurveyReadout={x:number;y:number; visible:boolean; heading:number; scale:number; overhead:number}
+export type SurveyReadout={x:number;y:number; visible:boolean; heading:number; scale:number; scaleMeters:number; overhead:number}
 const clamp=T.MathUtils.clamp
 const lerp=T.MathUtils.lerp
 const spanAround=(start:number,end:number)=>Math.atan2(Math.sin(end-start),Math.cos(end-start))
@@ -22,17 +22,24 @@ function createWetPaint(renderer:T.WebGLRenderer, ground:Ground, target:T.WebGLR
   const size=48
   const gpu=new GPUComputationRenderer(size,size,renderer)
   const seeds=gpu.createTexture(), start=gpu.createTexture()
-  if(!seeds.image.data||!start.image.data){seeds.dispose();start.dispose();return null}
+  const seedData=seeds.image.data, startData=start.image.data
+  if(!seedData||!startData){gpu.dispose();seeds.dispose();start.dispose();return null}
   const uv=new Float32Array(size*size*2)
   for(let i=0;i<size*size;i++){
-    const x=(Math.sin(i*4.84)*.5)*ground.widthUnits*.83
-    const z=(Math.sin(i*16.74+2.8)*.5)*ground.depthUnits*.83
-    const tone=((i*137)%457)/457
-    const y=ground.altitude(x,z)+.04
-    seeds.image.data.set([x,y,z,tone],i*4)
-    start.image.data.set([x,y,z,((i*37)%167)/167],i*4)
     uv.set([(i%size+.5)/size,(Math.floor(i/size)+.5)/size],i*2)
   }
+  const seedTerrain=(next:Ground)=>{
+    for(let i=0;i<size*size;i++){
+      const x=(Math.sin(i*4.84)*.5)*next.widthUnits*.83
+      const z=(Math.sin(i*16.74+2.8)*.5)*next.depthUnits*.83
+      const y=next.altitude(x,z)+.04
+      seedData.set([x,y,z,((i*137)%457)/457],i*4)
+      startData.set([x,y,z,((i*37)%167)/167],i*4)
+    }
+    seeds.needsUpdate=true
+    start.needsUpdate=true
+  }
+  seedTerrain(ground)
   const variable=gpu.addVariable('wetState',wetSimulation,start)
   Object.assign(variable.material.uniforms,{seeds:{value:seeds}, age:{value:0}, stepTime:{value:0}})
   gpu.setVariableDependencies(variable,[variable])
@@ -47,7 +54,11 @@ function createWetPaint(renderer:T.WebGLRenderer, ground:Ground, target:T.WebGLR
   shape.setAttribute('uv',new T.BufferAttribute(uv,2))
   const points=new T.Points(shape,material)
   points.frustumCulled=false
-  return {points, update(age:number,dt:number,wash:number,dpr:number,origin:T.Vector3){
+  return {points,reset(next:Ground){
+    seedTerrain(next)
+    gpu.renderTexture(start,gpu.getCurrentRenderTarget(variable))
+    gpu.renderTexture(start,gpu.getAlternateRenderTarget(variable))
+  },update(age:number,dt:number,wash:number,dpr:number,origin:T.Vector3){
     variable.material.uniforms.age.value=age
     variable.material.uniforms.stepTime.value=dt
     gpu.compute()
@@ -59,38 +70,57 @@ function createWetPaint(renderer:T.WebGLRenderer, ground:Ground, target:T.WebGLR
   },dispose(){shape.dispose();material.dispose();seeds.dispose();gpu.dispose()}}
 }
 
-export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, ground:Ground, onReadout:(reading:SurveyReadout)=>void){
+// The map owns one WebGL context for its lifetime. A site owns its terrain, washes
+// and plant instances; switching sites does not re-link the same three programs.
+export function createAtlasRenderer(canvas:HTMLCanvasElement, ground:Ground){
   const renderer=new T.WebGLRenderer({canvas,alpha:false,antialias:false,powerPreference:'high-performance'})
   renderer.autoClear=false
-  const land=new T.Scene(), page=new T.Scene(), overlay=new T.Scene()
-  const camera=new T.PerspectiveCamera(42,1,.12,65)
-  const screen=new T.Camera()
   const target=new T.WebGLRenderTarget(1,1,{count:2,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
-  const data=reliefMaterial(ground,{pigmentScale:site.pigmentScale}), print=printMaterial(target), quad=new T.PlaneGeometry(2,2)
-  const canopy=reliefMaterial(ground,{canopy:true,pigmentScale:site.pigmentScale})
-  const surface=new T.Mesh(ground.geometry,data)
-  land.add(surface)
-  let surveySymbols:ReturnType<typeof forestSymbols>|undefined
-  let fieldPlate:ReturnType<typeof makeFieldPlate>|undefined
-  const ecology=fieldEcologies[site.ecology]
-
-  function makeFieldPlate(){
-    const leaves=reliefMaterial(ground,{botanical:true})
-    const symbols=fieldSymbols(ground,site.ecology,leaves)
-    const washes=fieldWashes(ground,site.ecology,symbols.shade)
-    const relief=reliefMaterial(ground,{fieldMap:washes,worksColor:ecology.colors.works})
-    land.add(symbols.mesh)
-    return {relief,leaves,symbols,dispose(){washes.dispose();relief.dispose();leaves.dispose();symbols.dispose()}}
-  }
-  function showPlate(next:RegionView){
-    if(next==='field')fieldPlate??=makeFieldPlate()
-    else if(!surveySymbols){surveySymbols=forestSymbols(ground,canopy);land.add(surveySymbols)}
-    if(surveySymbols)surveySymbols.visible=next==='survey'
-    if(fieldPlate)fieldPlate.symbols.mesh.visible=next==='field'
-    surface.material=next==='field' && fieldPlate ? fieldPlate.relief : data
-    print.uniforms.ecoMist.value=next==='field'?ecology.mist:-1
-  }
+  const print=printMaterial(target), relief=reliefMaterial(ground,{fieldPlate:true})
+  const leaves=reliefMaterial(ground,{botanical:true})
+  const quad=new T.PlaneGeometry(2,2), page=new T.Scene(), screen=new T.Camera()
   page.add(new T.Mesh(quad,print))
+  let paint:ReturnType<typeof createWetPaint>|undefined
+  return {renderer,target,print,relief,leaves,page,screen,wet(next:Ground){
+    if(paint===undefined)paint=createWetPaint(renderer,next,target)
+    else paint?.reset(next)
+    return paint
+  },dispose(){
+    paint?.dispose()
+    print.dispose();relief.dispose();leaves.dispose();quad.dispose();target.dispose()
+    renderer.dispose()
+    if(!renderer.getContext().isContextLost())renderer.forceContextLoss()
+  }}
+}
+export type AtlasRenderer=ReturnType<typeof createAtlasRenderer>
+
+export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, ground:Ground,
+  onReadout:(reading:SurveyReadout)=>void, shared?:AtlasRenderer){
+  const press=shared??createAtlasRenderer(canvas,ground)
+  const {renderer,target,print,relief,leaves,page,screen}=press
+  const land=new T.Scene(), overlay=new T.Scene()
+  const camera=new T.PerspectiveCamera(42,1,.12,65)
+  const ecology=fieldEcologies[site.ecology]
+  // Filtering the traced coverage keeps streams and roads thin at the survey scale.
+  ground.geography.magFilter=T.LinearFilter
+  ground.geography.minFilter=T.LinearMipmapLinearFilter
+  ground.geography.generateMipmaps=true
+  const symbols=fieldSymbols(ground,site.ecology,leaves)
+  const washes=fieldWashes(ground,site.ecology,symbols.shade)
+  for(const material of [relief,leaves]){
+    const uniforms=material.uniforms
+    uniforms.surfaceMap.value=ground.data
+    uniforms.geography.value=ground.geography
+    uniforms.gridSize.value.set(ground.widthUnits,ground.depthUnits)
+    uniforms.pixels.value=ground.data.image.width
+  }
+  relief.uniforms.fieldMap.value=washes
+  relief.uniforms.contourHeight.value.set(ground.heightMetersPerUnit/ground.contourInterval,site.minElevation/ground.contourInterval)
+  relief.uniforms.worksColor.value.set(ecology.colors.works).convertLinearToSRGB()
+  relief.uniforms.waterColor.value.set(ecology.colors.water).convertLinearToSRGB()
+  const surface=new T.Mesh(ground.geometry,relief)
+  land.add(surface,symbols.mesh)
+  print.uniforms.ecoMist.value=ecology.mist
   let pigment:ReturnType<typeof createWetPaint>|undefined
   let point=ground.fromGeo(site.point)
   const defaultPoint=point.clone()
@@ -109,7 +139,7 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   function destination(next:RegionView, index:number):Pose{
     if(next==='survey')return {target:defaultPoint.clone().multiplyScalar(.48),yaw:.003,pitch:1.552,range:26.0,fov:48}
     const camera=site.viewpoints[index]??site.viewpoints[0]
-    const target=camera.target?ground.fromGeo(camera.target):point.clone()
+    const target=selection || !camera.target ? point.clone() : ground.fromGeo(camera.target)
     target.y+=.18
     return {target,yaw:camera.yaw,pitch:camera.pitch,range:camera.range,fov:camera.fov}
   }
@@ -149,14 +179,16 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   function report(){
     projected.copy(point).project(camera)
     const x=(projected.x*.5+.5)*width, y=(.5-projected.y*.5)*height
-    let scale=0
+    let scale=0, scaleMeters=1000
     if(pose.pitch>1.35){
       second.copy(point)
       second.x+=1000/ground.metersPerUnit
       second.project(camera)
-      scale=clamp(Math.abs(second.x-projected.x)*width*.5,0,width*.8)
+      const km=Math.hypot((second.x-projected.x)*width*.5,(second.y-projected.y)*height*.5)
+      scaleMeters=[1000,500,200,100,50,20,10].find(m=>km*m/1000<=width*.36)??10
+      scale=km*scaleMeters/1000
     }
-    onReadout({x,y,heading:pose.yaw*180/Math.PI,scale,overhead:smooth((pose.pitch-.24)/1.16),
+    onReadout({x,y,heading:pose.yaw*180/Math.PI,scale,scaleMeters,overhead:smooth((pose.pitch-.24)/1.16),
       visible:projected.z<1&&x>16&&x<width-16&&y>28&&y<height-28})
   }
 
@@ -171,8 +203,10 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
     else if(wash<washTarget)wash=Math.min(washTarget,wash+dt*amount)
     else if(wash>washTarget)wash=Math.max(washTarget,wash-dt*.95)
     cameraAt()
-    if(view==='field')fieldPlate?.symbols.update(camera,height*dpr)
-    for(const material of [surface.material,view==='field'&&fieldPlate?fieldPlate.leaves:canopy]){
+    symbols.update(camera,height*dpr)
+    const surveyInk=smooth((pose.pitch-1.23)/.30)
+    for(const material of [relief,leaves]){
+      material.uniforms.surveyInk.value=surveyInk
       material.uniforms.wash.value=wash
       material.uniforms.origin.value.set(point.x,point.z)
       material.uniforms.selection.value=selection?1:0
@@ -203,8 +237,8 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
     width=size.width
     height=size.height
     dpr=nextDpr
-    if(renderer.getPixelRatio()!==dpr)renderer.setPixelRatio(dpr)
-    renderer.setSize(width,height,false)
+    const previous=renderer.getSize(new T.Vector2())
+    if(previous.x!==width||previous.y!==height||renderer.getPixelRatio()!==dpr)renderer.setDrawingBufferSize(width,height,dpr)
     const pixels=renderer.getDrawingBufferSize(new T.Vector2())
     target.setSize(pixels.x,pixels.y)
     print.uniforms.resolution.value.copy(pixels)
@@ -222,7 +256,6 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   return {
     go(next:RegionView,index=0,immediate=false){
       view=next
-      showPlate(next)
       const now=performance.now()
       move(now)
       const goal=destination(next,index)
@@ -245,7 +278,7 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
       washTarget=value?1:0
       if(immediate)wash=washTarget
       if(value&&!immediate&&!reduced&&pigment===undefined){
-        pigment=createWetPaint(renderer,ground,target)
+        pigment=press.wet(ground)
         if(pigment)overlay.add(pigment.points)
       }
       timestamp=performance.now()
@@ -288,11 +321,15 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
       observer.disconnect()
       window.removeEventListener('resize',resize)
       document.removeEventListener('visibilitychange',invalidate)
-      pigment?.dispose()
-      fieldPlate?.dispose()
-      canopy.dispose();surveySymbols?.geometry.dispose();surveySymbols?.dispose()
-      data.dispose();print.dispose();quad.dispose();target.dispose();renderer.dispose();ground.dispose()
-      renderer.forceContextLoss()
+      overlay.clear()
+      symbols.dispose();washes.dispose();ground.dispose()
+      land.clear()
+      for(const material of [relief,leaves]){
+        material.uniforms.surfaceMap.value=null
+        material.uniforms.geography.value=null
+        material.uniforms.fieldMap.value=null
+      }
+      if(!shared)press.dispose()
     },
   }
 }

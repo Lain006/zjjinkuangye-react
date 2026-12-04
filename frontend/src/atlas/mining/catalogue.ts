@@ -15,18 +15,34 @@ import provenance from './assets/surface-metadata.json'
 import kriveljElevation from './assets/krivelj-surface.png'
 import kriveljOsm from './assets/krivelj-osm.png'
 import kriveljProvenance from './assets/krivelj-metadata.json'
+import julongSurface from './assets/julong-surface.png'
+import julongOsm from './assets/julong-osm.png'
+import julongMeta from './assets/julong-metadata.json'
+import enterpriseSurface from './assets/enterprise-surface.png'
+import enterpriseOsm from './assets/enterprise-osm.png'
+import enterpriseMeta from './assets/enterprise-metadata.json'
+import rosebelSurface from './assets/rosebel-surface.png'
+import rosebelOsm from './assets/rosebel-osm.png'
+import rosebelMeta from './assets/rosebel-metadata.json'
 
 import type { AtlasSite, GeoPoint } from '../terrain/geographic/types'
 export type { AtlasSite, AtlasView, GeoPoint } from '../terrain/geographic/types'
+
+function surveyExtent(meta:AtlasSite['coverage'] & {
+  bounds:readonly number[]; horizontalKm:number; verticalKm:number; heightMeters:readonly number[]
+}):Pick<AtlasSite,'bounds'|'sizeKm'|'minElevation'|'coverage'> {
+  const [west,south,east,north]=meta.bounds
+  const {coverPixelCounts,roadWaysRead,quarryWayIds}=meta
+  return {bounds:[west,south,east,north],sizeKm:[meta.horizontalKm,meta.verticalKm],
+    minElevation:meta.heightMeters[0],coverage:{coverPixelCounts,roadWaysRead,quarryWayIds}}
+}
 
 export const sites:readonly AtlasSite[]=[{
   id:'zijinshan', ecology:'fujian', label:'紫金山金铜矿', region:'中国', countryCode:'CHN', areaLabel:'福建 · 上杭',
   point:{lon:116.41,lat:25.19},
   raster:elevationTile,
   geography:osmTile,
-  bounds:[116.356,25.142,116.464,25.239],
-  sizeKm:[provenance.horizontalKm,provenance.verticalKm],
-  minElevation:provenance.heightMeters[0],
+  ...surveyExtent(provenance),
   viewpoints:[
     {name:'主测点',yaw:.39,pitch:.19,range:10.1,fov:43},
     {name:'山岭侧视',target:{lon:116.42536,lat:25.21611},yaw:-.78,pitch:.29,range:9.8,fov:47},
@@ -44,9 +60,7 @@ export const sites:readonly AtlasSite[]=[{
   id:'krivelj', ecology:'bor',label:'Veliki Krivelj 铜矿',region:'塞尔维亚',countryCode:'SRB',areaLabel:'塞尔维亚 · 波尔',
   point:{lon:22.1139,lat:44.1236},
   raster:kriveljElevation,geography:kriveljOsm,
-  bounds:[22.045,44.085,22.149,44.160],
-  sizeKm:[kriveljProvenance.horizontalKm,kriveljProvenance.verticalKm],
-  minElevation:kriveljProvenance.heightMeters[0],
+  ...surveyExtent(kriveljProvenance),
   quarryNote:'参考轮廓',
   viewpoints:[
     {name:'主测点',yaw:.36,pitch:.29,range:10.4,fov:44},
@@ -65,9 +79,7 @@ export const sites:readonly AtlasSite[]=[{
   id:'cukaru-peki', ecology:'timok', label:'Čukaru Peki 铜金矿', region:'塞尔维亚', countryCode:'SRB', areaLabel:'塞尔维亚 · 波尔南部高地',
   point:{lon:22.13177,lat:44.02154},
   raster:pekiElevation, geography:pekiOsm,
-  bounds:[22.076,44.001,22.187,44.078],
-  sizeKm:[pekiProvenance.horizontalKm,pekiProvenance.verticalKm],
-  minElevation:pekiProvenance.heightMeters[0],
+  ...surveyExtent(pekiProvenance),
   pigmentScale:[1.06,1.04,.88],
   viewpoints:[
     {name:'高地南缘',yaw:.13,pitch:.23,range:10.8,fov:46},
@@ -86,9 +98,7 @@ export const sites:readonly AtlasSite[]=[{
   id:'buritica', ecology:'andes', label:'Buriticá 金矿', region:'哥伦比亚', countryCode:'COL', areaLabel:'哥伦比亚 · 安蒂奥基亚',
   point:{lon:-75.88851,lat:6.70761},
   raster:buriticaElevation, geography:buriticaOsm,
-  bounds:[-75.938,6.663,-75.847,6.763],
-  sizeKm:[buriticaProvenance.horizontalKm,buriticaProvenance.verticalKm],
-  minElevation:buriticaProvenance.heightMeters[0],
+  ...surveyExtent(buriticaProvenance),
   pigmentScale:[.89,1.08,.99],
   viewpoints:[
     {name:'安第斯峡谷',yaw:1.20,pitch:.30,range:12.7,fov:48},
@@ -107,9 +117,7 @@ export const sites:readonly AtlasSite[]=[{
   id:'kamoa', ecology:'miombo', label:'Kamoa–Kakula 铜矿', region:'刚果（金）', countryCode:'COD', areaLabel:'刚果（金） · 卢阿拉巴台地',
   point:{lon:25.25,lat:-10.76666667},
   raster:kamoaElevation, geography:kamoaOsm,
-  bounds:[25.151,-10.89,25.32,-10.725],
-  sizeKm:[kamoaProvenance.horizontalKm,kamoaProvenance.verticalKm],
-  minElevation:kamoaProvenance.heightMeters[0],
+  ...surveyExtent(kamoaProvenance),
   pigmentScale:[1.13,1.01,.86],
   viewpoints:[
     {name:'林草相间的台地',yaw:-.28,pitch:.18,range:9.1,fov:45},
@@ -123,6 +131,54 @@ export const sites:readonly AtlasSite[]=[{
     {id:'kamoa-operation',title:'Kamoa–Kakula 铜矿 · 项目披露',institution:'紫金矿业',
       summary:'披露项目位于卢阿拉巴、处于在产及扩建阶段，采用地下开采和浮选。',
       url:'https://www.zijinmining.com/global/program-detail-71734.htm'},
+  ],
+},{
+  id:'julong', ecology:'alpine', label:'巨龙铜矿（驱龙矿床）', region:'中国', countryCode:'CHN', areaLabel:'西藏 · 墨竹工卡',
+  point:{lon:91.6,lat:29.616667},
+  raster:julongSurface, geography:julongOsm,
+  ...surveyExtent(julongMeta),
+  viewpoints:[
+    {name:'主测点',yaw:0.7,pitch:0.31,range:10.6,fov:45},
+    {name:'侧向踏勘',yaw:-0.71,pitch:.35,range:11.1,fov:46},
+    {name:'反向回望',yaw:2.74,pitch:.41,range:11.5,fov:46},
+  ],
+  evidence:[
+    {id:'julong-location',title:'驱龙矿床的地质特征与区位',institution:'Ore Geology Reviews',
+      summary:'研究论文提供矿床代表点，矿床与采坑边界分别标注。',url:'https://www.sciencedirect.com/science/article/abs/pii/S0169136809000250'},
+    {id:'julong-operation',title:'巨龙铜矿 · 项目披露',institution:'紫金矿业',
+      summary:'企业披露项目区位、权益和业务范围。',url:'https://www.zijinmining.com/global/program-detail-71738.htm'},
+  ],
+},{
+  id:'enterprise', ecology:'goldfields', label:'Enterprise 露天金矿', region:'澳大利亚', countryCode:'AUS', areaLabel:'西澳大利亚 · 奥拉班达',
+  point:{lon:121.088414,lat:-30.372122},
+  raster:enterpriseSurface, geography:enterpriseOsm,
+  ...surveyExtent(enterpriseMeta), quarryNote:'公开图斑',
+  viewpoints:[
+    {name:'主测点',yaw:-0.61,pitch:0.36,range:9,fov:45},
+    {name:'侧向踏勘',yaw:-2.02,pitch:.35,range:9.5,fov:46},
+    {name:'反向回望',yaw:1.43,pitch:.41,range:9.9,fov:46},
+  ],
+  evidence:[
+    {id:'enterprise-location',title:'Enterprise 矿区年度环境合规报告',institution:'西澳大利亚州环境主管部门',
+      summary:'披露既有露天坑与地下作业，项目档案分别说明其运营状态。',url:'https://www.der.wa.gov.au/images/documents/our-work/licences-and-works-approvals/aacr/L8692/L8692%2001JAN24-31DEC25.pdf#page=5'},
+    {id:'enterprise-operation',title:'诺顿金田 · 项目披露',institution:'紫金矿业',
+      summary:'企业披露项目区位、权益和业务范围。',url:'https://www.zijinmining.com/global/program-detail-71742.htm'},
+  ],
+},{
+  id:'rosebel', ecology:'guiana', label:'罗斯贝尔金矿（Royal Hill）', region:'苏里南', countryCode:'SUR', areaLabel:'布罗科蓬多 · Royal Hill',
+  point:{lon:-55.23204,lat:5.08024},
+  raster:rosebelSurface, geography:rosebelOsm,
+  ...surveyExtent(rosebelMeta), quarryNote:'公开图斑',
+  viewpoints:[
+    {name:'主测点',yaw:1.04,pitch:0.35,range:9.3,fov:45},
+    {name:'侧向踏勘',yaw:-0.37,pitch:.35,range:9.8,fov:46},
+    {name:'反向回望',yaw:3.08,pitch:.41,range:10.2,fov:46},
+  ],
+  evidence:[
+    {id:'rosebel-location',title:'Royal Hill 露天采场地表范围',institution:'OpenStreetMap 贡献者',
+      summary:'实测点位于具名露天采场图斑内，其余生产区域沿用地理数据中的独立分类。',url:'https://www.openstreetmap.org/way/229643673'},
+    {id:'rosebel-operation',title:'罗斯贝尔金矿 · 项目披露',institution:'紫金矿业',
+      summary:'企业披露项目区位、权益和业务范围。',url:'https://www.zijinmining.com/global/program-detail-71791.htm'},
   ],
 }]
 

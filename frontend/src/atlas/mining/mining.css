@@ -335,6 +335,39 @@ body:has(.mining-atlas) {
   text-align: center;
   padding: 10px;
 }
+.atlas-project-folio {
+  width: min(424px, calc(100% - 28px));
+  max-height: calc(100dvh - 36px);
+  margin: auto clamp(14px, 6vw, 100px) auto auto;
+  padding: 16px clamp(17px, 3vw, 30px) 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--atlas-ink);
+  background: var(--atlas-parchment);
+  border: 1px solid var(--atlas-rule);
+  box-shadow: 0 8px 30px #3c301e28;
+}
+.atlas-project-folio::backdrop { background: #33281735; }
+.atlas-project-folio header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--atlas-rule); }
+.atlas-project-folio header p { margin: 0; color: var(--atlas-oxide); font-size: 13px; letter-spacing: .12em; }
+.atlas-project-folio header button { margin-right: -10px; }
+.atlas-project-folio h2 { margin: 17px 0 6px; font-size: clamp(22px, 3vw, 29px); font-weight: 500; line-height: 1.15; }
+.atlas-folio-location { margin: 2px 0; font-size: 14px; }
+.atlas-folio-neighbors { display: flex; flex-wrap: wrap; margin: 4px 0; font-size: 13px; }
+.atlas-folio-neighbors button { padding-inline: 6px; }
+.atlas-folio-neighbors [aria-pressed=true] { box-shadow: inset 0 -1px var(--atlas-oxide); color: var(--atlas-oxide); }
+.atlas-project-folio dl { display: grid; grid-template-columns: 5.5em 1fr; gap: 7px 0; padding: 14px 0; margin: 12px 0 10px; border-block: 1px solid var(--atlas-hairline); font-size: 15px; }
+.atlas-project-folio dt, .atlas-folio-note { color: var(--atlas-muted); }
+.atlas-project-folio dd { margin: 0; }
+.atlas-folio-note { font-size: 13px; margin: 0; }
+.atlas-project-folio details { margin: 5px 0 12px; font-size: 14px; }
+.atlas-project-folio summary { cursor: pointer; padding: 10px 0; }
+.atlas-project-folio details a { display: block; padding: 4px 0; color: var(--atlas-link); text-underline-offset: 3px; }
+.atlas-project-folio footer button { background: var(--atlas-walnut); color: var(--atlas-cream); }
+.atlas-project-folio footer button:hover { background: var(--atlas-oxide); color: var(--atlas-cream); }
+@media (max-width: 520px) {
+  .atlas-project-folio { margin: auto; }
+}
 .atlas-controls { min-height: 70px; }
 .atlas-flight-tools { display: flex; flex-wrap: wrap; gap: 0 4px; align-items: center; }
 .atlas-flight-tools button.atlas-primary:not(:disabled) { color: var(--atlas-cream); background: var(--atlas-walnut); padding-inline: 16px; }
