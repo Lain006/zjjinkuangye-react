@@ -1,3 +1,5 @@
+import type { EcologyKey } from './fieldEcology'
+
 export type GeoPoint = { lon:number; lat:number }
 export type AtlasView = 'world'|'survey'|'field'
 export type Viewpoint = { name:string; target?:GeoPoint; yaw:number; pitch:number; range:number; fov:number }
@@ -6,6 +8,7 @@ export type SiteEvidence = {
 }
 export type AtlasSite = {
   id:string; label:string; region:string; areaLabel:string; countryCode:string; point:GeoPoint
+  ecology:EcologyKey
   raster:string; geography:string; bounds:readonly [number,number,number,number]
   sizeKm:readonly [number,number]; minElevation:number
   quarryNote?:string

@@ -128,6 +128,8 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-04 第二站的五处地景踏勘采用四类地域生态，塞尔维亚两处独立构图。五处共用原 DEM、覆盖栅格和相机，区域测绘沿用原制版。修复坡面仅作艺术示意。[前后图版与验收](docs/geological-expedition-atlas/field-ecology.md)
+
 - 2026-12-03 [全站精修 R1](docs/geological-expedition-atlas/refinement-r1.md) 在 `86f26fd` 的五空间收尾工作树实施收藏室减法及 `/map` 文献地理关系。目录直入使用纸面，实体取阅沿用原书柜。地区和一级主题关系以已发布馆藏为依据，地图本地化显示「中国台湾」。五处实地踏勘供继续探索。
 
 - 全站收尾以抚阳已阶段性验收的 `d7c42bf` 为基线，交付工作树为 `_worktrees/zjjinkuangye-evidence-lens`。正式导航只保留 I 图鉴收藏室、II 全球勘探图、III 证据矿脉图、IV 证据研究室（含透镜）和 V 档案编目室。管理入口为 `/registry`，`/admin` 带原查询进入同一卷宗。当前功能边界、旧入口归属和 QA 证据以[全站收尾](docs/geological-expedition-atlas/final-closeout.md)为准。
@@ -197,6 +199,8 @@
 - 第五站 A1 从抚阳阶段性通过的 `a3bc44b` 建立独立实验。Mosby's Files 的叠夹、同卷翻页及跨卷切换用于本地编目案台，六件真实资料只读，演练签单独落库。[样板与来源](docs/geological-expedition-atlas/registry-a1.md)
 
 ## 10. Next Action（动态）
+
+五处地景已提交本机对照，待抚阳确认地域辨识度与 Atlas 艺术观感。
 
 R1 停在本机检查点，由抚阳进行人工艺术验收。新增功能范围正式冻结。本阶段仅收尾五站内既有任务，沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
 
