@@ -4,9 +4,9 @@ import { Link } from 'react-router-dom'
 import { displayDate, publicSource } from '../api'
 import { topicOptions, type Topic } from '../../../backend/src/topics'
 import type { KeywordEvidence } from '../../../backend/src/research'
-import { coOccurrences, type ResearchDocument } from './model'
+import type { ResearchDocument } from './model'
 import type { Edit, Reader } from './Space'
-import { commonDocuments, findTerms } from './termIndex'
+import { coOccurrences, commonDocuments, findTerms } from './termIndex'
 
 export default function IndexSheet({ lensLink, view, term, docs, entries, query, edit, choose, read, fullText, queryTopic, compare, indexButton }: {
   lensLink: ReactNode

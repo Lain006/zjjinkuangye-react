@@ -1,6 +1,5 @@
 import { forceCollide, forceSimulation, forceX, forceY, type SimulationNodeDatum } from 'd3-force'
 
-import type { ResearchDocument } from '../../../backend/src/research'
 export type { ResearchDocument, ResearchIndex } from '../../../backend/src/research'
 
 export const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n))
@@ -59,12 +58,5 @@ export function layout(ids: string[], width: number, height: number, narrow: boo
   return { center, plates, leaf }
 }
 
-export function coOccurrences(docs: ResearchDocument[], term: string) {
-  const counts = new Map<string, number>()
-  for (const doc of docs) {
-    for (const other of new Set(doc.keywords.map(k => k.term))) {
-      if (other !== term) counts.set(other, (counts.get(other) ?? 0) + 1)
-    }
-  }
-  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'))
-}
+
+export { coOccurrences } from './termIndex'
