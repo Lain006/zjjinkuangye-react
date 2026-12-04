@@ -20,7 +20,7 @@ import type { AtlasSite, GeoPoint } from '../terrain/geographic/types'
 export type { AtlasSite, AtlasView, GeoPoint } from '../terrain/geographic/types'
 
 export const sites:readonly AtlasSite[]=[{
-  id:'zijinshan', label:'紫金山金铜矿', region:'中国', countryCode:'CHN', areaLabel:'福建 · 上杭',
+  id:'zijinshan', ecology:'fujian', label:'紫金山金铜矿', region:'中国', countryCode:'CHN', areaLabel:'福建 · 上杭',
   point:{lon:116.41,lat:25.19},
   raster:elevationTile,
   geography:osmTile,
@@ -41,7 +41,7 @@ export const sites:readonly AtlasSite[]=[{
       url:'https://www.zijinmining.com/Portals/1/LTN20100719005-E.pdf#page=1'},
   ],
 },{
-  id:'krivelj',label:'Veliki Krivelj 铜矿',region:'塞尔维亚',countryCode:'SRB',areaLabel:'塞尔维亚 · 波尔',
+  id:'krivelj', ecology:'bor',label:'Veliki Krivelj 铜矿',region:'塞尔维亚',countryCode:'SRB',areaLabel:'塞尔维亚 · 波尔',
   point:{lon:22.1139,lat:44.1236},
   raster:kriveljElevation,geography:kriveljOsm,
   bounds:[22.045,44.085,22.149,44.160],
@@ -62,7 +62,7 @@ export const sites:readonly AtlasSite[]=[{
       url:'https://www.zijinmining.com/sustainable/esg-message-detail-118999.htm'},
   ],
 },{
-  id:'cukaru-peki', label:'Čukaru Peki 铜金矿', region:'塞尔维亚', countryCode:'SRB', areaLabel:'塞尔维亚 · 波尔南部高地',
+  id:'cukaru-peki', ecology:'timok', label:'Čukaru Peki 铜金矿', region:'塞尔维亚', countryCode:'SRB', areaLabel:'塞尔维亚 · 波尔南部高地',
   point:{lon:22.13177,lat:44.02154},
   raster:pekiElevation, geography:pekiOsm,
   bounds:[22.076,44.001,22.187,44.078],
@@ -83,7 +83,7 @@ export const sites:readonly AtlasSite[]=[{
       url:'https://www.zijinmining.com/global/program-detail-71735.htm'},
   ],
 },{
-  id:'buritica', label:'Buriticá 金矿', region:'哥伦比亚', countryCode:'COL', areaLabel:'哥伦比亚 · 安蒂奥基亚',
+  id:'buritica', ecology:'andes', label:'Buriticá 金矿', region:'哥伦比亚', countryCode:'COL', areaLabel:'哥伦比亚 · 安蒂奥基亚',
   point:{lon:-75.88851,lat:6.70761},
   raster:buriticaElevation, geography:buriticaOsm,
   bounds:[-75.938,6.663,-75.847,6.763],
@@ -104,7 +104,7 @@ export const sites:readonly AtlasSite[]=[{
       url:'https://www.zijinmining.com/global/program-detail-71741.htm'},
   ],
 },{
-  id:'kamoa', label:'Kamoa–Kakula 铜矿', region:'刚果（金）', countryCode:'COD', areaLabel:'刚果（金） · 卢阿拉巴台地',
+  id:'kamoa', ecology:'miombo', label:'Kamoa–Kakula 铜矿', region:'刚果（金）', countryCode:'COD', areaLabel:'刚果（金） · 卢阿拉巴台地',
   point:{lon:25.25,lat:-10.76666667},
   raster:kamoaElevation, geography:kamoaOsm,
   bounds:[25.151,-10.89,25.32,-10.725],

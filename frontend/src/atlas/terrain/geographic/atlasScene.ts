@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { GPUComputationRenderer } from 'three/addons/misc/GPUComputationRenderer.js'
 import type { AtlasSite, AtlasView, GeoPoint } from './types'
+import { fieldWashes, fieldSymbols } from './fieldPlate'
+import { fieldEcologies } from './fieldEcology'
 import { forestSymbols, type Ground } from './ground'
 import { printMaterial, reliefMaterial, wetFragment, wetSimulation, wetVertex } from './reliefInk'
 
@@ -64,11 +66,30 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   const camera=new T.PerspectiveCamera(42,1,.12,65)
   const screen=new T.Camera()
   const target=new T.WebGLRenderTarget(1,1,{count:2,minFilter:T.LinearFilter,magFilter:T.LinearFilter})
-  const data=reliefMaterial(ground,false,site.pigmentScale), print=printMaterial(target), quad=new T.PlaneGeometry(2,2)
-  const canopy=reliefMaterial(ground,true,site.pigmentScale)
-  const symbols=forestSymbols(ground,canopy)
+  const data=reliefMaterial(ground,{pigmentScale:site.pigmentScale}), print=printMaterial(target), quad=new T.PlaneGeometry(2,2)
+  const canopy=reliefMaterial(ground,{canopy:true,pigmentScale:site.pigmentScale})
   const surface=new T.Mesh(ground.geometry,data)
-  land.add(surface,symbols)
+  land.add(surface)
+  let surveySymbols:ReturnType<typeof forestSymbols>|undefined
+  let fieldPlate:ReturnType<typeof makeFieldPlate>|undefined
+  const ecology=fieldEcologies[site.ecology]
+
+  function makeFieldPlate(){
+    const leaves=reliefMaterial(ground,{botanical:true})
+    const symbols=fieldSymbols(ground,site.ecology,leaves)
+    const washes=fieldWashes(ground,site.ecology,symbols.shade)
+    const relief=reliefMaterial(ground,{fieldMap:washes,worksColor:ecology.colors.works})
+    land.add(symbols.mesh)
+    return {relief,leaves,symbols,dispose(){washes.dispose();relief.dispose();leaves.dispose();symbols.dispose()}}
+  }
+  function showPlate(next:RegionView){
+    if(next==='field')fieldPlate??=makeFieldPlate()
+    else if(!surveySymbols){surveySymbols=forestSymbols(ground,canopy);land.add(surveySymbols)}
+    if(surveySymbols)surveySymbols.visible=next==='survey'
+    if(fieldPlate)fieldPlate.symbols.mesh.visible=next==='field'
+    surface.material=next==='field' && fieldPlate ? fieldPlate.relief : data
+    print.uniforms.ecoMist.value=next==='field'?ecology.mist:-1
+  }
   page.add(new T.Mesh(quad,print))
   let pigment:ReturnType<typeof createWetPaint>|undefined
   let point=ground.fromGeo(site.point)
@@ -150,13 +171,13 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
     else if(wash<washTarget)wash=Math.min(washTarget,wash+dt*amount)
     else if(wash>washTarget)wash=Math.max(washTarget,wash-dt*.95)
     cameraAt()
-    data.uniforms.wash.value=wash
-    data.uniforms.origin.value.set(point.x,point.z)
-    data.uniforms.selection.value=selection?1:0
-    data.uniforms.selectedQuarry.value=quarrySelection?1:0
-    canopy.uniforms.wash.value=wash
-    canopy.uniforms.origin.value.copy(data.uniforms.origin.value)
-    canopy.uniforms.selectedQuarry.value=data.uniforms.selectedQuarry.value
+    if(view==='field')fieldPlate?.symbols.update(camera,height*dpr)
+    for(const material of [surface.material,view==='field'&&fieldPlate?fieldPlate.leaves:canopy]){
+      material.uniforms.wash.value=wash
+      material.uniforms.origin.value.set(point.x,point.z)
+      material.uniforms.selection.value=selection?1:0
+      material.uniforms.selectedQuarry.value=quarrySelection?1:0
+    }
     print.uniforms.wash.value=wash
     print.uniforms.field.value=1-smooth((pose.pitch-.15)/1.28)
     renderer.setRenderTarget(target)
@@ -201,6 +222,7 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
   return {
     go(next:RegionView,index=0,immediate=false){
       view=next
+      showPlate(next)
       const now=performance.now()
       move(now)
       const goal=destination(next,index)
@@ -267,7 +289,8 @@ export function createAtlasScene(canvas:HTMLCanvasElement, site:AtlasSite, groun
       window.removeEventListener('resize',resize)
       document.removeEventListener('visibilitychange',invalidate)
       pigment?.dispose()
-      canopy.dispose();symbols.geometry.dispose();symbols.dispose()
+      fieldPlate?.dispose()
+      canopy.dispose();surveySymbols?.geometry.dispose();surveySymbols?.dispose()
       data.dispose();print.dispose();quad.dispose();target.dispose();renderer.dispose();ground.dispose()
       renderer.forceContextLoss()
     },

@@ -4,6 +4,7 @@ import { type Analytics, type DocumentList, type Tally, useApi, withQuery } from
 import { useStageMotion } from '../../stageMotion'
 import type { AtlasScene } from '../terrain/geographic/atlasScene'
 import { atlasPoint, mapRegionLabel, sites, type AtlasSite, type AtlasView, type GeoPoint } from './catalogue'
+import { FieldLegend } from './FieldLegend'
 import { EvidenceDesk, evidenceParams, type EvidenceFilter } from './EvidenceDesk'
 import { WorldPlate } from './WorldPlate'
 import { documentRelations, type RegionTopic } from './documentRelations'
@@ -343,7 +344,7 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
           <span data-risk="lower">20–39</span><span data-risk="lowest">＜20</span><span data-risk="unassessed">未评估</span>
         </div></details>
       </div>}
-      {field&&paint&&<div className="atlas-field-palette"><span>地表设色</span><i className="forest"/>林地 <i className="clay"/>裸地 <i className="river"/>水面</div>}
+      {field&&paint&&<FieldLegend ecology={site.ecology}/>}
     </section>
     <footer className="atlas-controls">
       <div className="atlas-flight-tools">

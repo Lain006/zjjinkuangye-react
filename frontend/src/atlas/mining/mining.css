@@ -150,6 +150,16 @@ body:has(.mining-atlas) {
 .atlas-plate[data-atlas-view=survey] .atlas-plate-heading { text-shadow: 0 0 6px #f5edd6, 0 0 14px #fbf4df, 0 0 14px #fbf4df; }
 .atlas-plate[data-paint=true] .atlas-plate-heading { text-shadow: 0 1px 8px #faf1d1ab; }
 
+.atlas-plate[data-atlas-view=field] .atlas-plate-heading {
+  isolation: isolate;
+}
+.atlas-plate[data-atlas-view=field] .atlas-plate-heading::before {
+  content: "";
+  position: absolute;
+  inset: -16% -10% -18%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #f6efdcc4, #f6efdc80 43%, transparent 72%);
+}
 .atlas-world-pins button, .atlas-ground-mark {
   position: absolute;
   z-index: 2;
@@ -283,15 +293,39 @@ body:has(.mining-atlas) {
 .atlas-map-legend b { color: var(--oxide); font-size: 21px; width: 16px; }
 .atlas-field-palette {
   inset: auto 4% 4.2% auto;
-  display: flex;
-  gap: 6px;
-  align-items: center;
+  pointer-events: auto;
+  z-index: 4;
+  padding: 0;
 }
-.atlas-field-palette > span { margin-right: 7px; color: #44392a; }
-.atlas-field-palette i { width: 9px; height: 9px; }
-.atlas-field-palette .forest { background: #456545; }
-.atlas-field-palette .clay { background: #a06a3e; }
-.atlas-field-palette .river { background: #577e86; }
+.atlas-field-palette summary {
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  min-height: 44px;
+  padding: 0 .65em;
+  list-style: none;
+  cursor: pointer;
+}
+.atlas-field-palette summary::-webkit-details-marker { display: none; }
+.atlas-field-palette summary::after { content: '⌃'; }
+.atlas-field-palette[open] summary::after { transform: rotate(180deg); }
+.atlas-cover-key { display: inline-flex; gap: .32em; align-items: center; white-space: nowrap; }
+.atlas-cover-key i { display: inline-block; width: 1em; height: .7em; background-color: var(--cover-ink); }
+.atlas-cover-key [data-cover=wood], .atlas-cover-key [data-cover=scrub] {
+  background-image: radial-gradient(#f7edd480 18%,transparent 25%); background-size: 4px 3px;
+}
+.atlas-cover-key :is([data-cover=earth],[data-cover=crop],[data-cover=grass],[data-cover=works]) {
+  background-image: repeating-linear-gradient(135deg,transparent 0 3px,#48362252 3px 4px);
+}
+.atlas-cover-key :is([data-cover=regrowth],[data-cover=water],[data-cover=marsh]) {
+  background-image: repeating-linear-gradient(3deg,transparent 0 3px,#f7edd485 3px 4px);
+}
+.atlas-cover-list {
+  position: absolute; right: 0; bottom: 100%;
+  display: grid; grid-template-columns: repeat(2,max-content); gap: .5em 1em;
+  background: var(--atlas-parchment,#f5edd4); border-bottom: 1px solid #a69c80;
+  padding: .75em; font-size: 13px;
+}
 .atlas-load {
   position: absolute;
   z-index: 5;

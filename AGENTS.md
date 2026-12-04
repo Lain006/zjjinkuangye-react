@@ -130,6 +130,10 @@
 
 - 2026-12-04 抚阳通过 R1 的 `f8cbf7b` 并冻结其余模块。[R2 证据研究室知识图鉴](docs/geological-expedition-atlas/research-r2.md) 从该检查点独立交付于 `feat/atlas-research-r2`，预览为 [本机 5338](http://127.0.0.1:5338/research)。同一图版承载七主题、词聚焦、同篇共现、依据和文献／透镜回程。只读 PostgreSQL 核对 128 词、145 条文献标引及 285 组共现。原研究室及坐标书签保留，人工验收等待抚阳。
 
+- 2026-12-04 第二站地景终修将近中景贴片替换为有树干、分枝和分层冠叶的三维植被。每处沿用原地形、覆盖和镜头，树形按区域作图鉴化表达。[三版对照、旋转录屏与帧时间](docs/geological-expedition-atlas/field-watercolor.md)
+
+- 2026-12-04 第二站的五处地景踏勘采用四类地域生态，塞尔维亚两处独立构图。五处共用原 DEM、覆盖栅格和相机，区域测绘沿用原制版。修复坡面仅作艺术示意。[前后图版与验收](docs/geological-expedition-atlas/field-ecology.md)
+
 - 2026-12-03 [全站精修 R1](docs/geological-expedition-atlas/refinement-r1.md) 在 `86f26fd` 的五空间收尾工作树实施收藏室减法及 `/map` 文献地理关系。目录直入使用纸面，实体取阅沿用原书柜。地区和一级主题关系以已发布馆藏为依据，地图本地化显示「中国台湾」。五处实地踏勘供继续探索。
 
 - 全站收尾以抚阳已阶段性验收的 `d7c42bf` 为基线，交付工作树为 `_worktrees/zjjinkuangye-evidence-lens`。正式导航只保留 I 图鉴收藏室、II 全球勘探图、III 证据矿脉图、IV 证据研究室（含透镜）和 V 档案编目室。管理入口为 `/registry`，`/admin` 带原查询进入同一卷宗。当前功能边界、旧入口归属和 QA 证据以[全站收尾](docs/geological-expedition-atlas/final-closeout.md)为准。
@@ -201,6 +205,10 @@
 ## 10. Next Action（动态）
 
 R2 停在本机 [证据研究室](http://127.0.0.1:5338/research)，等待抚阳按[同视口对照、录屏与真实数据](docs/geological-expedition-atlas/research-r2.md)人工验收。R1 的其他空间与业务继续冻结。沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
+
+第二站本轮开发止于本地 `checkpoint/atlas-field-watercolor`。待抚阳查看五处三版同视角图与近景旋转，确认水彩日光、植被体积和地域辨识度。
+
+R1 停在本机检查点，由抚阳进行人工艺术验收。新增功能范围正式冻结。本阶段仅收尾五站内既有任务，沿用 Geological Expedition Atlas、共享 Tokens 及分辨率要求。新空间、独立报告中心、多角色审批、额度调整和部署均须另获明确授权。
 
 ## 11. Known Issues（动态）
 

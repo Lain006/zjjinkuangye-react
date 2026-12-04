@@ -21,23 +21,47 @@ float line(float x,float w){
 }
 `
 
-export function reliefMaterial(ground:Ground, canopy=false, pigmentScale:readonly [number,number,number]=[1,1,1]) {
+interface ReliefOptions {
+  canopy?:boolean
+  pigmentScale?:readonly [number,number,number]
+  fieldMap?:THREE.DataTexture
+  worksColor?:string
+  botanical?:boolean
+}
+
+export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
+  const {botanical=false,canopy=botanical,pigmentScale=[1,1,1],fieldMap,worksColor}=options
   return new THREE.ShaderMaterial({
     glslVersion:THREE.GLSL3,
+    defines:botanical ? {BOTANICAL:1} : fieldMap ? {FIELD_PLATE:1} : {},
+    vertexColors:botanical,
     uniforms:{
       surfaceMap:{value:ground.data}, geography:{value:ground.geography}, gridSize:{value:new THREE.Vector2(ground.widthUnits,ground.depthUnits)},
+      fieldMap:{value:fieldMap},
+      worksColor:{value:new THREE.Color(worksColor ?? '#aca18b').convertLinearToSRGB()},
       pigmentScale:{value:new THREE.Vector3(...pigmentScale)},
       wash:{value:0}, origin:{value:new THREE.Vector2()}, selection:{value:0},
       pixels:{value:ground.data.image.width}, canopy:{value:canopy?1:0}, selectedQuarry:{value:0},
     },
     vertexShader:/* glsl */`
+      #ifdef BOTANICAL
+        in float plantPart;
+        out vec4 botanicalSample;
+        out vec3 leafPigment;
+      #endif
       out vec3 surface;
       out vec3 slope;
       out float viewDepth;
       void main(){
         vec4 location=vec4(position,1.);
         slope=normal;
-        #ifdef USE_INSTANCING
+        #ifdef BOTANICAL
+          location=instanceMatrix*location;
+          mat3 basis=mat3(instanceMatrix);
+          slope=normalize(basis*(normal/vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]))));
+          botanicalSample=vec4(position,plantPart);
+          leafPigment=color*(.95+.10*fract(sin(dot(instanceMatrix[3].xz,vec2(13.7,9.1)))*514.7));
+        #elif defined(USE_INSTANCING)
           location=instanceMatrix*location;
           slope=normalize(mat3(instanceMatrix)*normal);
         #endif
@@ -52,6 +76,14 @@ export function reliefMaterial(ground:Ground, canopy=false, pigmentScale:readonl
       uniform vec2 gridSize,origin;
       uniform vec3 pigmentScale;
       uniform float wash,selection,pixels,canopy,selectedQuarry;
+      #ifdef FIELD_PLATE
+        uniform sampler2D fieldMap;
+        uniform vec3 worksColor;
+      #endif
+      #ifdef BOTANICAL
+        in vec3 leafPigment;
+        in vec4 botanicalSample;
+      #endif
       in vec3 surface,slope;
       in float viewDepth;
       layout(location=0) out vec4 inkData;
@@ -97,7 +129,11 @@ export function reliefMaterial(ground:Ground, canopy=false, pigmentScale:readonl
         float lines=line(surface.y/.175+field*.09,.028)*.25;
         float strokes=line(dot(p,vec2(9.4,15.9))+field*1.7+normal.x*(p.x*.2),.048);
         float crossInk=line(dot(p,vec2(-12.2,21.8))+n21(p*4.)*.6,.022);
+        #ifdef FIELD_PLATE
+        float wood=step(.72,n21(p*31.+field*5.))*smoothstep(.17,.67,field);
+        #else
         float wood=step(.72,n21(p*31.+fbm(p*2.)*5.))*smoothstep(.17,.67,field);
+        #endif
         float engrave=(1.-light)*.76+lines+(strokes*.27+crossInk*.13)*(1.-light)*1.5;
         engrave+=wood*(cover==1.?.28:.045)+road*.32;
         if(canopy>.5){
@@ -110,6 +146,56 @@ export function reliefMaterial(ground:Ground, canopy=false, pigmentScale:readonl
         float soak=smoothstep(-.8,2.05,front)*smoothstep(0.,.065,wash);
         float rim=exp(-pow(front*.91,2.))*smoothstep(0.,.09,wash)*(1.-smoothstep(.88,1.,wash));
         if(wash>.997)soak=1.;
+        #ifdef BOTANICAL
+          float sun=clamp(dot(normal,normalize(vec3(-.59,.78,.24))),0.,1.);
+          float skylight=.5+.5*normal.y;
+          vec3 base=leafPigment*(.72+.23*skylight+.29*sun);
+          base+=vec3(.075,.062,.016)*sun*sun+vec3(.014,.033,.050)*(1.-sun);
+          vec3 local=botanicalSample.xyz;
+          vec2 twig=local.xz+local.y*vec2(.48,-.62);
+          float cluster=n21(twig*53.+local.y*2.);
+          float leaflets=n21(twig*137.+cluster*.82);
+          float fleck=(cluster-.48)*.15+(leaflets-.5)*.095;
+          float nearDetail=1.-smoothstep(.018,.065,length(fwidth(twig)));
+          float bark=line(local.y*.8+local.x*84.+local.z*43.,.10);
+          base+=mix(vec3(-.045,-.033,-.020)*bark,
+            vec3(fleck*.87,fleck, fleck*.67)+max(.0,leaflets-.68)*vec3(.20,.14,.025),
+            botanicalSample.w)*nearDetail;
+          base*=.98+.035*dry;
+          engrave=.04+(1.-sun)*.26+strokes*.06;
+        #elif defined(FIELD_PLATE)
+          vec4 tint=texture(fieldMap,uv+(vec2(field,washNoise)-.5)*.0024);
+          vec3 base=tint.rgb;
+          // Ink follows slope on exposed faces, wind in meadows and ripple lines on water.
+          float furrow=line(surface.y*12.0+field*.39,.07);
+          float rock=(cover==6.?1.:0.)*smoothstep(.025,.37,1.-normal.y+.08);
+          float meadow=(cover==2.||cover==3.||cover==4.)?1.:0.;
+          float blades=line(dot(p,vec2(17.,5.))+field*1.7,.055)*dry;
+          float ripple=line(p.y*26.+field*.45,.05);
+          float crown=n21(p*15.+vec2(field*2.,0.));
+          float forest=cover==1.?1.:0.;
+          // Overlapping canopy shadows break the wash into ridges of woodland even
+          // below the scale of individual trees. Grazing highlights face the same light as the DEM.
+          vec2 grove=p*9. + vec2(field*2.2,washNoise*3.);
+          float hummock=n21(grove);
+          float canopyLight=hummock-n21(grove+vec2(.53,-.36));
+          float moss=forest*(canopyLight*.15+(crown-.5)*.075);
+          engrave+=forest*(max(0.,-canopyLight)*.31+wood*.14);
+          float marks=rock*furrow*.32+meadow*blades*.13+tint.a*furrow*.22;
+          if(cover==8. || cover==9.)marks+=ripple*.095;
+          engrave+=marks;
+          vec3 shade=base*vec3(.83,.91,.97)+vec3(.022,.030,.036);
+          vec3 sunlight=base*vec3(1.14,1.12,1.015)+vec3(.044,.037,.012);
+          base=mix(shade,sunlight,smoothstep(.36,1.,light));
+          base*=.96+.14*(field-.43)+.19*(washNoise-.44)+moss;
+          base+=forest*max(0.,field-.30)*vec3(.078,.080,.014);
+          base=mix(base,worksColor,layer.g*(cover==6.?.18:.055));
+          base=mix(base,vec3(.77,.72,.61),road*.88);
+          base+=moss*.52-marks*.10;
+          base=mix(base,vec3(.73,.74,.62),forest*max(0.,canopyLight)*.32);
+          base+=vec3(.055,.039,.015)*(field-.50)*(1.-forest);
+          base*=1.-rim*.26;
+        #else
         vec2 bleed=vec2(fbm(p*7.3)-.5,fbm(p.yx*6.7+8.)-.5)*.014;
         float tone=clamp(field*.72+washNoise*.27,0.,1.);
         vec3 base=brushed(uv+bleed,tone);
@@ -122,6 +208,7 @@ export function reliefMaterial(ground:Ground, canopy=false, pigmentScale:readonl
         base*=.82+veins*.26+dry*.10;
         if(canopy>.5)base=mix(vec3(.19,.29,.23),vec3(.64,.68,.36),light*(.55+field*.56));
         base*=pigmentScale*(1.-rim*.26);
+        #endif
         float trace=(1.-smoothstep(.00,.023,abs(groundDistance-.56)))*selection;
         engrave=clamp(engrave+trace*.32,0.,1.);
         inkData=vec4(opacity,engrave,clamp(viewDepth/55.,0.,1.),soak);
@@ -133,7 +220,7 @@ export function reliefMaterial(ground:Ground, canopy=false, pigmentScale:readonl
 export function printMaterial(target:THREE.WebGLRenderTarget) {
   return new THREE.ShaderMaterial({
     uniforms:{ink:{value:target.textures[0]},paint:{value:target.textures[1]},
-      resolution:{value:new THREE.Vector2(1,1)}, dpr:{value:1}, wash:{value:0}, field:{value:0},
+      resolution:{value:new THREE.Vector2(1,1)}, dpr:{value:1}, ecoMist:{value:-1}, wash:{value:0}, field:{value:0},
       aim:{value:new THREE.Vector2(.5,.5)}},
     depthWrite:false,
     depthTest:false,
@@ -142,7 +229,7 @@ export function printMaterial(target:THREE.WebGLRenderTarget) {
       varying vec2 vUv;
       uniform sampler2D ink,paint;
       uniform vec2 resolution,aim;
-      uniform float dpr,wash,field;
+      uniform float dpr,wash,field,ecoMist;
       ${noise}
       void main(){
         vec2 px=gl_FragCoord.xy/dpr;
@@ -167,6 +254,13 @@ export function printMaterial(target:THREE.WebGLRenderTarget) {
         vec3 sky=mix(vec3(.56,.69,.73),vec3(.92,.91,.84), smoothstep(.20,.71,cloud));
         vec3 horizon=mix(paper,sky,skyTone*.64);
         float haze=field*smoothstep(.15,.43,data.b)*.73;
+        if(ecoMist>=0.){
+          vec3 skyline=mix(vec3(.54,.76,.83),vec3(.99,.965,.86),smoothstep(.23,.74,cloud));
+          horizon=mix(paper,skyline,skyTone*.92);
+          float aerial=smoothstep(.15,.46,data.b);
+          haze=field*(aerial*.33+ecoMist*smoothstep(.17,.43,data.b)*.59);
+
+        }
         vec3 inked=mix(paper,vec3(.23,.21,.15),engraving*(1.-haze*.56));
         vec4 paintData=texture2D(paint,vUv);
         vec3 pigments=paintData.rgb;

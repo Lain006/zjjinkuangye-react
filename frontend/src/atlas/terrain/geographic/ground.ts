@@ -53,6 +53,7 @@ export async function loadGround(site:AtlasSite){
     return (j*width+i)*4
   }
   const coverAt=(x:number,z:number)=>packed[indexAt(x,z)+2]
+  const roadAt=(x:number,z:number)=>osm.packed[indexAt(x,z)]/255
   const isQuarry=(x:number,z:number)=>osm.packed[indexAt(x,z)+1]>120
   function fromGeo(point:GeoPoint){
     const x=((point.lon-west)/(east-west)-.5)*widthUnits
@@ -67,7 +68,7 @@ export async function loadGround(site:AtlasSite){
   const positions=geometry.getAttribute('position')
   for(let i=0;i<positions.count;i++)positions.setY(i,altitude(positions.getX(i),positions.getZ(i)))
   geometry.computeVertexNormals()
-  return {data, geography, geometry, widthUnits, depthUnits, metersPerUnit, altitude, meters, coverAt, isQuarry, fromGeo, toGeo,
+  return {data, geography, coverPixels:packed, geographyPixels:osm.packed, geometry, widthUnits, depthUnits, metersPerUnit, altitude, meters, coverAt, roadAt, isQuarry, fromGeo, toGeo,
     dispose(){data.dispose();geography.dispose();geometry.dispose()}}
 }
 export type Ground = Awaited<ReturnType<typeof loadGround>>
