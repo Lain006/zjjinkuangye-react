@@ -27,7 +27,8 @@ export function fieldWashes(ground: Ground, key: EcologyKey, shade: Uint8Array) 
     rgba[i]=(rgb>>16)*(1-.16*penumbra)
     rgba[i+1]=((rgb>>8)&255)*(1-.14*penumbra)
     rgba[i+2]=(rgb&255)*(1-.07*penumbra)
-    rgba[i+3]=fringe?255:0
+    // The alpine plate uses the filtered alpha as a signed grass/rock mask.
+    rgba[i+3]=key==='alpine'?(cover===6?255:cover===3?0:128):fringe?255:0
   }
   const texture = new T.DataTexture(rgba,width,height)
   texture.minFilter=T.LinearMipmapLinearFilter

@@ -193,7 +193,7 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
           engrave+=forest*(max(0.,-canopyLight)*.31+wood*.14);
           float mineralWash=alpine*soak;
           engrave-=lines*mineralWash;
-          float marks=rock*furrow*.32*(1.-mineralWash)+meadow*blades*.13+tint.a*furrow*.22;
+          float marks=rock*furrow*.32*(1.-mineralWash)+meadow*blades*.13+(1.-alpine)*tint.a*furrow*.22;
           if(cover==11.)marks+=smoothstep(.60,.87,dry)*.13;
           if(cover==8. || cover==9.)marks+=ripple*.095;
           engrave+=marks;
@@ -217,8 +217,9 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
             float facets=mix(n21(vec2(p.x*5.3,p.y*.22)+grain),
                              n21(vec2(p.y*5.3,p.x*.22)+grain),aspect);
             float scree=(facets-.5)*(.58+.42*dry);
-            float bare=cover==6.?1.:0.;
-            float grass=cover==3.?1.:0.;
+            float coverBlend=(tint.a-128./255.)*2.;
+            float bare=max(0.,coverBlend);
+            float grass=max(0.,-coverBlend);
             float cool=1.-smoothstep(.42,.86,light);
             vec3 mineral=scree*vec3(.25,.20,.16)+cool*vec3(-.045,.006,.040);
             float meadowTone=field*.64+washNoise*.36;
