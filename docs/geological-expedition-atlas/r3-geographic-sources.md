@@ -10,7 +10,7 @@
 
 ## 苏里南罗斯贝尔金矿 · Royal Hill
 
-定位取北纬 5.08024°、西经 55.23204°。该点落在 OSM 具名的 Royal Hill 坑内，与运营商矿区列表以及原运营商技术报告中的南部矿带相符。图幅内还经过 Mayo、Koolhoven 和 Pay Caro 具名采坑的一部分。仅将这些交流来源能核对的边界写入采场图层；周边匿名开垦地按 WorldCover 分类表现。技术报告描述了潮湿低地雨林和深风化红土层，2021 年真彩合成可见低地密林中断续分布的采场、道路和水面。[矿物产地坐标](https://www.mindat.org/loc-311712.html) · [OSM Royal Hill](https://www.openstreetmap.org/way/229643673) · [运营商矿区列表](https://www.rosebelgoldmines.sr/service/mine/) · [WSP 技术报告，2021-12-31 生效，见第 5、7、16 章](https://www.sec.gov/Archives/edgar/data/1203464/000106299322002652/exhibit99-1.htm) · [2021 年同图幅 Sentinel-2 真彩](https://titiler.terrascope.be/wms?service=WMS&version=1.3.0&request=GetMap&layers=esa-worldcover-s2rgbnir-10m-2021-v2_tcc&crs=EPSG%3A4326&bbox=5.045,-55.271,5.137,-55.173&time=2021-01-01&width=640&height=640&format=image%2Fpng&styles=)
+定位取北纬 5.08024°、西经 55.23204°。该点落在 OSM 具名的 Royal Hill 坑内，与运营商矿区列表以及原运营商技术报告中的南部矿带相符。图幅内还经过 Mayo、Koolhoven 和 Pay Caro 具名采坑的一部分。采场图层只写入经项目资料与地图交叉核对的具名边界。周边其他地表按 WorldCover 分类表现。技术报告描述了潮湿低地雨林和深风化红土层，2021 年真彩合成可见低地密林中断续分布的采场、道路和水面。[矿物产地坐标](https://www.mindat.org/loc-311712.html) · [OSM Royal Hill](https://www.openstreetmap.org/way/229643673) · [运营商矿区列表](https://www.rosebelgoldmines.sr/service/mine/) · [WSP 技术报告，2021-12-31 生效，见第 5、7、16 章](https://www.sec.gov/Archives/edgar/data/1203464/000106299322002652/exhibit99-1.htm) · [2021 年同图幅 Sentinel-2 真彩](https://titiler.terrascope.be/wms?service=WMS&version=1.3.0&request=GetMap&layers=esa-worldcover-s2rgbnir-10m-2021-v2_tcc&crs=EPSG%3A4326&bbox=5.045,-55.271,5.137,-55.173&time=2021-01-01&width=640&height=640&format=image%2Fpng&styles=)
 
 紫金矿业 2023 年收购 Rosebel Gold Mines N.V. 95% A 类股及全部 B 类股。集团 2025 年起通过紫金黄金国际持有，当前项目页列集团权益 80.75%，状态为在产及扩建。Royal Hill 是 Rosebel 旗下一个露天坑。[项目现况](https://www.zijinmining.com/global/program-detail-71791.htm) · [2023 年交割公告](https://www.zijinmining.com/upload/file/2023/02/01/ef57aca788314ba2ba8f79cad0d2e524.pdf)
 
@@ -22,6 +22,24 @@
 
 ## 图幅与图层
 
+| 新图幅 | 宽 × 高（公里） | 地表高程（米） | 覆被像素占比（2021 年） | 道路 / 水系线要素 | 核实的采场面 |
+| --- | --- | --- | --- | --- | --- |
+| 巨龙 · 驱龙 | 9.279 × 8.896 | 4572 至 5644 | 草地 47.34%，裸地 40.92%，苔藓与地衣 11.44% | 20 / 1 | 0 |
+| 诺顿 · Enterprise | 6.715 × 6.672 | 355 至 488 | 林地类别 55.45%，灌丛 24.58%，草地 10.41%，裸地 9.38% | 17 / 0 | 1 |
+| 罗斯贝尔 · Royal Hill | 10.854 × 10.230 | −72 至 191 | 林地 71.29%，草地 18.53%，裸地 8.06%，水面 1.51% | 171 / 0 | 4 |
+
+地表百分比按每幅 102,400 个像元统计，表中列主要类别。巨龙图幅采样的永久冰雪像元为零。Enterprise 的林地类别涵盖本地旱生疏林。罗斯贝尔图幅的最低像元落在具名 Royal Hill 坑的轮廓内，1064 个像元为负高程。格网以有符号 16 位整米保存这些坑底值。苏里南和澳大利亚两幅的水域位置来自 WorldCover 水面和湿地分类。两次 OSM 取样均没有符合绘制条件的线状水系。
+
 高程来源为 Copernicus GLO-30 数字地表模型，原始名义水平间距约 30 米。土地覆盖使用 ESA WorldCover 2021 v200 的 4 倍概览按最近邻重采样，新图显示网格为 320 × 320。分类能约束植被生长地带，树形、树高与光色属于图鉴绘法。历史地表模型可能早于局部开挖，采坑掩膜只用于标出已核实的平面位置。2021 年 Sentinel-2 真彩年中值影像独立核看了三处矿区，并保存在本地验收证据目录 `_qa/atlas-r3/geo`。水彩颜色由陆面分类与区域生态控制。[Copernicus 数据说明](https://registry.opendata.aws/copernicus-dem/) · [WorldCover 2021 分类与 Sentinel 年度合成](https://esa-worldcover.org/en/data-access) · [地理许可及图块编号](../../frontend/reference/mining-atlas/GEOGRAPHY-NOTICES.md)
 
-OSM 下载于 2026-12-04。每个图幅元数据保留经纬度四至、源文件 SHA-256、高程范围、分类像素数量及实际写入的采坑要素 ID。线状水体仅采用已映射的地表河、溪、渠，剔除标记为季节性、间歇性、隧道和地下的线。原五幅重用先前的同一批源文件，核对了源文件散列并逐像素比对高程、覆被、道路及采场层，新增线状水系占用原先空闲的蓝通道。宽度仅服务制图识别。雨季水面与图上记录的时段、流量和水深可能不同。[OpenStreetMap 数据许可](https://www.openstreetmap.org/copyright)
+新增三幅的 OSM 数据下载于 2026-12-04。每个图幅元数据保留经纬度四至、源文件 SHA-256、高程范围、分类像素数量及实际写入的采坑要素 ID。线状水体仅采用已映射的地表河、溪、渠，剔除标记为季节性、间歇性、隧道和地下的线。原五幅重用先前的同一批源文件，核对了源文件散列并逐像素比对高程、覆被、道路及采场层，新增线状水系占用原先空闲的蓝通道。宽度仅服务制图识别。雨季水面与图上记录的时段、流量和水深可能不同。[OpenStreetMap 数据许可](https://www.openstreetmap.org/copyright)
+
+## 重建与核验
+
+在仓库根目录运行下列命令，参数依次为原始资料缓存、输出目录和矿区 ID。安装依赖为 Python、Requests、NumPy 与 Pillow。复核本次 OSM 快照时，使用本地 `_qa/atlas-r3/geo/input-j-fast`、`input-e-fast`、`input-r-fast` 各自的缓存并逐站运行。空缓存会向随时间更新的 OSM 服务请求新快照。
+
+```powershell
+python frontend/reference/mining-atlas/tools/build_expansion.py .local/atlas-r3-input .local/atlas-r3-output julong enterprise rosebel
+```
+
+本地验收目录 `_qa/atlas-r3/geo` 保存三处同图幅光学影像、分类与采场位置对照图 `satellite-and-ground.png`、全文件校验记录 `whole-file-verification.json` 及最终栅格逐通道复核记录 `checked-against-full.json`。S3 单段或分段 ETag 用于交叉检查下载完整性。项目元数据记录完整原件的 SHA-256。

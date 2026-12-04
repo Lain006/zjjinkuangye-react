@@ -24,16 +24,16 @@
   "quarryWayIds": [],
   "waterwayWaysRead": 1,
   "inputSha256": {
-    "source-heights.npy": "56a4b2df821f42982b58d6b892cbd0c1b1ad4b4b09a22428d51e1bc5ddb52f76",
-    "source-cover.npy": "da3402ec9d221f994c67f861396acbde881f890369ed91af729880290ded053e",
+    "elevation-direct.tif": "16a6e20e81594429ee66def68c321d66ee71b81a59f5db71abf284a0cc5f8f9e",
+    "cover.tif": "bec06d96ea308f9b3af7c47e832814029e66d440c6c756cd80efeb3d67908b70",
     "roads.osm": "ff1a2ba72db2d15d8d359002827c5302ce5df7253a521f9456a02bf67fae3a0e",
     "land.json": "9e0729ee253ca7d7a5c4ae9395fb1902264c5377c52e224d13dd85010e2835d9"
   },
-  "sampling": "Original COG tiles intersecting the map window, extracted from source; source-heights.npy and source-cover.npy hashes describe sampled source grids.",
+  "roadRequestExtents": [],
   "inputSources": {
-    "source-heights.npy": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N29_00_E091_00_DEM/Copernicus_DSM_COG_10_N29_00_E091_00_DEM.tif",
-    "source-cover.npy": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N27E090_Map.tif",
-    "roads.osm": "https://api.openstreetmap.org/api/0.6/map?bbox=91.551,29.585,91.647,29.665",
-    "land.json": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson"
+    "elevation-direct.tif": "https://copernicus-dem-30m.s3.eu-central-1.amazonaws.com/Copernicus_DSM_COG_10_N29_00_E091_00_DEM/Copernicus_DSM_COG_10_N29_00_E091_00_DEM.tif",
+    "cover.tif": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N27E090_Map.tif",
+    "land.json": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_land.geojson",
+    "roads.osm": "https://api.openstreetmap.org/api/0.6/map?bbox=91.5510000,29.5850000,91.6470000,29.6650000"
   }
 }

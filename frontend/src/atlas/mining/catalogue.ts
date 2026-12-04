@@ -133,7 +133,7 @@ export const sites:readonly AtlasSite[]=[{
       url:'https://www.zijinmining.com/global/program-detail-71734.htm'},
   ],
 },{
-  id:'julong', ecology:'alpine', label:'巨龙铜矿（驱龙矿床）', region:'中国', countryCode:'CHN', areaLabel:'西藏 · 墨竹工卡',
+  id:'julong', ecology:'alpine', label:'巨龙铜矿', region:'中国', countryCode:'CHN', areaLabel:'西藏 · 墨竹工卡 · 驱龙矿床',
   point:{lon:91.6,lat:29.616667},
   raster:julongSurface, geography:julongOsm,
   ...surveyExtent(julongMeta),
@@ -165,7 +165,7 @@ export const sites:readonly AtlasSite[]=[{
       summary:'企业披露项目区位、权益和业务范围。',url:'https://www.zijinmining.com/global/program-detail-71742.htm'},
   ],
 },{
-  id:'rosebel', ecology:'guiana', label:'罗斯贝尔金矿（Royal Hill）', region:'苏里南', countryCode:'SUR', areaLabel:'布罗科蓬多 · Royal Hill',
+  id:'rosebel', ecology:'guiana', label:'罗斯贝尔金矿', region:'苏里南', countryCode:'SUR', areaLabel:'布罗科蓬多 · Royal Hill',
   point:{lon:-55.23204,lat:5.08024},
   raster:rosebelSurface, geography:rosebelOsm,
   ...surveyExtent(rosebelMeta), quarryNote:'公开图斑',

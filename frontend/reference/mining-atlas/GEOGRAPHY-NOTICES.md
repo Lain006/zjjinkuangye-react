@@ -48,6 +48,8 @@ The same Copernicus GLO-30, ESA WorldCover 2021 v200 and OpenStreetMap terms abo
 | Royal Hill, Rosebel | N05_00_W056_00 | N03W057 | −55.271, 5.045, −55.173, 5.137 |
 | Enterprise Open Pit, Ora Banda | S31_00_E121_00 | S33E120 | 121.054, −30.402, 121.124, −30.342 |
 
+In `*-surface.png`, red and green store a big-endian signed 16-bit elevation in whole metres, with the high byte in red. This preserves negative values sampled inside the Royal Hill pit. Blue stores the WorldCover class code used by the engine.
+
 The separate `*-osm.png` rasters encode mapped roads in red, reviewed extraction outlines in green, and mapped surface river, stream and canal lines in blue. Ways tagged seasonal, intermittent, tunnelled or underground are excluded from the water layer. The source supplies centre lines. Displayed widths are cartographic symbols. Permanent water and wetland areas come from the WorldCover classes. The five earlier scenes use their original OSM extracts for this update.
 
 R3 uses public OSM outlines for the [Enterprise](https://www.openstreetmap.org/way/1091390288), [Royal Hill](https://www.openstreetmap.org/way/229643673), [Pay Caro](https://www.openstreetmap.org/way/229643674), [Koolhoven](https://www.openstreetmap.org/way/228654028) and [Mayo](https://www.openstreetmap.org/way/167343654) open pits within the map extents. The [Qulong Mining Area polygon](https://www.openstreetmap.org/way/1349825962) identifies a mine-wide area and was excluded from the pit layer. Ownership and operating status are sourced separately from these map features.

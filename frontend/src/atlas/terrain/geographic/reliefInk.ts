@@ -38,7 +38,7 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
     vertexColors:botanical,
     uniforms:{
       surfaceMap:{value:ground.data}, geography:{value:ground.geography}, gridSize:{value:new THREE.Vector2(ground.widthUnits,ground.depthUnits)},
-      fieldMap:{value:fieldMap}, surveyInk:{value:0},contourHeight:{value:new THREE.Vector2()},
+      fieldMap:{value:fieldMap}, surveyInk:{value:0},contourHeight:{value:new THREE.Vector2()},alpine:{value:0},
       worksColor:{value:new THREE.Color(worksColor ?? '#aca18b').convertLinearToSRGB()},
       waterColor:{value:new THREE.Color()},
       pigmentScale:{value:new THREE.Vector3(...pigmentScale)},
@@ -82,6 +82,7 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
         uniform sampler2D fieldMap;
         uniform vec3 worksColor,waterColor;
         uniform vec2 contourHeight;
+        uniform float alpine;
       #endif
       #ifdef BOTANICAL
         in vec3 leafPigment;
@@ -190,7 +191,9 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
           float canopyLight=hummock-n21(grove+vec2(.53,-.36));
           float moss=forest*(canopyLight*.15+(crown-.5)*.075);
           engrave+=forest*(max(0.,-canopyLight)*.31+wood*.14);
-          float marks=rock*furrow*.32+meadow*blades*.13+tint.a*furrow*.22;
+          float mineralWash=alpine*soak;
+          engrave-=lines*mineralWash;
+          float marks=rock*furrow*.32*(1.-mineralWash)+meadow*blades*.13+tint.a*furrow*.22;
           if(cover==11.)marks+=smoothstep(.60,.87,dry)*.13;
           if(cover==8. || cover==9.)marks+=ripple*.095;
           engrave+=marks;
@@ -206,6 +209,23 @@ export function reliefMaterial(ground:Ground, options:ReliefOptions={}) {
           vec3 sunlight=base*vec3(1.14,1.12,1.015)+vec3(.044,.037,.012);
           base=mix(shade,sunlight,smoothstep(.36,1.,light));
           base*=.96+.14*(field-.43)+.19*(washNoise-.44)+moss;
+          if(mineralWash>0.){
+            // On exposed mountain faces, broken vertical strokes follow the fall
+            // of the relief. The two projections meet gradually at ridge turns.
+            float aspect=abs(normal.x)/max(.001,abs(normal.x)+abs(normal.z));
+            vec2 grain=vec2(field*1.3+washNoise*.7,surface.y*.78);
+            float facets=mix(n21(vec2(p.x*5.3,p.y*.22)+grain),
+                             n21(vec2(p.y*5.3,p.x*.22)+grain),aspect);
+            float scree=(facets-.5)*(.58+.42*dry);
+            float bare=cover==6.?1.:0.;
+            float grass=cover==3.?1.:0.;
+            float cool=1.-smoothstep(.42,.86,light);
+            vec3 mineral=scree*vec3(.25,.20,.16)+cool*vec3(-.045,.006,.040);
+            float meadowTone=field*.64+washNoise*.36;
+            vec3 sedge=mix(vec3(-.085,.002,.033),vec3(.10,.077,-.015),meadowTone);
+            base+=mineralWash*(bare*mineral+grass*(sedge+(meadowTone-.5)*.16));
+            engrave+=mineralWash*bare*(smoothstep(.10,.32,-scree)*.12+cool*.055);
+          }
           base+=forest*max(0.,field-.30)*vec3(.078,.080,.014);
           base=mix(base,worksColor,layer.g*(cover==6.?.18:.055));
           base=mix(base,waterColor,stream*.82);
