@@ -12,7 +12,10 @@ export function entryScope() {
   const p=new URLSearchParams(location.search)
   return {term:p.get('term')||undefined,pair:p.get('pair')||undefined,doc:p.get('doc')||undefined}
 }
-export function sessionKey(question:string,fromDoc:string|null=new URLSearchParams(location.search).get('fromDoc')) { return JSON.stringify([question,entryScope(),fromDoc]) }
+export function sessionKey(question:string,fromDoc:string|null=new URLSearchParams(location.search).get('fromDoc')) {
+  const params=new URLSearchParams(location.search)
+  return JSON.stringify([question,entryScope(),fromDoc,...(params.has('fromPassage')?[params.get('fromPassage'),params.get('revision')]:[])])
+}
 export const questionText = (value:string) => value.split('（沿用馆藏线索「')[0].trim()
 export function savedSelection(q:string):Clip|null {
   try {

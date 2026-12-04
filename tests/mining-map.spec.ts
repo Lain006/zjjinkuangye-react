@@ -93,7 +93,8 @@ test('无 WebGL 时保留馆藏零记录、矿区原始资料和图鉴总索引'
   await expect(page).toHaveURL(/\/documents$/)
   await page.getByRole('button', { name: '图鉴总索引' }).click()
   await page.getByRole('dialog').getByRole('link', { name: /风险地图/ }).click()
-  await expect(page.getByRole('heading', { name: '全球矿业合规勘探图' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '全球总图' })).toHaveAttribute('aria-current', 'location')
+  await expect(page.getByText(/GLOBAL MINING ATLAS|全球矿业合规勘探图/)).toHaveCount(0)
 })
 
 test('跨场景快速切换时晚到的旧栅格不能覆盖当前地景', async ({ page }) => {

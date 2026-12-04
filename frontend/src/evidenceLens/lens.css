@@ -66,7 +66,7 @@ button svg,a svg,.inquiry label svg{width:16px;height:16px;vertical-align:middle
 .anchor,.follow-origin { font-size: 13px; overflow-wrap: anywhere; }
 .anchor,.follow-origin summary,.follow-origin button { min-height: var(--atlas-target); }
 .anchor { display: inline-flex; align-items: center; gap: 8px; color: var(--atlas-link); }
-.follow-origin summary,.finding-basis summary { padding-block: 12px; cursor: pointer; }
+.follow-origin summary { padding-block: 12px; cursor: pointer; }
 .follow-origin blockquote { border-left: 1px solid var(--atlas-cinnabar); margin: 0; padding-left: 12px; }
 .workspace { margin-top: clamp(12px,2.6vh,28px); }
 .desk-tools { position: relative; z-index: 3; justify-content: space-between; gap: 10px; margin-bottom: 13px; font-size: 13px; color: var(--atlas-muted); }
@@ -91,11 +91,7 @@ button svg,a svg,.inquiry label svg{width:16px;height:16px;vertical-align:middle
 .document-rail small { display: block; margin-top: 3px; }
 .reading-station,.folio-work { min-width: 0; }
 .folio-work { position: relative; isolation: isolate; }
-.finding-basis,.study-feedback { font-size: 13px; color: var(--atlas-muted); }
-.finding-basis { border-top: 1px solid var(--atlas-frame); margin-top: 19px; }
-.finding-basis summary { min-height: var(--atlas-target); }
-.finding-basis p { line-height: 1.7; }
-.finding-basis summary span { font-size: 12px; margin-left: 10px; }
+.study-feedback { font-size: 13px; color: var(--atlas-muted); }
 .study-feedback { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 12px; padding: 6px 12px; border-left: 2px solid var(--atlas-brass); }
 .study-feedback button { min-height: var(--atlas-target); color: var(--atlas-link); text-decoration: underline; text-underline-offset: 3px; }
 .leaf-stack{position:relative;min-width:0}.leaf-stack:before,.back-leaf{content:"";display:block;position:absolute;inset:0;background:var(--atlas-aged-paper) url('../expeditionJournal/art/prints/rag-paper.webp') center/850px;border:1px solid var(--atlas-rule);pointer-events:none}
@@ -183,10 +179,48 @@ button svg,a svg,.inquiry label svg{width:16px;height:16px;vertical-align:middle
   .lens-app{--desk-edge:15px}.lens-masthead{gap:4px}.lens-masthead nav{gap:8px}.lens-masthead nav a{gap:3px}
   .lens-masthead nav svg{width:13px}
   .document-tools{gap:0}.plate-bar{border:0}.reading-links{gap:6px}.catalogue-trigger{gap:3px}
-  .finding-basis summary span{display:block;margin:4px 0 0 16px}
 }
 @media(prefers-reduced-motion:no-preference) {
   .source-sheet{animation:ink-arrive .17s ease-out}.manuscript{animation:ink-arrive .2s ease-out}
   @keyframes ink-arrive{from{opacity:.86}to{opacity:1}}
 }
 html:is([data-motion="paused"],[data-motion="reduced"]) .lens-app *{animation-duration:0s!important;transition-duration:0s!important}
+
+.model-consent {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: var(--atlas-target);
+  width: fit-content;
+  font-size: 12px;
+  color: var(--atlas-muted);
+  cursor: pointer;
+}
+.model-consent input { flex: none; margin: 0; accent-color: var(--atlas-walnut); }
+.study-result {
+  padding: clamp(16px, 4vw, 38px);
+  background: var(--atlas-sheet) url('../expeditionJournal/art/prints/rag-paper.webp') center / 940px;
+  border-top: 3px solid var(--atlas-brass);
+  box-shadow: var(--atlas-shadow);
+  overflow-wrap: anywhere;
+}
+.study-result h2 { margin: 0 0 12px; font: 600 clamp(22px, 4vw, 32px) var(--atlas-song); }
+.study-result p { margin: 0 0 8px; line-height: 1.7; }
+.study-result[role=alert] { border-color: var(--atlas-error); }
+.study-citations { list-style: none; margin: 0; padding: 0; }
+.study-citations li { padding: 12px 0; border-top: 1px solid var(--atlas-frame); }
+.study-citations li p { font: 17px/1.7 var(--atlas-song); }
+.study-citations small { display: block; color: var(--atlas-muted); font-size: 12px; line-height: 1.6; }
+.result-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: var(--atlas-target);
+  color: var(--atlas-link);
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.result-link svg { flex: none; }
+.result-link:hover { color: var(--atlas-cinnabar); }
+.reading-station > .result-link { margin-bottom: 8px; }

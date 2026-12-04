@@ -276,7 +276,7 @@ test('Registry gates the live provider payload, all public readers and stale adm
     LENS_PROVIDER:'groq', GROQ_API_KEY:randomUUID(), GROQ_MODEL:'openai/gpt-oss-120b',
     GROQ_FREE_VERIFIED_ON:new Date().toISOString().slice(0,10),
     LENS_USAGE_FILE:join(await mkdtemp(join(tmpdir(),'registry-model-')),'quota.sqlite'),
-    LENS_DAILY_LIMIT:'2',
+    LENS_DAILY_LIMIT:'3',
   }
   const previous = Object.fromEntries(Object.keys(testEnv).map(key=>[key,process.env[key]]))
   Object.assign(process.env,testEnv)
@@ -336,6 +336,18 @@ test('Registry gates the live provider payload, all public readers and stale adm
     assert.deepEqual(packet.materials.map((m:{text:string})=>m.text),[input.excerpt])
     assert.doesNotMatch(payloads[0],/独立材料严禁出站|未授权的旧摘录/)
 
+    const follow = (passage: string, revision: number) => request('/lens/study','POST',{
+      question:'这一段明确说明了什么？', scope:{doc:doc.id,passage,revision}, consent:true,
+    }).then(response=>response.json())
+    assert.equal((await follow(doc.id+':p2',doc.revision)).reason,'insufficient')
+    assert.equal((await follow(doc.id+':p1',doc.revision-1)).reason,'insufficient')
+    assert.equal(payloads.length,1)
+    const scoped = await follow(doc.id+':p1',doc.revision)
+    assert.equal(scoped.reason,'verified')
+    assert.equal(scoped.claims[0].passage,doc.id+':p1')
+    const scopedPacket=JSON.parse(JSON.parse(payloads[1]).messages[1].content)
+    assert.deepEqual(scopedPacket.materials.map((m:{text:string})=>m.text),[input.excerpt])
+
     const stale=doc.revision
     doc=await (await patch({authorization:{decision:'revoke',basis:'撤销测试'}})).json()
     assert.equal((await go('archive',stale)).status,409)
@@ -352,7 +364,7 @@ test('Registry gates the live provider payload, all public readers and stale adm
     whileGenerating=undefined
     doc=await (await patch({authorization:grant})).json()
     assert.equal((await ask()).reason,'site-quota')
-    assert.equal(payloads.length,2)
+    assert.equal(payloads.length,3)
     const oldSourceRevision=doc.registry.sourceRevision
     doc=await (await patch({keywords:[{...keyword,basis:'变更后的索引测试'}]})).json()
     assert.equal(doc.status,'draft')

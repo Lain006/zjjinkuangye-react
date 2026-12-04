@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
-import { entryScope, sessionKey, type Clip } from './folio'
+import { sessionKey } from './folio'
+import type { LensScope } from './retrieval'
 import { publicationEdition, watchPublication } from '../api'
 
 const claim=z.object({doc:z.string(),passage:z.string(),conclusion:z.string(),text:z.string()})
@@ -13,13 +14,13 @@ function saved(q:string):Result|null {
   } catch {return null}
 }
 export const messages:Record<string,string>={
-  'missing-key':'馆藏检索 · 模型密钥未配置','unverified-free-project':'免费账户资格待核验','no-authorized-evidence':'公开摘录授权待配置',
+  'missing-key':'模型服务未配置','unverified-free-project':'免费账户资格待核验','no-authorized-evidence':'本次没有获准用于模型的公开摘录',
   'model-unavailable':'模型访问权限或型号不可用','region-restricted':'模型在当前地区不可用','site-quota':'本站今日额度已用尽',
   'provider-quota':'Groq 等上游模型服务的额度或速率已达上限','busy':'研究请求已满，请稍后重试','user-rate':'本站提问过于频繁，请稍后重试',
-  'service-unavailable':'模型服务暂不可用','timeout':'模型请求超时','cancelled':'已取消自动研究','working':'正在核查已授权摘录…',
-  'insufficient':'现有证据不足以支持该结论。','invalid-citation':'引文核验失败，本次未生成研究稿。','incomplete-output':'模型输出不完整，本次未生成研究稿。',
-  'private-input':'问题含可能敏感的信息，已保留在馆藏检索。请删去私人信息后重新提问。',
-  'ready':'免费模型可用','verified':'研究稿 · 已逐段核对引文','checking':'正在核对模式'
+  'service-unavailable':'模型服务暂不可用','timeout':'模型请求超时','cancelled':'已取消问答','working':'正在依据已授权摘录回答…',
+  'insufficient':'现有证据不足以回答这个问题。','invalid-citation':'引文未通过核验，无法展示研究结论。','incomplete-output':'模型返回不完整，请稍后重试。',
+  'private-input':'问题可能含私人信息，请删去这些内容后重新提问。',
+  'ready':'免费模型可用','verified':'引文已与当前馆藏核对','checking':'正在检查模型服务'
 }
 export function useStudy(initial:string) {
   const [status,setStatus]=useState('checking'),[entry,setEntry]=useState(()=>({q:initial,value:saved(initial)}))
@@ -42,14 +43,12 @@ export function useStudy(initial:string) {
     }).catch(()=>{if(!ac.signal.aborted)setStatus('service-unavailable')})
     return ()=>{ac.abort();stop()}
   },[stop,revision])
-  async function ask(q:string, sourceDocument:string|undefined, focus:(clips:Clip[],synthesized:boolean)=>void){
+  async function ask(q:string, scope:LensScope){
     stop()
     const controller=new AbortController()
     pending.current=controller
     setEntry({q,value:{reason:'working'}})
     try{
-      const scope=entryScope()
-      if(sourceDocument)scope.doc=sourceDocument
       const r=await fetch('/api/v1/lens/study',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q,scope,consent:true}),signal:controller.signal})
       if(!r.ok) throw Error()
       const value=result.parse(await r.json())
@@ -57,7 +56,6 @@ export function useStudy(initial:string) {
       setEntry({q,value})
       if(value.reason==='verified'||value.reason==='insufficient'){
         try{sessionStorage.setItem('lens-study/'+sessionKey(q),JSON.stringify({edition:publicationEdition(),value}))}catch{/* optional */}
-        if(value.claims?.length)focus(value.claims.map(c=>({doc:c.doc,passage:c.passage,text:c.text})),value.synthesized===true)
       }
     }catch{if(!controller.signal.aborted)setEntry({q,value:{reason:'service-unavailable'}})}
     finally{if(pending.current===controller)pending.current=null}

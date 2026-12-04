@@ -128,6 +128,7 @@
 
 ## 9. Current Progress（动态，只写已发生且有证据的事）
 
+- 2026-12-04 R5 沿 `checkpoint/atlas-r4-lens@dfff62d` 收敛证据透镜。入口直接提问，先给有引用的研究结论，点引文才打开黄铜透镜。追问按 published 文献、段号和版次校验，模型不可用时返回真实相关馆藏。全球总图去掉两处叠加大标题，保留八处矿区与已验收研究空间。见 [R5 验收](docs/geological-expedition-atlas/r5-lens-scope.md)。
 - 2026-12-04 抚阳阶段性通过 R3 整合版 `445572e`。原分支 `feat/atlas-r3-integrated` 和标签 `checkpoint/atlas-map-r3` 均保留。R4 在 `feat/atlas-r4-lens-focus` 精简证据透镜。件目默认收起，引据随原段展开，校读、对读和问答共用既有馆藏与授权。见 [R4 验收记录](docs/geological-expedition-atlas/r4-lens.md)。
 
 - 2026-12-04 抚阳通过 R1 的 `f8cbf7b` 并冻结其余模块。[R2 证据研究室知识图鉴](docs/geological-expedition-atlas/research-r2.md) 从该检查点独立交付于 `feat/atlas-research-r2`，预览为 [本机 5338](http://127.0.0.1:5338/research)。同一图版承载七主题、词聚焦、同篇共现、依据和文献／透镜回程。只读 PostgreSQL 核对 128 词、145 条文献标引及 285 组共现。原研究室及坐标书签保留，人工验收等待抚阳。
@@ -206,7 +207,7 @@
 
 ## 10. Next Action（动态）
 
-停在 [R4 证据透镜](http://127.0.0.1:5405/copilot)，等待抚阳复核初始纸面、移动端引据、跨件对读及真实问答回程。其他研究空间冻结于已通过的 R3 整合基线。[原版图鉴与研究室记录](docs/geological-expedition-atlas/map-r3.md) · [R4 对照与录像](docs/geological-expedition-atlas/r4-lens.md)
+停在 [R5 证据透镜](http://127.0.0.1:5406/copilot) 与 [全球总图](http://127.0.0.1:5406/map)，等待抚阳人工验收。按 [生产接入清单](docs/geological-expedition-atlas/r5-production-readiness.md) 盘点完成，正式接入另等明确授权。
 
 ## 11. Known Issues（动态）
 

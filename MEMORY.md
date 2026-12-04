@@ -1,5 +1,6 @@
 # 项目记忆
 
+- 2026-12-04 R5 的正式证据透镜只承载馆藏 AI 问答及结论核证。先看结论，点引用进入黄铜镜，追问绑定当前文献、段号和版次。模型失败回到本次相关公开材料。历史校读和对读可从 `checkpoint/atlas-r4-lens@dfff62d` 复原。全站接生产库前需明确分离启动期数据写入和模型用量的临时 SQLite，按发表版本复核 AI 外发许可。[R5 验收](docs/geological-expedition-atlas/r5-lens-scope.md) · [接入清单](docs/geological-expedition-atlas/r5-production-readiness.md)
 - 2026-12-04 R4 只精修证据透镜。原整合版 `445572e` 仍可从 `checkpoint/atlas-map-r3` 复原。件目在纸外按需展开，原句引据在段内留位，两份排字使用相同几何以保留 1.85× 对位。窄屏须实点引据按钮，避免镜面拦截。带边注去馆藏正文时，回程地址保留展开意图，文献、段号与摘录仍按本次馆藏复验。真实回答的引文可定位，结论的因果和适用范围仍须对照原句判断。[R4 验收与限制](docs/geological-expedition-atlas/r4-lens.md)
 
 - 2026-12-04 R2 只改 `/research`。R1 检查点 `f8cbf7b` 及旧坐标书签可恢复。主题与类别由已发布馆藏确定，朱砂线以同篇编目为据，共同主题是分类交集。连续聚焦与读证回程由 URL 恢复。图谱采用 SVG／DOM 和 Headstart 的 MIT 坐标映射，触屏让优先共现线的命中层居前。隔离库有 31 件发布材料，30 件进入研究词索引，共 128 词与 285 对共现。等待人工艺术与实机验收。[证据与复用记录](docs/geological-expedition-atlas/research-r2.md)

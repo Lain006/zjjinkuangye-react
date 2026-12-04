@@ -27,7 +27,7 @@ export function modelStatus() {
   return {provider,model,reason}
 }
 
-export async function research(pool:Pool, question:string, signal:AbortSignal) {
+export async function research(pool:Pool, question:string, signal:AbortSignal, scopedDocument?:string) {
   const index = await getResearchIndex(pool)
   return rankEvidence(question,signal,index,async (filter,value)=>{
     const items = []
@@ -37,7 +37,7 @@ export async function research(pool:Pool, question:string, signal:AbortSignal) {
       items.push(...result.items)
       if(items.length>=result.total || !result.items.length) return items
     }
-  })
+  },scopedDocument)
 }
 
 // Only these positions were separately cleared for model use during the E2 course review.

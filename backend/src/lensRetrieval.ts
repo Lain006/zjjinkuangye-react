@@ -130,12 +130,12 @@ function makePassages(doc:Row, edges:Edge[], terms:string[]) {
 }
 
 /** Uses only published GET endpoints. Server callers can explicitly supply the local public API base. */
-export async function investigate(question:string, signal:AbortSignal, base='/api/v1'):Promise<Investigation> {
+export async function investigate(question:string, signal:AbortSignal, base='/api/v1', scope:LensScope={}):Promise<Investigation> {
   signal.throwIfAborted()
   const text=question.trim()
   if(!text || text.length>360) throw new Error('请用 1 至 360 个字符描述研究问题。')
   const index=await read(base+'/research',indexSchema,signal,'研究索引')
-  return rankEvidence(text, signal, index, (filter,value)=>published(base,filter,value,signal))
+  return rankEvidence(text, signal, index, (filter,value)=>published(base,filter,value,signal), scope.doc)
 }
 
 // Search the published catalogue independently of the optional curated term index.
@@ -177,7 +177,7 @@ function lexicalMatches(question:string, corpus:Row[], indexById:Map<string,Inde
   return scores
 }
 
-export async function rankEvidence(text:string, signal:AbortSignal, index:Index, lookup:(filter:string,value:string)=>Promise<Row[]>):Promise<Investigation> {
+export async function rankEvidence(text:string, signal:AbortSignal, index:Index, lookup:(filter:string,value:string)=>Promise<Row[]>, scopedDocument?:string):Promise<Investigation> {
   const keys=identify(text,index)
   const active=keys.slice(0,8)
   const terms=active.map(k=>k.term)
@@ -216,6 +216,8 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
       if((exactTitle || score>=minimumScore) && !rows.has(doc.id))rows.set(doc.id,doc)
     }
   }
+  const scopedRow=corpus.find(doc=>doc.id===scopedDocument)
+  if(scopedRow)rows.set(scopedRow.id,scopedRow)
   const documents:EvidenceDocument[]=[...rows.values()].map(doc=>{
     const lookup=indexById.get(doc.id)
     const edges=lookup?.sourceUrl===doc.sourceUrl && lookup.publishDate===doc.publishDate?lookup.keywords:[]
@@ -258,11 +260,16 @@ export async function rankEvidence(text:string, signal:AbortSignal, index:Index,
 }
 
 /** Entry scope is intersected with the published result, including its counting sets. */
-export type LensScope = {term?:string;pair?:string;doc?:string}
+export type LensScope = {term?:string;pair?:string;doc?:string;passage?:string;revision?:number}
 export function scopeEvidence(data:Investigation,scope:LensScope):Investigation {
   if(!scope.term && !scope.pair && !scope.doc)return data
   const documents=data.documents.filter(d=>(!scope.doc||d.id===scope.doc) &&
     [scope.term,scope.pair].every(term=>!term||d.catalogued.some(edge=>edge.term===term)))
+    .flatMap(doc=>{
+      if(!scope.passage)return [doc]
+      const passage=doc.passages.find(p=>p.id===scope.passage)
+      return passage && scope.revision===doc.revision ? [{...doc,passages:[passage]}] : []
+    })
   const ids=new Set(documents.map(d=>d.id))
   const retain=(xs:string[])=>xs.filter(id=>ids.has(id))
   return {...data,documents,sharedDocumentIds:retain(data.sharedDocumentIds),

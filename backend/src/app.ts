@@ -115,14 +115,17 @@ export function createApp(options: AppOptions) {
   api.get('/lens/status', (_req,res)=>res.json({...modelStatus(),integrated:process.env.LENS_RESEARCH_ACCEPTED!=='0'}))
   api.post('/lens/study', express.json({limit:'4kb'}), async (req,res)=>{
     if (!sameOrigin(req,configuredOrigin,secure)) throw new ApiError(403,'ORIGIN_NOT_ALLOWED','来源不受信任。')
-    const {question,scope}=z.strictObject({question:z.string().trim().max(360).transform(q=>q.split('（沿用馆藏线索「')[0].trim()).pipe(z.string().min(1)),consent:z.literal(true),scope:z.strictObject({doc:documentId.optional(),term:z.string().min(1).max(160).optional(),pair:z.string().min(1).max(160).optional()}).default({})}).parse(req.body)
+    const lensScope=z.strictObject({doc:documentId.optional(),term:z.string().min(1).max(160).optional(),pair:z.string().min(1).max(160).optional(),
+      passage:z.string().max(180).optional(),revision:z.number().int().positive().optional()})
+      .refine(scope=>!scope.passage || (scope.doc && scope.revision && scope.passage.startsWith(scope.doc+':p')))
+    const {question,scope}=z.strictObject({question:z.string().trim().max(360).transform(q=>q.split('（沿用馆藏线索「')[0].trim()).pipe(z.string().min(1)),consent:z.literal(true),scope:lensScope.default({})}).parse(req.body)
     const state=modelStatus()
     if(state.reason!=='ready') {res.json(state);return}
     if(!researchAllowed(req.ip??'unknown')){res.json({reason:'user-rate'});return}
     const controller=new AbortController()
     res.once('close',()=>controller.abort())
     const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(30000)])
-    const data=scopeEvidence(await research(pool,question,signal),scope)
+    const data=scopeEvidence(await research(pool,question,signal,scope.doc),scope)
     // Catalogue retrieval may span multiple queries. Recheck versions under shared locks through
     // dispatch, then release the locks while the remote service generates its answer.
     const {answer,versions} = await transaction(pool,async client => {

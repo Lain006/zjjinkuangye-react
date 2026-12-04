@@ -336,12 +336,10 @@ export function MiningAtlas({integrated=false}:{integrated?:boolean}){
       </div>
       <div className="atlas-engraved-frame" aria-hidden="true"/>
       {regionShown&&<div className="atlas-survey-grid" aria-hidden="true"/>}
-      <div className="atlas-plate-heading">
-        <p>GLOBAL MINING ATLAS</p>
-        <h1>{view==='world'?'全球矿业合规勘探图':site.label}</h1>
-        <span>{view==='world'?'文献地理索引与实地踏勘':
-          site.areaLabel+'　｜　'+(view==='survey'?'区域等高版图':paint?'地表设色':'近地版画')}</span>
-      </div>
+      {view!=='world'&&<div className="atlas-plate-heading">
+        <h1>{site.label}</h1>
+        <span>{site.areaLabel+'　｜　'+(view==='survey'?'区域等高版图':paint?'地表设色':'近地版画')}</span>
+      </div>}
       {view!=='world'&&ready!=='ready'&&<div className="atlas-load" role={ready==='failed'?'alert':'status'}>
         {ready==='failed'?<>地表暂不可绘制。仍可使用全球总图和证据索引。 <button onClick={()=>{setLoad({site:site.id,status:'loading'});setRetry(value=>value+1)}}>重试地景</button></>:'正在装入区域地表…'}
       </div>}
